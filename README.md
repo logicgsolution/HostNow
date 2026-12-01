@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="#english">English</a> •
-  <a href="#ภาษาไทย">ภาษาไทย</a> •
+  <a href="#english">English Guide</a> •
+  <a href="#ภาษาไทย">คู่มือภาษาไทย</a> •
   <a href="SPEC.md">SPEC</a> •
   <a href="DFD.md">DFD</a> •
   <a href="LICENSE">Apache-2.0 License</a>
@@ -25,75 +25,139 @@
 
 ## English
 
-**HostNow** lets you turn a laptop or Android phone into a secure, instant pop-up web host for events, classrooms, workshops, surveys, and party games — no cloud server or domain setup required.
+**HostNow** turns any laptop (Windows / macOS / Linux) or Android phone into a secure, instant pop-up web host — no cloud server, hosting account, or domain setup required. Guests simply scan a **QR Code** over **LAN (Wi-Fi)** or **Cloudflare Quick Tunnel (4G/5G)** to join immediately.
 
-Guests simply scan a **QR Code** over **LAN (Wi-Fi)** or **Cloudflare Quick Tunnel (4G/5G)** to join immediately.
+### Real-World Use Cases
+- **Events & Live Surveys:** Collect audience feedback or Q&A locally, freeze submissions on cue, and export clean CSV/JSON reports.
+- **Classrooms & Workshops:** Share interactive demos, handouts, or live check-in rooms over classroom Wi-Fi — works even without internet.
+- **Party Games & Quizzes:** Host multiplayer real-time games (such as the bundled `party-quiz`) where the organizer controls rounds via **App Admin** and players join from their phones.
+- **Pop-up Booths & Field Ops:** Run self-contained web forms on an Android phone with **Power Guard** (Keep Screen On, low-battery & network-switch alerts).
 
-### Architecture Overview (EN)
+### System Architecture Diagram (English)
 
 ```mermaid
-flowchart LR
-    Host["Host Device<br/>(Windows / macOS / Linux / Android)"]
-    AdminUI["Local Admin UI<br/>127.0.0.1 (System Token)"]
-    AppAdmin["Isolated App Admin / GM<br/>127.0.0.1 (Separate Port)"]
-    Core["Go Core Engine<br/>Static + WebSocket + SQLite (store.db)"]
-    LAN["LAN Direct<br/>Same Wi-Fi"]
-    CF["Cloudflare Quick Tunnel<br/>HTTPS *.trycloudflare.com"]
-    Guest["Guests (Phones / Browsers)<br/>Scan QR Code to Join"]
+flowchart TB
+    subgraph HOST["1. Host Device — Private Localhost (127.0.0.1)"]
+        direction LR
+        ADMIN["HostNow Dashboard\nStart / Stop / QR / Export\n(System Token Protected)"]
+        GM["App Admin / GM View\nIsolated Localhost Port\n(Optional admin/ folder)"]
+        CORE["Go Core Engine\nStatic Web + WebSocket Hub\nSandboxed SQLite store.db (50 MiB cap)"]
+        ADMIN --> CORE
+        GM --> CORE
+    end
 
-    Host --> AdminUI --> Core
-    Host --> AppAdmin --> Core
-    Core --> LAN --> Guest
-    Core --> CF --> Guest
+    subgraph NET["2. Network Transport (Choose Mode)"]
+        direction LR
+        LAN["LAN Direct (Wi-Fi)\nLocal IP — Zero Internet Needed"]
+        CF["Cloudflare Quick Tunnel (4G/5G)\nPublic HTTPS *.trycloudflare.com\nAuto-Reconnect + New QR"]
+    end
+
+    subgraph GUEST["3. Guests (Phones / Browsers)"]
+        SCAN["Scan QR Code / Open Join Link\nRead-Only public/ + Session & CSRF"]
+    end
+
+    CORE -->|"LAN Mode"| LAN
+    CORE -->|"Tunnel Mode"| CF
+    LAN --> SCAN
+    CF --> SCAN
 ```
 
-### Key Features (v0.6.0)
+### Step-by-Step User Guide (English)
 
-- **Single Active Host & Multi-Site Library:** Import static or interactive SubApps (`.zip` / `.hnapp`) into isolated sandboxes with permission review and Safe Update rollback.
-- **Dual Connection Modes:**
-  - **LAN Direct (Wi-Fi):** Fast local hosting with zero external dependencies.
-  - **Cloudflare Quick Tunnel (4G/5G):** Instant public HTTPS URL (`*.trycloudflare.com`) with automatic reconnect and QR refresh while preserving session data.
-- **Sandboxed SQLite Storage (`store.db`):** 50 MiB hard cap, 5-tier permission scopes, atomic quota enforcement, CSRF + Idempotency protection, Freeze mode, and CSV/JSON export with Formula Injection sanitization.
-- **Real-Time WebSocket Hub & SDK (`/_hostnow/sdk.js`):** Live guest presence, broadcast/targeted events, and dual role access (**App Admin** on isolated localhost port + **Open as Guest**).
-- **Android Pilot + Power Guard:** Foreground service, bundled `cloudflared`, Keep Screen On toggle (`FLAG_KEEP_SCREEN_ON`), low battery alert (`< 15%`), and Wi-Fi ↔ 4G/5G switch detection.
-- **Cross-Platform Ready:** Prebuilt binaries for Windows, macOS (Apple Silicon & Intel), Linux, and Android, plus a Flutter cross-platform UI shell in [`flutter_app/`](flutter_app/).
+#### Option A: Desktop (Windows / macOS / Linux)
+1. **Download:** Get the latest binary for your OS from **GitHub Releases** (`v0.6.0`), or build from source below.
+2. **Launch:** Run `hostnow.exe` (Windows) or `./hostnow ui --open` (macOS/Linux). The HostNow Dashboard opens automatically in your browser on `127.0.0.1`.
+3. **Import a SubApp:** Click **+ Add SubApp**, pick a `.zip` / `.hnapp` package (e.g., `examples/event-survey.zip` or `examples/party-quiz.zip`), review the requested storage/WebSocket permissions, and click **Approve & Install**.
+4. **Choose Connection Mode:**
+   - **LAN (Wi-Fi):** Best when everyone is on the same Wi-Fi/hotspot.
+   - **Cloudflare (4G/5G):** Requires [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) in your PATH; creates an instant public HTTPS link.
+5. **Go Live:** Select your SubApp and click **HostNow**. Show the QR code (tap to expand fullscreen or open **Projector** mode).
+6. **Join or Control:**
+   - Click **App Admin** (if supported by the SubApp) to open the isolated organizer/GM panel.
+   - Click **Open as Guest** to test or participate just like a guest.
+7. **Manage & Export:** Use **Freeze** to pause submissions, **Rotate QR** to invalidate old links, **Details & Logs → Manage & Export Data** to download CSV/JSON, and **Stop** when finished.
+
+#### Option B: Android Phone
+1. Download `hostnow-0.6.0-android.apk` from **GitHub Releases** and install it on your Android device.
+2. Open **HostNow** (a sample SubApp is pre-installed, and `cloudflared` is bundled inside the APK).
+3. Choose **LAN (Wi-Fi)** or **Cloudflare (4G/5G)** and tap **HostNow**.
+4. **Power Guard** automatically keeps your screen awake while hosting (`Screen On: ON`), displays live battery %, and alerts you if battery drops below `15%` or if your network switches from Wi-Fi to 4G/5G during LAN mode.
+
+#### Creating Your Own SubApp (`.zip`)
+Package a folder containing:
+- `manifest.json` — Declares app name, version, max guests, optional SQLite storage scopes, and optional WebSocket/admin rules.
+- `public/index.html` — Guest-facing web app (HTML/CSS/JS; can use `/_hostnow/sdk.js`).
+- `admin/index.html` *(optional)* — Organizer/Admin interface served on a separate `127.0.0.1` port (unreachable by guests).
+- Click **SubApp Guide** inside the HostNow Dashboard to copy ready-to-use `manifest.json` templates and AI prompts.
 
 ---
 
 ## ภาษาไทย
 
-**HostNow** คือเครื่องมือเปลี่ยนคอมพิวเตอร์หรือสมาร์ทโฟน Android ของคุณให้กลายเป็น **เว็บโฮสต์เฉพาะกิจแบบพกพา** สำหรับจัดงานอีเวนต์ ห้องเรียน เวิร์กช็อป ทำแบบสอบถาม หรือเล่นเกมปาร์ตี้แบบ Real-Time โดยไม่ต้องเช่าเซิร์ฟเวอร์หรือตั้งค่าโดเมน
+**HostNow** คือเครื่องมือเปลี่ยนคอมพิวเตอร์ (Windows / macOS / Linux) หรือสมาร์ทโฟน Android ให้กลายเป็น **เว็บโฮสต์เฉพาะกิจแบบพกพา** โดยไม่ต้องเช่าเซิร์ฟเวอร์หรือตั้งค่าโดเมน ผู้เข้าร่วมเพียงแค่ **สแกน QR Code** ผ่านวง **LAN (Wi-Fi)** หรือ **Cloudflare Quick Tunnel (4G/5G)** ก็เข้าใช้งานได้ทันที
 
-ผู้เข้าร่วมเพียงแค่ **สแกน QR Code** ผ่านวง **LAN (Wi-Fi เดียวกัน)** หรือ **Cloudflare Quick Tunnel (4G/5G)** ก็เข้าใช้งานได้ทันที
+### ตัวอย่างการนำไปใช้งานจริง
+- **งานอีเวนต์และแบบสอบถามสด:** เก็บคำตอบหรือคำถามจากผู้ร่วมงานในเครื่องตัวเอง กด **Freeze** ปิดรับคำตอบเมื่อจบช่วง และส่งออกเป็นไฟล์ **CSV/JSON** ที่ปลอดภัยต่อ Excel
+- **ห้องเรียนและเวิร์กช็อป:** แชร์หน้าเว็บสื่อการสอน แบบฝึกหัด หรือเช็กชื่อผ่าน Wi-Fi ห้องเรียน (ใช้งานได้แม้ไม่มีอินเทอร์เน็ต)
+- **เกมปาร์ตี้และควิซมัลติเพลเยอร์:** เปิดเกมอย่าง `party-quiz` ที่แถมมาให้ โดยผู้จัดกดคุมรอบเกมจากปุ่ม **App Admin** และผู้เล่นสแกน QR เข้าเล่นผ่านมือถือพร้อมกัน
+- **บูธหน้างานและงานภาคสนาม:** เปิดโฮสต์จากมือถือ Android พร้อมระบบ **Power Guard** (เปิดจอค้างไว้ขณะโชว์ QR, เตือนแบตต่ำ, และเตือนเมื่อสลับเครือข่าย)
 
-### แผนภาพการทำงานของระบบ (TH)
+### แผนภาพการทำงานของระบบ (ภาษาไทย)
 
 ```mermaid
-flowchart LR
-    Host["เครื่องเจ้าของงาน (โฮสต์)<br/>Windows / macOS / Linux / Android"]
-    AdminUI["หน้าควบคุมโฮสต์<br/>127.0.0.1 (เฉพาะเครื่องโฮสต์)"]
-    AppAdmin["หน้า App Admin / คุมเกม<br/>127.0.0.1 (พอร์ตแยกปลอดภัย)"]
-    Core["Go Core Engine<br/>เว็บเซิร์ฟเวอร์ + WebSocket + SQLite"]
-    LAN["โหมด LAN (Wi-Fi)<br/>เชื่อมต่อในวงเดียวกัน"]
-    CF["โหมด Cloudflare Tunnel<br/>ลิงก์ HTTPS ผ่าน 4G/5G"]
-    Guest["ผู้เข้าร่วมงาน (มือถือ/เบราว์เซอร์)<br/>สแกน QR Code เพื่อเข้าใช้งาน"]
+flowchart TB
+    subgraph HOST["1. เครื่องเจ้าของงาน — ทำงานเฉพาะ Localhost (127.0.0.1)"]
+        direction LR
+        ADMIN["หน้าควบคุม HostNow\nเปิด-ปิด / QR / ส่งออกข้อมูล\n(ป้องกันด้วย System Token)"]
+        GM["หน้า App Admin / คุมเกม\nพอร์ต Localhost แยกอิสระ\n(โฟลเดอร์ admin/ ถ้ามี)"]
+        CORE["Go Core Engine\nเว็บเซิร์ฟเวอร์ + WebSocket\nฐานข้อมูล SQLite store.db (สูงสุด 50 MiB)"]
+        ADMIN --> CORE
+        GM --> CORE
+    end
 
-    Host --> AdminUI --> Core
-    Host --> AppAdmin --> Core
-    Core --> LAN --> Guest
-    Core --> CF --> Guest
+    subgraph NET["2. ช่องทางเชื่อมต่อ (เลือกโหมด)"]
+        direction LR
+        LAN["โหมด LAN (Wi-Fi)\nใช้ IP ในวงเดียวกัน ไม่ต้องต่อเน็ต"]
+        CF["โหมด Cloudflare (4G/5G)\nลิงก์ HTTPS *.trycloudflare.com\nต่อใหม่อัตโนมัติ + สร้าง QR ใหม่"]
+    end
+
+    subgraph GUEST["3. ผู้เข้าร่วมงาน (มือถือ / เบราว์เซอร์)"]
+        SCAN["สแกน QR Code / เปิด Join Link\nเข้าได้เฉพาะ public/ + ป้องกัน CSRF"]
+    end
+
+    CORE -->|"โหมด LAN"| LAN
+    CORE -->|"โหมด Tunnel"| CF
+    LAN --> SCAN
+    CF --> SCAN
 ```
 
-### ฟีเจอร์เด่น (v0.6.0)
+### คู่มือการใช้งานทีละขั้นตอน (ภาษาไทย)
 
-- **คลัง SubApp และระบบ Sandbox:** นำเข้าแอปย่อย (`.zip` / `.hnapp`) ได้หลายตัวในเครื่องเดียว มีหน้าตรวจสอบสิทธิ์ก่อนติดตั้ง และระบบ Safe Update ที่เก็บข้อมูลเดิมไว้ไม่หาย
-- **เลือกโหมดเชื่อมต่อได้ 2 แบบ:**
-  - **LAN (Wi-Fi):** เร็ว เสถียร ใช้งานได้แม้ไม่มีอินเทอร์เน็ต
-  - **Cloudflare Quick Tunnel (4G/5G):** ออกลิงก์ HTTPS สาธารณะทันที พร้อมระบบต่อใหม่อัตโนมัติ (Auto-Reconnect) และสร้าง QR ใหม่โดยข้อมูลรอบเดิมยังอยู่ครบ
-- **ฐานข้อมูล SQLite แยก Sandbox (`store.db`):** จำกัดขนาดสูงสุด 50 MiB, แบ่งสิทธิ์ 5 ระดับ, ป้องกันการส่งข้อมูลซ้ำ (Idempotency), ปุ่ม Freeze ล็อกการส่งคำตอบ และส่งออก CSV/JSON อย่างปลอดภัย
-- **Real-Time WebSocket & JS SDK (`/_hostnow/sdk.js`):** นับจำนวนผู้เข้าร่วมแบบสด ส่งข้อความและกิจกรรมข้ามเครื่อง พร้อมปุ่มเข้าใช้งาน 2 บทบาท (**App Admin** แยกพอร์ตปลอดภัย และ **Open as Guest**)
-- **Android Pilot + Power Guard:** รันเบื้องหลังด้วย Foreground Service, ฝัง `cloudflared` ในตัว, ปุ่มเปิดหน้าจอค้างไว้ (`Keep Screen On`), แจ้งเตือนเมื่อแบตเตอรี่ต่ำกว่า `15%`, และแจ้งเตือนเมื่อสลับเครือข่าย Wi-Fi ↔ 4G/5G
-- **รองรับหลายแพลตฟอร์ม:** มีไฟล์พร้อมรันสำหรับ Windows, macOS (Apple Silicon & Intel), Linux, Android APK และโครงสร้าง Flutter UI ข้ามแพลตฟอร์มใน [`flutter_app/`](flutter_app/)
+#### แบบที่ 1: ใช้งานบนคอมพิวเตอร์ (Windows / macOS / Linux)
+1. **ดาวน์โหลด:** โหลดไฟล์ให้ตรงกับระบบปฏิบัติการจากหน้า **GitHub Releases** (`v0.6.0`) หรือคอมไพล์จากซอร์สโค้ดด้านล่าง
+2. **เปิดโปรแกรม:** ดับเบิลคลิก `hostnow.exe` (Windows) หรือรัน `./hostnow ui --open` (macOS/Linux) หน้าแดชบอร์ดจะเปิดขึ้นในเบราว์เซอร์อัตโนมัติบน `127.0.0.1` (สามารถสลับภาษา **English / ไทย** ได้ที่มุมบน)
+3. **นำเข้า SubApp:** กด **+ Add SubApp** เลือกไฟล์ `.zip` หรือ `.hnapp` (เช่น `examples/event-survey.zip` หรือ `examples/party-quiz.zip`) ตรวจสอบสิทธิ์และโควต้า แล้วกด **Approve & Install**
+4. **เลือกโหมดการเชื่อมต่อ:**
+   - **LAN (Wi-Fi):** แนะนำเมื่อทุกคนอยู่ใน Wi-Fi หรือ Hotspot เดียวกัน เร็วและเสถียรที่สุด
+   - **Cloudflare (4G/5G):** สำหรับให้คนจากเน็ตมือถือเข้าได้ (ต้องติดตั้ง [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) บนเครื่องก่อน)
+5. **เปิดโฮสต์:** เลือก SubApp ที่ต้องการแล้วกดปุ่ม **HostNow** แสดง QR Code ให้ผู้เข้าร่วมสแกน (แตะที่ QR เพื่อขยายเต็มจอ หรือกด **Projector** เพื่อขึ้นจอใหญ่)
+6. **เข้าใช้งานได้ 2 บทบาท:**
+   - กด **App Admin** (เมื่อ SubApp รองรับ) เพื่อเปิดหน้าควบคุมสำหรับผู้จัดงานบนพอร์ตแยกที่ปลอดภัย
+   - กด **Open as Guest** เพื่อร่วมเล่นหรือทดสอบในฐานะคนทั่วไป
+7. **จัดการและส่งออกข้อมูล:** ใช้ปุ่ม **Freeze** เพื่อล็อกการส่งคำตอบ, **Rotate QR** เพื่อเปลี่ยนลิงก์เข้าห้องใหม่, **Details & Logs → Manage & Export Data** เพื่อดูและดาวน์โหลด CSV/JSON และกด **Stop** เมื่อจบงาน
+
+#### แบบที่ 2: ใช้งานบนมือถือ Android
+1. ดาวน์โหลดไฟล์ `hostnow-0.6.0-android.apk` จากหน้า **GitHub Releases** แล้วติดตั้งลงเครื่อง
+2. เปิดแอป **HostNow** (มีแบบสอบถามตัวอย่างติดตั้งมาให้พร้อม และฝัง `cloudflared` ไว้ในตัวแอปแล้ว ไม่ต้องลงเพิ่ม)
+3. เลือกโหมด **LAN (Wi-Fi)** หรือ **Cloudflare (4G/5G)** แล้วกด **HostNow**
+4. ระบบ **Power Guard** จะเปิดหน้าจอค้างไว้ให้อัตโนมัติ (`เปิดจอค้างไว้: เปิด`), แสดงเปอร์เซ็นต์แบตสด, และขึ้นแถบแจ้งเตือนเมื่อแบตต่ำกว่า `15%` หรือเมื่อมือถือสลับไปใช้เน็ต 4G/5G ระหว่างโหมด LAN
+
+#### การสร้าง SubApp ของตัวเอง (`.zip`)
+สร้างโฟลเดอร์แล้วบีบอัดเป็น `.zip` โดยมีโครงสร้างดังนี้:
+- `manifest.json` — ประกาศชื่อแอป เวอร์ชัน จำนวนผู้เข้าร่วมสูงสุด สิทธิ์เก็บข้อมูล SQLite และสิทธิ์ WebSocket
+- `public/index.html` — หน้าเว็บสำหรับผู้เข้าร่วม (HTML/CSS/JS สามารถเรียกใช้ `/_hostnow/sdk.js` ได้)
+- `admin/index.html` *(ไม่บังคับ)* — หน้าควบคุมสำหรับผู้จัดงาน/แอดมิน ซึ่งจะถูกเสิร์ฟบนพอร์ต `127.0.0.1` แยกต่างหาก (คนนอกเข้าไม่ได้ 100%)
+- สามารถกดปุ่ม **SubApp Guide** ในหน้าแดชบอร์ดของ HostNow เพื่อคัดลอกตัวอย่าง `manifest.json` และ Prompt สำหรับให้ AI ช่วยสร้าง SubApp ได้ทันที
 
 ---
 
@@ -113,17 +177,17 @@ HostNow/
 
 ---
 
-## Quick Start (Build from Source)
+## Build from Source / คอมไพล์จากซอร์สโค้ด
 
-### 1. Run Go Core + Local Admin UI (Desktop)
-Requires **Go 1.25+**.
+### 1. Go Core + Local Admin UI (Desktop)
+Requires **Go 1.25+**:
 ```powershell
 cd core
 go build -o ..\bin\hostnow.exe .\cmd\hostnow
 ..\bin\hostnow.exe ui --open
 ```
 
-### 2. Run Tests
+### 2. Run Go Tests / รันชุดทดสอบ
 ```powershell
 cd core
 go vet ./...
@@ -140,7 +204,6 @@ Requires Android SDK, NDK, and JDK:
 ```powershell
 .\scripts\release.ps1 -Version 0.6.0
 ```
-Outputs `windows-amd64.exe`, `darwin-arm64`, `darwin-amd64`, `linux-amd64`, `android.apk`, and `SHA256SUMS.txt` into `dist/`.
 
 ### 5. Run Flutter UI Shell Tests
 ```powershell
