@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="64" android:viewportHeight="64">
+    <!-- Dark navy squircle -->
+    <path android:fillColor="#0f172a"
+        android:pathData="M18,2 L46,2 C54.8,2 62,9.2 62,18 L62,46 C62,54.8 54.8,62 46,62 L18,62 C9.2,62 2,54.8 2,46 L2,18 C2,9.2 9.2,2 18,2 Z" />
+    <!-- Option A stylized H -->
+    <path android:fillColor="#2dd4bf"
+        android:pathData="M16,16.5 H26 V29 H38 V26 H48 V48 H38 V37 H26 V48 H16 Z" />
+    <!-- Live broadcast emerald dot -->
+    <path android:fillColor="#10b981"
+        android:pathData="M43,16.3 A4.2,4.2 0 1,1 42.99,16.3 Z" />
+    <!-- Two concentric broadcast signal arcs -->
+    <path android:strokeColor="#34d399" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M43,13.2 A7.3,7.3 0 0,1 50.3,20.5" />
+    <path android:strokeColor="#10b981" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M43,8.8 A11.7,11.7 0 0,1 54.7,20.5" />
+</vector>

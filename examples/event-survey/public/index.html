@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Feedback Survey</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <div class="language-row">
+      <select id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="th" lang="th">ไทย</option>
+      </select>
+    </div>
+    <h1 data-label="title">Event Feedback Survey</h1>
+    <form id="survey">
+      <fieldset>
+        <legend data-label="rating">How satisfied were you?</legend>
+        <div class="rating">
+          <label><input type="radio" name="rating" value="1" required>1</label>
+          <label><input type="radio" name="rating" value="2">2</label>
+          <label><input type="radio" name="rating" value="3">3</label>
+          <label><input type="radio" name="rating" value="4">4</label>
+          <label><input type="radio" name="rating" value="5">5</label>
+        </div>
+        <div class="scale"><span data-label="low">Least satisfied</span><span data-label="high">Most satisfied</span></div>
+      </fieldset>
+      <label class="comment"><strong data-label="comment">Comments</strong> <span data-label="optional">(optional)</span>
+        <textarea id="comment" name="comment" rows="4" maxlength="1000"></textarea>
+      </label>
+      <button type="submit" id="send" data-label="submit" disabled>Submit Response</button>
+    </form>
+    <p id="status" role="status">Connecting to the room…</p>
+  </main>
+</body>
+</html>

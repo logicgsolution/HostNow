@@ -1,0 +1,39 @@
+{
+  "id": "party-quiz-battle",
+  "name": "Party Quiz",
+  "version": "1.0.1",
+  "type": "party_game",
+  "realtime": {
+    "enabled": true,
+    "max_ws_message_kb": 16,
+    "max_ws_msg_per_sec": 15,
+    "gm": {
+      "entry": "gm.html",
+      "guest_events": ["answer_submitted"],
+      "broadcast_events": ["round_start", "round_end"],
+      "session_events": ["answer_received"]
+    }
+  },
+  "limits": {
+    "max_sessions": 200,
+    "rate_limit_per_sec": 20
+  },
+  "collections": {
+    "game_state": { "scope": "host_only", "gm_can_read": true, "gm_can_write": true },
+    "round_secret": { "scope": "host_private", "gm_can_read": true, "gm_can_write": true },
+    "answers": {
+      "scope": "append_only",
+      "gm_can_read": true,
+      "exportable": true,
+      "schema": {
+        "type": "object",
+        "required": ["round_id", "choice"],
+        "additionalProperties": false,
+        "properties": {
+          "round_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "choice": { "type": "integer", "minimum": 0, "maximum": 2 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Build outputs & release packages (upload dist/ to GitHub Releases instead)
+bin/
+dist/
+android/.build/
+*.exe
+*.dll
+*.so
+*.dylib
+*.apk
+*.aab
+*.keystore
+*.jks
+*.test
+*.out
+
+# Local runtime / test data
+.hostnow-data/
+*.db
+*.db-wal
+*.db-shm
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

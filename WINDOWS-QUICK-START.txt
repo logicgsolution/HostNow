@@ -1,0 +1,40 @@
+HostNow รุ่นทดลองใช้บน Windows x64
+
+เริ่มใช้งานครั้งแรก
+1. คลิกขวาที่ไฟล์ ZIP แล้วเลือกแตกไฟล์ทั้งหมด
+2. เปิดโฟลเดอร์ที่แตกแล้วดับเบิลคลิก hostnow.exe โปรแกรมเปิดหน้า Host ในเบราว์เซอร์เริ่มต้น
+3. เมนูเริ่มต้นใช้ภาษาอังกฤษ เลือก English หรือ ไทย ที่แถบด้านบน HostNow จะจำภาษาที่เลือกเมื่อเปิดใหม่
+4. กด Add SubApp เลือก examples\event-survey.zip ตรวจโควต้าและสิทธิ์ แล้วกด Approve & Install
+5. เลือก Event Feedback Survey และโหมดการเชื่อมต่อ แล้วกด HostNow รอให้ QR และ Join Link พร้อมแชร์ ผู้เข้าร่วมเลือกภาษาในแบบสอบถามได้เอง
+
+เลือกโหมดให้ตรงกับเครือข่าย
+• LAN Direct ให้มือถือและเครื่องโฮสต์อยู่ใน Wi-Fi หรือ LAN เดียวกัน สแกน QR หรือเปิด Join Link จากแดชบอร์ด
+• Cloudflare Tunnel ให้ติดตั้ง cloudflared บนเครื่องโฮสต์และตรวจว่า cloudflared --version รันได้ใน PowerShell เปิด HostNow ใหม่ แล้วเลือกโหมด Tunnel ลิงก์สำหรับผู้เข้าร่วมเป็นชื่อโดเมน HTTPS ใต้ trycloudflare.com
+• หน้าดาวน์โหลด cloudflared ของ Cloudflare
+  https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/#windows
+
+ดูและปรับข้อมูล SubApp
+• ใช้ Details & Logs → Manage & Export Data เพื่อดูคำตอบและดาวน์โหลด CSV/JSON กด Freeze เพื่อพักการรับคำตอบใหม่ เจ้าของเครื่องยังอ่านและส่งออกตามสิทธิ์ได้
+• กด Stop แล้วเลือกไซต์จากรายการ กด SubApp Settings เพื่อดูสรุปหรือแก้ manifest.json กด Review Changes อ่านโควต้าและสิทธิ์ที่แสดง แล้วกด Save Settings
+• กด SubApp Guide ที่แถบบนเพื่อดูโครงสร้าง ZIP และคัดลอกพรอมป์กับ manifest.json ตัวอย่างตามภาษาที่เลือก
+• หากเคยติดตั้งแบบสอบถามตัวอย่าง ให้เลือก ZIP รุ่นใหม่ผ่าน Add SubApp และตรวจผล Safe Update ก่อนกด Approve & Install ระบบเก็บคำตอบชุดเดิมไว้
+
+ลองดูจำนวนผู้เข้าร่วมออนไลน์
+1. กด Add SubApp เลือก examples\live-presence.zip แล้วตรวจการตั้งค่า WebSocket ก่อนกด Approve & Install
+2. เลือก Live Room แล้วกด HostNow ให้ผู้เข้าร่วมเปิด Join Link จากคนละเบราว์เซอร์หรือเครื่อง
+3. ดู Online now บนหน้า Host และหน้า Live Room ตัวเลขเปลี่ยนเมื่อเข้าหรือออกจากห้อง เปิดหลายแท็บด้วยเซสชันเดียวกันจะนับหนึ่งคน
+
+ลองเล่น Party Quiz
+1. กด Add SubApp แล้วเลือก examples\party-quiz.zip ตรวจสิทธิ์และกด Approve & Install หากติดตั้ง Party Quiz ไว้แล้ว ให้กด Stop ก่อนเลือก ZIP รุ่นใหม่เพื่อ Safe Update
+2. เปิด Party Quiz แล้วแชร์ Join Link ให้ผู้เล่น ใช้ LAN ใน Wi-Fi เดียวกันหรือ Cloudflare ผ่านชื่อโดเมน HTTPS
+3. กด App Admin บนหน้า Host (หรือกด Open as Guest หากต้องการร่วมเล่นแบบคนทั่วไป) ตรวจสิทธิ์แล้วกด Approve & Open กรอกคำถาม ตัวเลือก และเฉลย จากนั้นกด Start Round
+4. ผู้เล่นตอบจากหน้า Join Link คำตอบแรกของ Session ในรอบเดียวกันยังคงอยู่เมื่อรีเฟรชหรือเปิดหลายแท็บ กด End Round & Show Results จากหน้าคุมเกมเพื่อประกาศผล หาก Tunnel กลับมาด้วยโดเมนใหม่ ให้แชร์ QR ใหม่จากหน้า Host
+
+สำรองและทดลองกู้คืนข้อมูล
+1. กด Stop และปิดโปรแกรม HostNow ให้เรียบร้อย
+2. พิมพ์ %LOCALAPPDATA%\HostNow ในแถบที่อยู่ของ File Explorer แล้วคัดลอกทั้งโฟลเดอร์ HostNow ไปยังที่เก็บสำรอง หากเปิดด้วย --data-dir ให้คัดลอกโฟลเดอร์ที่ระบุไว้ตอนเปิด
+3. คัดลอกไฟล์สำรองไปยังโฟลเดอร์ทดสอบแยก เปิด PowerShell ในโฟลเดอร์ที่มี hostnow.exe แล้วรันโดยเปลี่ยนพาธตัวอย่างเป็นพาธที่คัดลอกไว้
+   .\hostnow.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
+4. ตรวจรายการไซต์และจำนวนคำตอบในเมนู Manage Data แล้วลองส่งออก CSV/JSON จากชุดกู้คืน
+
+ตรวจ SHA-256 ของไฟล์ในแพ็กเกจได้จาก SHA256SUMS.txt

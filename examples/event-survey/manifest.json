@@ -1,0 +1,28 @@
+{
+  "id": "event-survey",
+  "name": "Event Feedback Survey",
+  "version": "1.1.0",
+  "type": "event",
+  "limits": {
+    "max_payload_kb": 32,
+    "max_sessions": 300,
+    "rate_limit_per_sec": 20
+  },
+  "collections": {
+    "responses": {
+      "scope": "append_only",
+      "max_writes_per_session": 1,
+      "exportable": true,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["rating", "comment"],
+        "additionalProperties": false,
+        "properties": {
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string", "maxLength": 1000 }
+        }
+      }
+    }
+  }
+}

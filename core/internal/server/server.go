@@ -1,0 +1,141 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"hostnow/core/internal/auth"
+	"hostnow/core/internal/manifest"
+	"hostnow/core/internal/realtime"
+	"hostnow/core/internal/storage"
+)
+
+// HostServer wraps the embedded HTTP server for a single active site.
+type HostServer struct {
+	httpServer *http.Server
+	listener   net.Listener
+	addr       string
+	port       int
+	static     *StaticHandler
+	realtime   *realtime.Hub
+}
+
+// NewHostServer creates the file server and the site enabled Guest APIs.
+func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, port int, dataStore *storage.Store, realtimeConfig manifest.RealtimeConfig) (*HostServer, error) {
+	staticHandler, err := NewStaticHandler(publicDir)
+	if err != nil {
+		return nil, fmt.Errorf("init static handler: %w", err)
+	}
+	listenAddr := fmt.Sprintf("%s:%d", bindHost, port)
+	ln, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		_ = staticHandler.Close()
+		return nil, fmt.Errorf("listen %s: %w", listenAddr, err)
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc(SDKPath, serveSDK)
+	mux.HandleFunc("/join", authMgr.HandleJoin)
+	mux.Handle("/_hostnow/api/session", authMgr.RequireGuestSession(http.HandlerFunc(authMgr.HandleSessionInfo)))
+	if dataStore != nil {
+		mux.Handle(storage.GuestPath, dataStore.GuestHandler(authMgr))
+	}
+	var hub *realtime.Hub
+	var socketOrigin func(*http.Request) string
+	if realtimeConfig.Enabled {
+		hub = realtime.NewHub(authMgr, realtimeConfig)
+		mux.Handle(realtime.GuestPath, hub.Handler())
+		socketOrigin = authMgr.ActiveRequestOrigin
+	}
+	mux.Handle("/", authMgr.RequireGuestSession(staticHandler))
+
+	tcpAddr := ln.Addr().(*net.TCPAddr)
+	srv := &http.Server{
+		Handler:           withSecurityHeaders(mux, socketOrigin),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	return &HostServer{
+		httpServer: srv,
+		listener:   ln,
+		addr:       ln.Addr().String(),
+		port:       tcpAddr.Port,
+		static:     staticHandler,
+		realtime:   hub,
+	}, nil
+}
+
+func (s *HostServer) Port() int    { return s.port }
+func (s *HostServer) Addr() string { return s.addr }
+
+// OnlineGuests returns nil for sites that did not enable realtime.
+func (s *HostServer) OnlineGuests() *int {
+	if s.realtime == nil {
+		return nil
+	}
+	count := s.realtime.OnlineCount()
+	return &count
+}
+
+// OpenGameMaster starts a separate loopback listener sharing this run's hub.
+func (s *HostServer) OpenGameMaster(publicDir, adminDir string, manager *auth.Manager, store *storage.Store, m *manifest.Manifest, dashboardPort string) (*GameMasterServer, error) {
+	return newGameMasterServer(publicDir, adminDir, manager, store, m, s.realtime, dashboardPort)
+}
+
+// Start begins serving HTTP requests in a background goroutine.
+func (s *HostServer) Start() {
+	go func() {
+		_ = s.httpServer.Serve(s.listener)
+	}()
+}
+
+const httpShutdownGrace = 1500 * time.Millisecond
+
+// Shutdown gracefully stops the HTTP server within a short grace period and forces close
+// if browsers keep lingering connections open, without reporting a false timeout error.
+func (s *HostServer) Shutdown(ctx context.Context) error {
+	s.httpServer.SetKeepAlivesEnabled(false)
+	var socketErr error
+	if s.realtime != nil {
+		socketErr = s.realtime.Shutdown(ctx)
+	}
+	graceCtx, cancel := context.WithTimeout(ctx, httpShutdownGrace)
+	defer cancel()
+	err := s.httpServer.Shutdown(graceCtx)
+	if err != nil {
+		closeErr := s.httpServer.Close()
+		// A graceful-window timeout is expected when browsers hold lingering connections;
+		// once Close() succeeds, treat the server stop as clean unless the parent ctx expired.
+		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			err = closeErr
+		} else {
+			err = errors.Join(err, closeErr)
+		}
+	}
+	return errors.Join(socketErr, err, s.static.Close())
+}
+
+// withSecurityHeaders attaches mandatory security headers to every response (SPEC §3.1).
+func withSecurityHeaders(next http.Handler, socketOrigin func(*http.Request) string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		policy := "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' http://127.0.0.1:*"
+		if socketOrigin != nil {
+			// Include the exact WebSocket origin for browsers that do not match it against 'self'.
+			if origin := socketOrigin(r); origin != "" {
+				policy += "; connect-src 'self' ws" + strings.TrimPrefix(origin, "http")
+			}
+		}
+		w.Header().Set("Content-Security-Policy", policy)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}

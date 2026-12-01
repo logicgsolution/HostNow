@@ -1,0 +1,13 @@
+{
+  "id": "live-presence",
+  "name": "Live Room",
+  "version": "1.0.0",
+  "type": "event",
+  "realtime": {
+    "enabled": true
+  },
+  "limits": {
+    "max_sessions": 100
+  },
+  "collections": {}
+}

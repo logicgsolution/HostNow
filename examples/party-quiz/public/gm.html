@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Master · Party Quiz</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="/_hostnow/sdk.js" defer></script>
+  <script src="common.js" defer></script>
+  <script src="gm.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 data-th="คุมเกมตอบคำถาม">Game Master</h1>
+      <select id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="th" lang="th">ไทย</option>
+      </select>
+    </header>
+    <p class="presence"><span data-th="ผู้เล่นออนไลน์">Players online</span> <strong id="online">–</strong></p>
+    <form id="round-form">
+      <label><span data-th="คำถาม">Question</span><input id="prompt" required maxlength="180"></label>
+      <fieldset>
+        <legend data-th="ตัวเลือกคำตอบ">Answer choices</legend>
+        <label><span data-th="ตัวเลือก A">Choice A</span><input id="choice-a" required maxlength="80"></label>
+        <label><span data-th="ตัวเลือก B">Choice B</span><input id="choice-b" required maxlength="80"></label>
+        <label><span data-th="ตัวเลือก C">Choice C</span><input id="choice-c" required maxlength="80"></label>
+      </fieldset>
+      <label><span data-th="ตัวเลือกที่ถูกต้อง">Correct choice</span>
+        <select id="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select>
+      </label>
+      <button id="start-round" type="submit" data-th="เริ่มรอบ" disabled>Start Round</button>
+    </form>
+    <section id="live-round" hidden aria-labelledby="current-question">
+      <h2 id="current-question"></h2>
+      <p id="answer-count"></p>
+      <button id="end-round" type="button" data-th="จบรอบและแสดงผล">End Round &amp; Show Results</button>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

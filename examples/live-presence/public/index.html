@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Room</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <div class="language-row">
+      <select id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="th" lang="th">ไทย</option>
+      </select>
+    </div>
+    <h1 id="title">Live Room</h1>
+    <div class="presence" aria-live="polite" aria-atomic="true">
+      <span id="count">–</span>
+      <span id="online-label">Online now</span>
+    </div>
+    <p id="status" role="status">Connecting to the room…</p>
+    <button type="button" id="retry" hidden>Try Again</button>
+  </main>
+</body>
+</html>

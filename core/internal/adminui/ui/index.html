@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>HostNow — Instant Pop-up Host</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/logo.svg" class="brand-logo" alt="HostNow" width="34" height="34">
+        <div>
+          <div class="brand-title">HostNow</div>
+          <div class="brand-sub" id="topbar-sub" data-th="เลือก SubApp เพื่อเริ่มเปิดโฮสต์">Choose a SubApp to host</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="ui-language" class="icon-pill language-select" aria-label="Language" data-th-label="ภาษา">
+          <option value="en" lang="en">English</option>
+          <option value="th" lang="th">ไทย</option>
+        </select>
+        <button id="subapp-guide-open" class="icon-pill guide-trigger" type="button" aria-haspopup="dialog" data-th="คู่มือสร้าง SubApp">SubApp Guide</button>
+        <button id="projector-btn" class="icon-pill hidden" type="button" title="Projector Mode" data-th-title="โหมดจอใหญ่">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span data-th="จอใหญ่">Projector</span>
+        </button>
+        <span id="global-badge" class="status-pill offline">OFFLINE</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+    <!-- VIEW 1: My Sites (Select SubApp) -->
+    <section id="view-sites" class="view">
+      <!-- Tunnel / LAN Mode Selector -->
+      <section class="panel mode-panel">
+        <div class="section-label" data-th="โหมดการเชื่อมต่อ">Connection Mode</div>
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" data-mode="lan">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            <span data-th="LAN (Wi-Fi)">LAN (Wi-Fi)</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="tunnel">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span data-th="Cloudflare (4G/5G)">Cloudflare (4G/5G)</span>
+          </button>
+        </div>
+        <div id="lan-ip-row" class="lan-ip-row hidden">
+          <label for="lan-ip-select" data-th="เลือก IP บน LAN">LAN IP address</label>
+          <select id="lan-ip-select"></select>
+        </div>
+      </section>
+
+      <!-- SubApp List -->
+      <section class="sites-section">
+        <div class="section-head">
+          <span class="section-label"><span data-th="SubApp ที่ติดตั้งไว้">Installed SubApps</span> (<span id="site-count">0</span>)</span>
+          <div class="site-section-actions">
+            <button id="site-config-btn" class="action-chip hidden" type="button" aria-haspopup="dialog" data-th="ตั้งค่า SubApp">SubApp Settings</button>
+            <button id="site-data-btn" class="action-chip hidden" type="button" data-th="จัดการข้อมูล">Manage Data</button>
+            <button id="refresh-sites-btn" class="action-chip" type="button" data-th="รีเฟรช">Refresh</button>
+          </div>
+        </div>
+        <div id="sites-list" class="sites-grid"></div>
+        <div id="sites-empty" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg class="ic ic-xl" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <h3 data-th="ยังไม่มี SubApp">No SubApps yet</h3>
+          <p data-th="กด เพิ่ม SubApp เพื่อเลือกแพ็กเกจ .zip หรือ .hnapp">Select Add SubApp to import a .zip or .hnapp package.</p>
+        </div>
+      </section>
+
+      <!-- Thumb-Zone Bottom Action Bar (View 1) -->
+      <footer class="thumb-bar">
+        <input id="zip-input" type="file" accept=".zip,.hnapp" class="hidden">
+        <button id="import-btn" class="btn btn-secondary" type="button">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-th="เพิ่ม SubApp">Add SubApp</span>
+        </button>
+        <button id="hostnow-btn" class="btn btn-primary" type="button" disabled>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
+          <span id="hostnow-btn-label">HostNow</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- VIEW 2: Hero QR Live View (Active Host Screen) -->
+    <section id="view-live" class="view hidden">
+      <div class="live-layout" id="live-layout">
+        <!-- Left / Top: Live Preview (visible in Projector Mode or Open Site) -->
+        <section id="projector-preview" class="projector-panel hidden">
+          <div class="panel-head">
+            <span data-th="หน้าจอ SubApp สด (127.0.0.1)">Live SubApp Preview (127.0.0.1)</span>
+            <a id="projector-external" href="#" target="_blank" rel="noopener" class="text-btn" data-th="เปิดแท็บใหม่ ↗">Open in New Tab ↗</a>
+          </div>
+          <iframe id="projector-iframe" class="preview-iframe" title="Live Site Preview" data-th-title="ตัวอย่างไซต์สด"></iframe>
+        </section>
+
+        <!-- Right / Main: Hero QR + Link + Live Status -->
+        <section class="hero-column">
+          <!-- Live Status Strip -->
+          <div class="live-status-strip">
+            <div class="live-site-meta">
+              <span id="live-state-dot" class="pulse-dot"></span>
+              <div>
+                <div id="live-site-name" class="live-site-name">-</div>
+                <div class="live-meta-sub">
+                  <span id="live-mode-label">LAN</span> · <span data-th="รอบ">Run</span> <code id="live-run-id">-</code>
+                </div>
+                <div id="live-presence" class="live-meta-sub hidden">
+                  <span data-th="ออนไลน์ตอนนี้">Online now</span> · <strong id="live-online-guests">0</strong>
+                </div>
+                <div id="power-guard-strip" class="power-strip hidden">
+                  <span id="device-battery-pill" class="tag"></span>
+                  <button id="keep-screen-btn" class="tag keep-screen-btn" type="button" data-th="เปิดจอค้างไว้">Keep Screen On</button>
+                </div>
+              </div>
+            </div>
+            <button id="guest-counter-btn" class="guest-counter" type="button" title="Manage guest sessions" data-th-title="จัดการเซสชันผู้เข้าร่วม">
+              <span class="guest-num" id="live-guests">0</span>
+              <span class="guest-cap">/ <span id="live-max-sessions">100</span> <span data-th="คน">guests</span> ▾</span>
+            </button>
+          </div>
+
+          <!-- Android Power Guard Alert Banner (Low Battery <15% / Network Drop) -->
+          <div id="power-guard-banner" class="warn-box hidden" role="alert"></div>
+
+          <!-- Hero QR Card (High Contrast + Quiet Zone — Tap to Expand Fullscreen) -->
+          <div class="qr-hero-card">
+            <button id="qr-expand-btn" class="qr-frame qr-frame-btn" type="button" title="Tap to expand QR code" data-th-title="แตะเพื่อขยาย QR เต็มจอ">
+              <img id="live-qr-img" class="hidden" alt="HostNow Join QR Code" data-th-alt="QR สำหรับเข้าร่วม HostNow" />
+            </button>
+            <p id="qr-hint" class="qr-hint" data-th="ให้ผู้เข้าร่วมสแกน QR ด้วยกล้องมือถือหรือ LINE (แตะที่รูปเพื่อขยายเต็มจอ)">Ask guests to scan this QR code (tap QR to expand).</p>
+          </div>
+
+          <!-- Join Link Card (Right under QR) -->
+          <div class="link-card">
+            <div class="link-label" data-th="ลิงก์เข้าร่วม">Join Link</div>
+            <div class="link-row">
+              <input id="live-join-url" type="text" readonly class="link-input" aria-label="Join Link" data-th-label="ลิงก์เข้าร่วม">
+              <button id="copy-link-inline" class="btn-chip" type="button">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span data-th="คัดลอก">Copy</span>
+              </button>
+              <button id="share-link-inline" class="btn-chip" type="button">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span data-th="แชร์">Share</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Host Role Entry (Guest Play vs App Admin) & Bottom Sheet Trigger -->
+          <div id="secondary-actions" class="secondary-actions">
+            <button id="open-site-btn" class="btn btn-outline" type="button">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span data-th="เปิดแบบคนทั่วไป">Open as Guest</span>
+            </button>
+            <button id="open-gm-btn" class="btn btn-outline hidden" type="button">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span data-th="แอดมินแอป">App Admin</span>
+            </button>
+            <button id="details-btn" class="btn btn-ghost" type="button">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+              <span data-th="รายละเอียดและบันทึกเหตุการณ์">Details &amp; Logs</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Thumb-Zone 4 Quick Actions (SPEC §6.1) -->
+      <footer class="thumb-bar thumb-grid-4">
+        <button id="rotate-btn" class="quick-btn" type="button">
+          <svg class="ic q-svg" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span data-th="เปลี่ยน QR">Rotate QR</span>
+        </button>
+        <button id="copy-btn" class="quick-btn" type="button">
+          <svg class="ic q-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-th="คัดลอกลิงก์">Copy Link</span>
+        </button>
+        <button id="freeze-btn" class="quick-btn" type="button">
+          <svg class="ic q-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>
+          <span id="freeze-label" data-th="พักรับข้อมูล">Freeze</span>
+        </button>
+        <button id="stop-btn" class="quick-btn danger" type="button">
+          <svg class="ic q-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></svg>
+          <span data-th="หยุดโฮสต์">Stop</span>
+        </button>
+      </footer>
+    </section>
+    </main>
+
+    <!-- Fullscreen High-Contrast QR Overlay -->
+    <div id="qr-fullscreen" class="qr-fullscreen-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="qr-fullscreen-card">
+        <div class="qr-fullscreen-head">
+          <strong id="qr-fs-title">-</strong>
+          <button id="qr-fs-close" class="mini-close" type="button" data-th="ปิด">Close</button>
+        </div>
+        <div class="qr-frame qr-frame-large">
+          <img id="qr-fs-img" alt="Fullscreen Join QR Code" />
+        </div>
+        <p class="qr-hint" id="qr-fs-meta">-</p>
+      </div>
+    </div>
+
+    <!-- Reusable Dark Confirm Dialog (Stop / Delete Guardrail) -->
+    <dialog id="confirm-dialog" class="guide-dialog confirm-dialog" aria-labelledby="confirm-title">
+      <div class="sheet-head">
+        <h3 id="confirm-title">-</h3>
+      </div>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="sheet-footer">
+        <button id="confirm-cancel" class="btn btn-secondary" type="button" data-th="ยกเลิก">Cancel</button>
+        <button id="confirm-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </dialog>
+
+    <!-- Bottom Sheet: Details, Quotas, Export & Live Logs (Progressive Disclosure) -->
+    <div id="details-sheet" class="sheet-backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 data-th="รายละเอียดโฮสต์และสถานะระบบ">Host Details</h3>
+          <button id="close-details-btn" class="text-btn" type="button" data-th="ปิด">Close</button>
+        </div>
+        <div class="sheet-body">
+          <div class="kv-grid">
+            <div class="kv"><span class="k" data-th="สถานะ">Status</span><strong id="det-status">ONLINE</strong></div>
+            <div class="kv"><span class="k" data-th="เซสชันผู้เข้าร่วม">Guest Sessions</span><strong id="det-guests">0</strong></div>
+            <div class="kv"><span class="k" data-th="ที่อยู่ในเครื่อง">Local Address</span><code id="det-local">-</code></div>
+            <div class="kv"><span class="k" data-th="พื้นที่เก็บข้อมูล">Storage</span><strong id="det-store">–</strong></div>
+          </div>
+          <button id="live-data-btn" class="btn btn-secondary hidden" type="button" data-th="จัดการข้อมูลและส่งออก">Manage &amp; Export Data</button>
+          <div class="section-label" style="margin-top:1rem;" data-th="บันทึกเหตุการณ์ล่าสุด">Recent Event Logs</div>
+          <ul id="det-logs" class="log-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Active Sessions List + Kick -->
+    <div id="sessions-sheet" class="sheet-backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3><span data-th="ผู้เข้าร่วมในห้อง">Guests</span> (<span id="sessions-sheet-count">0</span>)</h3>
+          <button id="close-sessions-btn" class="text-btn" type="button" data-th="ปิด">Close</button>
+        </div>
+        <div class="sheet-body">
+          <div id="sessions-list" class="sessions-list"></div>
+          <div id="sessions-empty" class="empty-state hidden" style="padding:1.5rem 1rem;">
+            <p data-th="ยังไม่มีผู้เข้าร่วมในห้อง">No guests have joined yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: In-App Live WebView Preview + Floating QR Mini-Bar (SPEC §6.1 #4) -->
+    <div id="webview-modal" class="webview-backdrop hidden">
+      <div class="webview-shell">
+        <div class="floating-mini-bar">
+          <button id="mini-qr-btn" class="mini-pill" type="button">🟢 <span id="mini-guests">0</span> <span data-th="คน">guests</span> | QR</button>
+          <div class="mini-right">
+            <a id="open-new-tab" href="#" target="_blank" rel="noopener" class="mini-link" data-th="เปิดในเบราว์เซอร์ ↗">Open in Browser ↗</a>
+            <button id="close-webview-btn" class="mini-close" type="button" data-th="✕ ปิด">✕ Close</button>
+          </div>
+        </div>
+        <iframe id="site-webview-iframe" class="webview-iframe" title="HostNow Site Preview" data-th-title="ตัวอย่างเว็บใน HostNow"></iframe>
+      </div>
+    </div>
+
+    <dialog id="gm-consent" class="guide-dialog" aria-labelledby="gm-consent-title">
+      <div class="sheet-head">
+        <h3 id="gm-consent-title" data-th="ตรวจสิทธิ์ผู้คุมเกม">Review Game Master Permissions</h3>
+        <button id="gm-cancel" class="text-btn" type="button" autofocus data-th="ยกเลิก">Cancel</button>
+      </div>
+      <div class="guide-body" id="gm-consent-body"></div>
+      <div class="guide-actions">
+        <button id="gm-approve" class="btn btn-primary" type="button" data-th="อนุญาตและเปิดแอดมินแอป">Approve &amp; Open</button>
+      </div>
+    </dialog>
+
+    <div id="gm-view" class="webview-backdrop hidden">
+      <div class="webview-shell">
+        <div class="floating-mini-bar">
+          <strong data-th="🛠️ แอดมินแอป (App Admin)">🛠️ App Admin</strong>
+          <button id="close-gm-btn" class="mini-close" type="button" data-th="ปิดหน้าแอดมิน">Close</button>
+        </div>
+        <iframe id="gm-frame" class="webview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="App Admin" data-th-title="แอดมินแอป"></iframe>
+      </div>
+    </div>
+
+    <!-- Modal: Permission Consent Sheet (6-Step Safe Import Step 5) -->
+    <div id="consent-modal" class="sheet-backdrop hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h3 id="consent-title" data-th="ยืนยันสิทธิ์ก่อนติดตั้ง SubApp">Review SubApp Permissions</h3>
+          <button id="consent-cancel-top" class="text-btn" type="button" data-th="ยกเลิก">Cancel</button>
+        </div>
+        <div class="sheet-body" id="consent-body"></div>
+        <div class="sheet-footer">
+          <button id="consent-cancel" class="btn btn-secondary" type="button" data-th="ยกเลิก">Cancel</button>
+          <button id="consent-approve" class="btn btn-primary" type="button" data-th="อนุมัติและติดตั้ง">Approve &amp; Install</button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="site-config-dialog" class="guide-dialog" aria-labelledby="site-config-title">
+      <div class="sheet-head">
+        <h3 id="site-config-title" data-th="ตั้งค่า SubApp">SubApp Settings</h3>
+        <button id="site-config-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
+      </div>
+      <p id="site-config-status" class="guide-status" role="status"></p>
+      <div class="guide-body">
+        <details id="site-config-current" class="site-config-current hidden">
+          <summary data-th="ดูสรุปค่าที่ใช้อยู่">View Current Settings</summary>
+          <div id="site-config-summary"></div>
+        </details>
+        <form id="site-config-form">
+          <label for="site-config-json">manifest.json</label>
+          <textarea id="site-config-json" rows="14" spellcheck="false" required disabled></textarea>
+        </form>
+      </div>
+      <div class="guide-actions">
+        <button id="site-config-preview" class="btn btn-primary" type="submit" form="site-config-form" disabled data-th="ตรวจสอบการเปลี่ยนแปลง">Review Changes</button>
+      </div>
+    </dialog>
+
+    <dialog id="store-dialog" class="store-dialog" aria-labelledby="store-title">
+      <div class="sheet-head">
+        <h3 id="store-title" data-th="ข้อมูลไซต์">Site Data</h3>
+        <button id="store-close" class="text-btn" type="button" data-th="ปิด">Close</button>
+      </div>
+      <div class="sheet-body">
+        <p id="store-freeze-note" class="warn-box store-freeze-note hidden" role="status" data-th="ขณะพักรับข้อมูลยังอ่าน ส่งออก และล้างข้อมูลได้ตามสิทธิ์ของชุดข้อมูล กดเปิดรับข้อมูลเพื่อเพิ่ม แก้ไข หรือลบทีละรายการอีกครั้ง">While frozen, you can view, export, and clear data where the collection allows it. Unfreeze to add, edit, or delete individual records.</p>
+        <div class="store-fields">
+          <label><span data-th="ชุดข้อมูล">Collection</span> <select id="store-collection"></select></label>
+          <label><span data-th="รอบโฮสต์">Hosting Run</span>
+            <select id="store-run">
+              <option value="latest" data-th="รอบล่าสุด">Latest Run</option>
+              <option value="all" data-th="ทุกรอบ">All Runs</option>
+            </select>
+          </label>
+        </div>
+        <div class="store-actions">
+          <button id="store-csv" class="btn btn-secondary" type="button" data-th="ดาวน์โหลด CSV">Download CSV</button>
+          <button id="store-json" class="btn btn-secondary" type="button" data-th="ดาวน์โหลด JSON">Download JSON</button>
+          <button id="store-clear" class="text-btn" type="button" data-th="ล้างข้อมูล">Clear Data</button>
+        </div>
+        <p id="store-status" class="store-status" role="status"></p>
+        <ul id="store-rows" class="store-rows"></ul>
+        <div class="store-actions">
+          <button id="store-reload" class="text-btn" type="button" data-th="รีเฟรชข้อมูล">Refresh Data</button>
+          <button id="store-next" class="text-btn hidden" type="button" data-th="ดูหน้าถัดไป">Next Page</button>
+        </div>
+        <form id="store-editor" class="store-editor hidden">
+          <label for="store-value" data-th="ข้อมูลรายการ (JSON)">Record Data (JSON)</label>
+          <textarea id="store-value" rows="4" spellcheck="false" required></textarea>
+          <div class="store-actions">
+            <button id="store-save" class="btn btn-primary" type="submit" data-th="บันทึก">Save</button>
+            <button id="store-new" class="text-btn" type="button" data-th="เพิ่มรายการใหม่">New Record</button>
+            <button id="store-delete" class="text-btn hidden" type="button" data-th="ลบรายการ">Delete Record</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog id="subapp-guide-dialog" class="guide-dialog" aria-labelledby="subapp-guide-title">
+      <div class="sheet-head">
+        <h3 id="subapp-guide-title" data-th="คู่มือสร้าง SubApp">SubApp Guide</h3>
+        <button id="subapp-guide-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
+      </div>
+      <div class="guide-actions">
+        <button id="subapp-guide-copy-prompt" class="btn btn-primary" type="button" disabled data-th="คัดลอกพรอมป์">Copy Prompt</button>
+        <button id="subapp-guide-copy-manifest" class="btn btn-secondary" type="button" disabled data-th="คัดลอก manifest.json">Copy manifest.json</button>
+      </div>
+      <p id="subapp-guide-status" class="guide-status" role="status"></p>
+      <div class="guide-body" tabindex="0" role="region" aria-label="SubApp creation guide" data-th-label="รายละเอียดการสร้าง SubApp">
+        <textarea id="subapp-guide-copy-field" rows="5" aria-label="Text to copy" data-th-label="ข้อความสำหรับคัดลอก" readonly spellcheck="false" hidden></textarea>
+        <div id="subapp-guide-content" hidden>
+          <section>
+            <h4 data-th="โครงสร้างแพ็กเกจ">Package Structure</h4>
+            <pre><code id="subapp-guide-tree"></code></pre>
+          </section>
+          <section>
+            <h4 data-th="ตัวอย่าง manifest.json">Example manifest.json</h4>
+            <pre><code id="subapp-guide-manifest"></code></pre>
+          </section>
+          <div id="subapp-guide-sections"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    window.__HOSTNOW_TOKEN__ = "__HOSTNOW_SYSTEM_TOKEN__";
+    window.__HOSTNOW_APP_MODE__ = "__HOSTNOW_APP_MODE__";
+    window.__HOSTNOW_LANGUAGE__ = "__HOSTNOW_LANGUAGE__";
+  </script>
+  <script src="/assets/language.js"></script>
+  <script src="/assets/app.js"></script>
+  <script src="/assets/site-config.js"></script>
+  <script src="/assets/storage.js"></script>
+  <script src="/assets/subapp-guide.js"></script>
+</body>
+</html>
