@@ -258,17 +258,34 @@
       </div>
     </div>
 
-    <!-- Modal: In-App Live WebView Preview + Floating QR Mini-Bar (SPEC §6.1 #4) -->
+    <!-- Modal: In-App Live WebView Preview + Floating QR Mini-Bar + Wide Split QR Rail (SPEC §6.1 #4) -->
     <div id="webview-modal" class="webview-backdrop hidden">
       <div class="webview-shell">
         <div class="floating-mini-bar">
-          <button id="mini-qr-btn" class="mini-pill" type="button">🟢 <span id="mini-guests">0</span> <span data-th="คน">guests</span> | QR</button>
+          <div class="mini-left">
+            <button id="mini-qr-btn" class="mini-pill" type="button">🟢 <span id="mini-guests">0</span> <span data-th="คน">guests</span> | QR</button>
+            <button class="mini-close toggle-rail-btn" data-toggle-rail type="button" data-th="ซ่อน/แสดง QR">Toggle QR</button>
+          </div>
           <div class="mini-right">
             <a id="open-new-tab" href="#" target="_blank" rel="noopener" class="mini-link" data-th="เปิดในเบราว์เซอร์ ↗">Open in Browser ↗</a>
             <button id="close-webview-btn" class="mini-close" type="button" data-th="✕ ปิด">✕ Close</button>
           </div>
         </div>
-        <iframe id="site-webview-iframe" class="webview-iframe" title="HostNow Site Preview" data-th-title="ตัวอย่างเว็บใน HostNow"></iframe>
+        <div class="webview-body">
+          <aside class="split-qr-rail" aria-label="Join QR Sidebar">
+            <div class="split-rail-head">
+              <strong data-split-site>-</strong>
+              <span class="mini-pill">🟢 <span data-split-guests>0</span> / <span data-split-max>100</span></span>
+            </div>
+            <button class="qr-frame qr-frame-btn split-qr-frame" data-split-qr-btn type="button" title="Expand QR" data-th-title="แตะเพื่อขยายเต็มจอ">
+              <img data-split-qr class="hidden" alt="Join QR Code" />
+            </button>
+            <p class="split-rail-hint" data-th="สแกน QR เพื่อเข้าร่วมได้ทันที (แตะเพื่อขยาย)">Scan QR to join anytime (tap to expand)</p>
+            <code class="split-rail-url" data-split-url>-</code>
+            <button class="btn btn-secondary split-copy-btn" data-split-copy type="button" data-th="คัดลอกลิงก์เข้าร่วม">Copy Join Link</button>
+          </aside>
+          <iframe id="site-webview-iframe" class="webview-iframe" title="HostNow Site Preview" data-th-title="ตัวอย่างเว็บใน HostNow"></iframe>
+        </div>
       </div>
     </div>
 
@@ -286,10 +303,27 @@
     <div id="gm-view" class="webview-backdrop hidden">
       <div class="webview-shell">
         <div class="floating-mini-bar">
-          <strong data-th="🛠️ แอดมินแอป (App Admin)">🛠️ App Admin</strong>
+          <div class="mini-left">
+            <strong data-th="🛠️ แอดมินแอป (App Admin)">🛠️ App Admin</strong>
+            <button class="mini-close toggle-rail-btn" data-toggle-rail type="button" data-th="ซ่อน/แสดง QR">Toggle QR</button>
+          </div>
           <button id="close-gm-btn" class="mini-close" type="button" data-th="ปิดหน้าแอดมิน">Close</button>
         </div>
-        <iframe id="gm-frame" class="webview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="App Admin" data-th-title="แอดมินแอป"></iframe>
+        <div class="webview-body">
+          <aside class="split-qr-rail" aria-label="Join QR Sidebar">
+            <div class="split-rail-head">
+              <strong data-split-site>-</strong>
+              <span class="mini-pill">🟢 <span data-split-guests>0</span> / <span data-split-max>100</span></span>
+            </div>
+            <button class="qr-frame qr-frame-btn split-qr-frame" data-split-qr-btn type="button" title="Expand QR" data-th-title="แตะเพื่อขยายเต็มจอ">
+              <img data-split-qr class="hidden" alt="Join QR Code" />
+            </button>
+            <p class="split-rail-hint" data-th="สแกน QR เพื่อเข้าร่วมได้ทันที (แตะเพื่อขยาย)">Scan QR to join anytime (tap to expand)</p>
+            <code class="split-rail-url" data-split-url>-</code>
+            <button class="btn btn-secondary split-copy-btn" data-split-copy type="button" data-th="คัดลอกลิงก์เข้าร่วม">Copy Join Link</button>
+          </aside>
+          <iframe id="gm-frame" class="webview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="App Admin" data-th-title="แอดมินแอป"></iframe>
+        </div>
       </div>
     </div>
 

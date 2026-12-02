@@ -297,9 +297,10 @@ function clearQR() {
     URL.revokeObjectURL(qrObjectURL);
     qrObjectURL = null;
   }
-  const image = $("live-qr-img");
-  image.classList.add("hidden");
-  image.removeAttribute("src");
+  for (const image of [$("live-qr-img"), ...document.querySelectorAll("[data-split-qr]")]) {
+    image.classList.add("hidden");
+    image.removeAttribute("src");
+  }
 }
 
 async function refreshQR(active) {
@@ -317,9 +318,10 @@ async function refreshQR(active) {
     const png = await response.blob();
     if (qrRequest !== request) return;
     qrObjectURL = URL.createObjectURL(png);
-    const image = $("live-qr-img");
-    image.src = qrObjectURL;
-    image.classList.remove("hidden");
+    for (const image of [$("live-qr-img"), ...document.querySelectorAll("[data-split-qr]")]) {
+      image.src = qrObjectURL;
+      image.classList.remove("hidden");
+    }
   } catch {
     if (qrRequest === request) {
       clearQR();
@@ -343,6 +345,11 @@ function renderLiveView() {
   $("live-online-guests").textContent = String(a.online_guests ?? 0);
   $("live-max-sessions").textContent = String(a.max_sessions);
   $("live-join-url").value = shareable ? a.join_url : "";
+  for (const el of document.querySelectorAll("[data-split-site]")) el.textContent = siteDisplayName(a);
+  for (const el of document.querySelectorAll("[data-split-guests]")) el.textContent = String(a.active_guests);
+  for (const el of document.querySelectorAll("[data-split-max]")) el.textContent = String(a.max_sessions);
+  for (const el of document.querySelectorAll("[data-split-url]")) el.textContent = shareable ? a.join_url : "-";
+  for (const el of document.querySelectorAll("[data-split-copy]")) el.disabled = !shareable;
 
   const dot = $("live-state-dot");
   dot.classList.toggle("hidden", !shareable);
@@ -502,6 +509,23 @@ $("rotate-btn").addEventListener("click", async () => {
 
 $("copy-btn").addEventListener("click", copyJoinLink);
 $("copy-link-inline").addEventListener("click", copyJoinLink);
+for (const btn of document.querySelectorAll("[data-split-copy]")) {
+  btn.addEventListener("click", copyJoinLink);
+}
+for (const btn of document.querySelectorAll("[data-split-qr-btn]")) {
+  btn.addEventListener("click", () => {
+    if (!qrObjectURL || !state.active) return;
+    $("qr-fs-title").textContent = siteDisplayName(state.active);
+    $("qr-fs-img").src = qrObjectURL;
+    $("qr-fs-meta").textContent = canShare() ? state.active.join_url : "";
+    $("qr-fullscreen").classList.remove("hidden");
+  });
+}
+for (const btn of document.querySelectorAll("[data-toggle-rail]")) {
+  btn.addEventListener("click", () => {
+    btn.closest(".webview-shell")?.querySelector(".webview-body")?.classList.toggle("rail-collapsed");
+  });
+}
 
 $("share-link-inline").addEventListener("click", async () => {
   if (!canShare()) return;

@@ -500,13 +500,45 @@ html, body {
   background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);
   border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;
 }
+.mini-left { display: flex; align-items: center; gap: 0.55rem; }
 .mini-right { display: flex; align-items: center; gap: 0.65rem; }
 .mini-link { color: var(--primary); font-size: 0.78rem; text-decoration: none; font-weight: 600; }
 .mini-close {
   background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
   border-radius: 8px; padding: 0.35rem 0.65rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;
 }
-.webview-iframe { flex: 1; border: none; width: 100%; background: #0f172a; }
+.webview-body { flex: 1; display: flex; min-height: 0; }
+.webview-iframe { flex: 1; border: none; width: 100%; height: 100%; background: #0f172a; }
+
+/* Wide-screen Split QR Sidebar (shown >= 960px alongside Guest / App Admin) */
+.split-qr-rail { display: none; }
+.toggle-rail-btn { display: none; }
+
+@media (min-width: 960px) {
+  .toggle-rail-btn { display: inline-flex; align-items: center; }
+  .webview-body { display: grid; grid-template-columns: 310px 1fr; }
+  .webview-body.rail-collapsed { grid-template-columns: 1fr; }
+  .webview-body.rail-collapsed .split-qr-rail { display: none; }
+  .split-qr-rail {
+    display: flex; flex-direction: column; align-items: center; gap: 0.85rem;
+    padding: 1.15rem 1rem; overflow-y: auto;
+    background: var(--surface); border-right: 1px solid var(--border);
+  }
+  .split-rail-head {
+    width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+    text-align: center;
+  }
+  .split-rail-head strong { font-size: 1rem; line-height: 1.3; }
+  .split-qr-frame { width: 240px; height: 240px; padding: 12px; }
+  .split-rail-hint { color: var(--muted); font-size: 0.78rem; text-align: center; line-height: 1.45; }
+  .split-rail-url {
+    width: 100%; padding: 0.5rem 0.65rem; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--primary); font-size: 0.74rem; text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .split-copy-btn { width: 100%; padding: 0.65rem; font-size: 0.82rem; }
+}
 
 .power-strip { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; flex-wrap: wrap; }
 .keep-screen-btn {
