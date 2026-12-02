@@ -223,4 +223,4 @@ flutter test
 ## Credits & License
 
 - **Created by:** YouTube Channel **Logic G solution** (`logicgsolution`)
-- **License:** Copyright 2026 `logicgsolution`. Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) for details. Third-party notices are in [`licenses/`](licenses/).
+- **License:** Copyright 2026 `logicgsolution`. Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (plus [`licenses/`](licenses/)).

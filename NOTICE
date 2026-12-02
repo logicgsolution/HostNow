@@ -1,0 +1,8 @@
+HostNow
+Copyright 2026 logicgsolution (Logic G solution)
+
+This product includes software developed by Logic G solution (YouTube: Logic G solution).
+
+This product also incorporates or bundles third-party open-source components, including:
+- cloudflared (Apache License 2.0, Copyright Cloudflare, Inc.) — bundled in Android APK builds
+- Go and Flutter open-source libraries listed in THIRD_PARTY_NOTICES.md and licenses/
