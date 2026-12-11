@@ -28,9 +28,10 @@ var (
 )
 
 type cloudflareProcess struct {
-	cmd  *exec.Cmd
-	done chan struct{}
-	err  error // available after done is closed
+	cmd      *exec.Cmd
+	done     chan struct{}
+	err      error  // available after done is closed
+	lastLine string // last ERR/failed stderr line for diagnostics
 }
 
 // CloudflareProvider runs a managed cloudflared subprocess for the guest port.
@@ -88,9 +89,24 @@ func (c *CloudflareProvider) Start(ctx context.Context, localPort int) (string, 
 		}
 		forceHTTP2 := attempt > 0
 		publicURL, err = c.startTunnel(timeoutCtx, bin, localPort, retryAfter, forceHTTP2)
-		if !errors.Is(err, ErrQuickTunnelDNS) || timeoutCtx.Err() != nil || c.Done() != nil {
+		if err == nil || timeoutCtx.Err() != nil || c.Done() != nil {
 			break
 		}
+		if errors.Is(err, ErrQuickTunnelDNS) {
+			continue
+		}
+		// Retry once after a brief backoff if cloudflared exited transiently before publishing URL.
+		if attempt == 0 && strings.Contains(err.Error(), "exited before publishing URL") && !strings.Contains(err.Error(), "429") {
+			timer := time.NewTimer(2 * time.Second)
+			select {
+			case <-timeoutCtx.Done():
+				timer.Stop()
+				return "", err
+			case <-timer.C:
+			}
+			continue
+		}
+		break
 	}
 	return publicURL, err
 }
@@ -107,13 +123,11 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 
 	var args []string
 	if useNamed {
-		args = []string{"tunnel", "--no-autoupdate", "run", "--token", namedToken, "--url", target}
+		args = []string{"tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:0", "run", "--token", namedToken, "--url", target}
 	} else {
-		args = []string{"tunnel", "--url", target, "--no-autoupdate"}
+		args = []string{"tunnel", "--url", target, "--no-autoupdate", "--metrics", "127.0.0.1:0"}
 	}
-	if c.workDir != "" {
-		args = append(args, "--protocol", "http2", "--metrics", "127.0.0.1:0")
-	} else if forceHTTP2 {
+	if c.workDir != "" || forceHTTP2 {
 		args = append(args, "--protocol", "http2")
 	}
 	cmd := exec.Command(bin, args...)
@@ -140,8 +154,12 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 		scanner := bufio.NewScanner(stderr)
 		var announced bool
 		for scanner.Scan() {
+			line := strings.TrimSpace(scanner.Text())
+			if line != "" && (strings.Contains(line, " ERR ") || strings.Contains(strings.ToLower(line), "failed") || strings.Contains(line, "429")) {
+				process.lastLine = line
+			}
 			if !announced {
-				if url := tryCloudflareRe.FindString(scanner.Text()); url != "" {
+				if url := tryCloudflareRe.FindString(line); url != "" {
 					urlCh <- url
 					announced = true
 				}
@@ -162,6 +180,13 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 		case publicURL = <-urlCh:
 		case <-process.done:
 			_ = c.Stop()
+			detail := process.lastLine
+			if strings.Contains(detail, "429") || strings.Contains(strings.ToLower(detail), "too many requests") {
+				return "", errors.New("Cloudflare Quick Tunnel rate-limited (429 Too Many Requests) — please wait 30-60 seconds before restarting")
+			}
+			if detail != "" {
+				return "", fmt.Errorf("cloudflared exited before publishing URL: %s", detail)
+			}
 			if process.err != nil {
 				return "", fmt.Errorf("cloudflared exited before publishing URL: %w", process.err)
 			}
