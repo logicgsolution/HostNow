@@ -1,7 +1,7 @@
 {
   "id": "hello-site",
-  "name": "HostNow Interactive Demo",
-  "version": "2.0.0",
+  "name": "HostNow Smart Cafe & Queue",
+  "version": "2.1.0",
   "type": "event",
   "limits": {
     "max_db_size_mb": 50,
@@ -15,47 +15,49 @@
     "max_ws_msg_per_sec": 15,
     "admin": {
       "entry": "admin/index.html",
-      "guest_events": ["guest_ping", "guestbook_posted", "poll_voted"],
-      "broadcast_events": ["announcement", "poll_updated", "guestbook_refresh"],
-      "session_events": ["direct_reply"]
+      "guest_events": ["order_placed", "call_staff"],
+      "broadcast_events": ["queue_called", "menu_updated"],
+      "session_events": ["order_status", "staff_reply"]
     }
   },
   "collections": {
-    "announcements": {
+    "store_config": {
       "scope": "host_only",
       "admin_can_read": true,
       "admin_can_write": true,
       "exportable": true
     },
-    "guestbook": {
-      "scope": "room_shared",
-      "max_writes_per_session": 15,
+    "orders": {
+      "scope": "append_only",
+      "max_writes_per_session": 20,
       "admin_can_read": true,
       "exportable": true,
       "schema": {
         "type": "object",
-        "required": ["name", "message"],
+        "required": ["queue_no", "customer_name", "table_no", "items_summary", "total_baht"],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
-          "message": { "type": "string", "minLength": 1, "maxLength": 240 }
+          "queue_no": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "customer_name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "table_no": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "items_summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "total_baht": { "type": "integer", "minimum": 1, "maximum": 100000 },
+          "note": { "type": "string", "maxLength": 160 }
         }
       }
     },
-    "votes": {
-      "scope": "append_only",
-      "unique_per_session_field": "poll_id",
+    "my_orders": {
+      "scope": "session_scoped",
+      "max_writes_per_session": 30,
       "admin_can_read": true,
-      "exportable": true,
-      "schema": {
-        "type": "object",
-        "required": ["poll_id", "choice"],
-        "additionalProperties": false,
-        "properties": {
-          "poll_id": { "type": "string", "minLength": 1, "maxLength": 64 },
-          "choice": { "type": "string", "minLength": 1, "maxLength": 80 }
-        }
-      }
+      "admin_can_write": true,
+      "exportable": false
+    },
+    "kitchen_notes": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "exportable": true
     }
   }
 }

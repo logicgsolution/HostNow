@@ -1,63 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HostNow Interactive Demo</title>
+  <title>HostNow Smart Cafe &amp; Queue</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <main class="wrap">
     <header class="topbar">
-      <div>
-        <div class="title">HostNow Interactive Demo</div>
-        <div class="sub" id="sub-desc">Live Showcase · WebSocket + SQLite + App Admin</div>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">☕</div>
+        <div>
+          <div class="title" id="shop-name">HostNow Cafe</div>
+          <div class="sub" data-th="สั่งผ่าน QR · รับบัตรคิวสด · แจ้งเตือนตรงมือถือ">QR Ordering · Live Queue · Instant Alerts</div>
+        </div>
       </div>
       <div class="pills">
-        <span class="pill live">🟢 <span id="online-count">1</span> <span data-th="ออนไลน์">online</span></span>
-        <span class="pill" id="ws-status">Connecting…</span>
-        <button id="lang-btn" class="pill" type="button" style="cursor:pointer;">EN / ไทย</button>
+        <span class="pill live">🟢 <span id="online-count">1</span></span>
+        <button id="call-staff-btn" class="pill btn-pill" type="button" data-th="🔔 เรียกพนักงาน">🔔 Call Staff</button>
+        <button id="lang-btn" class="pill btn-pill" type="button">ไทย / EN</button>
       </div>
     </header>
 
-    <section class="card">
-      <h2 data-th="📢 ประกาศสดจากผู้จัดงาน (Host-Only SQLite + Broadcast)">📢 Live Announcement (Host-Only + Broadcast)</h2>
-      <div id="announcement-box" class="banner" data-th="ยินดีต้อนรับสู่ HostNow! ลองโหวต ส่งข้อความ หรือเปิดหน้า App Admin เพื่อส่งประกาศสดได้เลย">
-        Welcome to HostNow! Try voting, posting to the guestbook, or opening App Admin to broadcast live.
+    <!-- Live Queue Board -->
+    <section class="now-serving">
+      <div>
+        <div class="now-serving-label" data-th="กำลังเรียกคิวขณะนี้">Now Serving</div>
+        <div class="sub" id="shop-notice" data-th="สแกนสั่งเครื่องดื่มและขนมได้เลยครับ">Order drinks &amp; pastries straight from your phone</div>
       </div>
-      <div id="private-reply" class="banner private hidden"></div>
+      <div class="now-serving-num" id="now-serving-no">—</div>
     </section>
 
-    <section class="card">
-      <h2 data-th="🗳️ โหวตสด 1 คน 1 สิทธิ์ (SQLite Unique Per Round)">🗳️ Live Poll (1 Vote Per Guest · SQLite Enforced)</h2>
-      <p id="poll-question" style="font-weight:700;">Which HostNow feature do you like most?</p>
-      <div class="poll-grid" id="poll-options">
-        <button class="poll-opt" type="button" data-choice="LAN / QR Instant Host">⚡ Instant QR Host</button>
-        <button class="poll-opt" type="button" data-choice="Cloudflare 4G/5G Tunnel">🌐 Cloudflare Tunnel</button>
-        <button class="poll-opt" type="button" data-choice="Real-Time + App Admin">🛠️ Real-Time &amp; Admin</button>
+    <div id="staff-reply-banner" class="banner hidden"></div>
+
+    <!-- Personal Live Queue Ticket (session_scoped SQLite + rt.sendTo) -->
+    <section id="my-ticket" class="card ticket-card hidden">
+      <div class="ticket-top">
+        <div>
+          <div class="sub" data-th="บัตรคิวส่วนตัวของคุณ">Your Queue Ticket</div>
+          <div class="ticket-no" id="ticket-no">#A001</div>
+        </div>
+        <span class="pill live" id="ticket-badge">Waiting</span>
       </div>
-      <div id="poll-status" class="status-msg"></div>
+      <div id="ticket-summary" style="font-size:0.86rem;"></div>
+      <div class="stepper">
+        <div class="step" id="st-waiting" data-th="1. รับออเดอร์">1. Received</div>
+        <div class="step" id="st-preparing" data-th="2. กำลังทำ">2. Preparing</div>
+        <div class="step" id="st-ready" data-th="3. พร้อมเสิร์ฟ!">3. Ready!</div>
+      </div>
     </section>
 
+    <!-- Cafe Menu -->
     <section class="card">
-      <h2 data-th="💬 สมุดเยี่ยมชม / ถาม-ตอบสด (Room-Shared SQLite)">💬 Live Guestbook &amp; Q&amp;A (Room-Shared SQLite)</h2>
-      <form id="gb-form" class="row">
-        <input id="gb-name" type="text" maxlength="40" placeholder="Your name / ชื่อของคุณ" required style="flex:1;min-width:130px;" />
-        <input id="gb-msg" type="text" maxlength="240" placeholder="Write a live message… / พิมพ์ข้อความ…" required style="flex:2;min-width:190px;" />
-        <button class="btn" type="submit" data-th="ส่งข้อความ">Post</button>
-      </form>
-      <div id="gb-status" class="status-msg"></div>
-      <ul id="gb-list" class="list"></ul>
-    </section>
-
-    <section class="card">
-      <h2 data-th="🔔 ทดสอบส่งสัญญาณหาผู้จัดงาน (Real-Time Event)">🔔 Ping App Admin (Real-Time Event)</h2>
-      <div class="row" style="align-items:center;">
-        <button id="ping-btn" class="btn secondary" type="button" data-th="👋 กดทักทาย App Admin">👋 Wave to App Admin</button>
-        <span id="ping-status" class="status-msg"></span>
+      <div class="card-head">
+        <h2 data-th="📋 เมนูแนะนำวันนี้">📋 Today's Menu</h2>
+        <span id="ws-status" class="status-msg">Connecting…</span>
       </div>
+      <div id="menu-grid" class="menu-grid"></div>
     </section>
   </main>
+
+  <!-- Sticky Cart Bar -->
+  <div id="cart-bar" class="cart-bar hidden">
+    <div>
+      <strong id="cart-count">0 items</strong>
+      <div class="sub" id="cart-total">฿0</div>
+    </div>
+    <button id="checkout-open" class="btn warm" type="button" data-th="ยืนยันสั่งซื้อ →">Place Order →</button>
+  </div>
+
+  <!-- Checkout Modal -->
+  <dialog id="checkout-modal" class="modal">
+    <form id="checkout-form" style="display:flex;flex-direction:column;gap:0.7rem;">
+      <div class="card-head">
+        <strong style="font-size:1rem;" data-th="ยืนยันออเดอร์">Confirm Your Order</strong>
+        <button id="checkout-close" class="pill btn-pill" type="button" data-th="ปิด">Close</button>
+      </div>
+      <div id="checkout-summary" style="font-size:0.84rem;color:var(--muted);line-height:1.45;"></div>
+      <input id="cust-name" type="text" maxlength="40" placeholder="Your name / ชื่อลูกค้า" required />
+      <input id="cust-table" type="text" maxlength="24" placeholder="Table or Takeaway / โต๊ะ หรือ กลับบ้าน" value="Takeaway" required />
+      <input id="cust-note" type="text" maxlength="160" placeholder="Note (e.g. less sweet) / หมายเหตุ (เช่น หวานน้อย)" />
+      <div id="checkout-status" class="status-msg"></div>
+      <button id="checkout-submit" class="btn live" type="submit" data-th="ส่งออเดอร์เข้าครัว">Submit Order</button>
+    </form>
+  </dialog>
 
   <script src="/_hostnow/sdk.js"></script>
   <script src="/app.js"></script>

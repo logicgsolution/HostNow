@@ -1,89 +1,188 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let activePollId = "poll-default-1";
+  const MENU = [
+    { id: "latte", label: "🧋 ลาเต้เย็น" },
+    { id: "americano", label: "☕ อเมริกาโน่เย็น" },
+    { id: "matcha", label: "🍵 มัทฉะลาเต้" },
+    { id: "yuzu", label: "🍊 ยูซุเอสเปรสโซ" },
+    { id: "croissant", label: "🥐 ครัวซองต์" },
+    { id: "brownie", label: "🍫 บราวนี่" },
+  ];
 
-  async function refreshVotes() {
+  let orders = []; // { record_id, session_id, data, status }
+  let statusByQueue = {};
+  let soldOut = {};
+  let nowServing = "—";
+
+  function ding() {
     try {
-      const page = await window.HostNow.store.get("votes", { limit: 50 });
-      const counts = {};
-      for (const r of page.records || []) {
-        if (r.data?.poll_id !== activePollId) continue;
-        const c = r.data.choice || "Other";
-        counts[c] = (counts[c] || 0) + 1;
-      }
-      const entries = Object.entries(counts);
-      $("tally-box").innerHTML = entries.length
-        ? entries.map(([k, v]) => `<li><strong>${esc(k)}</strong> — ${v} vote(s)</li>`).join("")
-        : `<li><small>No votes yet for ${esc(activePollId)}.</small></li>`;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(740, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.32);
     } catch {}
   }
 
-  async function refreshGuestbook() {
+  async function saveStoreConfig() {
     try {
-      const page = await window.HostNow.store.get("guestbook", { limit: 30 });
+      await window.HostNow.store.set("store_config", { now_serving: nowServing, sold_out: soldOut });
+    } catch {}
+  }
+
+  function renderKPIs() {
+    let pending = 0;
+    let done = 0;
+    let revenue = 0;
+    for (const o of orders) {
+      const st = statusByQueue[o.data.queue_no] || "waiting";
+      revenue += Number(o.data.total_baht || 0);
+      if (st === "done") done++;
+      else pending++;
+    }
+    $("kpi-serving").textContent = nowServing;
+    $("kpi-pending").textContent = String(pending);
+    $("kpi-done").textContent = String(done);
+    $("kpi-revenue").textContent = `฿${revenue.toLocaleString()}`;
+  }
+
+  function renderOrders() {
+    renderKPIs();
+    const list = $("order-list");
+    if (orders.length === 0) {
+      list.innerHTML = `<p class="status-msg">ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ</p>`;
+      return;
+    }
+    list.innerHTML = orders.slice().reverse().map((o) => {
+      const d = o.data;
+      const st = statusByQueue[d.queue_no] || "waiting";
+      return `
+        <article class="order-card status-${st}">
+          <div class="order-head">
+            <div>
+              <span class="order-q">${esc(d.queue_no)}</span>
+              <strong style="margin-left:0.45rem;">${esc(d.customer_name)}</strong>
+              <span class="order-meta"> · ${esc(d.table_no)}</span>
+            </div>
+            <strong>฿${d.total_baht}</strong>
+          </div>
+          <div class="order-items">${esc(d.items_summary)}</div>
+          ${d.note ? `<div class="order-note">📝 ${esc(d.note)}</div>` : ""}
+          <div class="row" style="margin-top:0.25rem;">
+            <button class="btn secondary" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="preparing" ${st === "preparing" || st === "done" ? "disabled" : ""}>🔥 กำลังทำ</button>
+            <button class="btn warm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="ready" ${st === "done" ? "disabled" : ""}>🔔 เรียกคิวพร้อมเสิร์ฟ</button>
+            <button class="btn live" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="done" ${st === "done" ? "disabled" : ""}>✅ เสร็จสิ้น</button>
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  function renderStock() {
+    $("stock-grid").innerHTML = MENU.map((m) => `
+      <button type="button" class="stock-chip ${soldOut[m.id] ? "off" : ""}" data-stock="${m.id}">
+        ${m.label} ${soldOut[m.id] ? "(หมด)" : "(พร้อมขาย)"}
+      </button>
+    `).join("");
+  }
+
+  async function loadOrders() {
+    try {
+      const page = await window.HostNow.store.get("orders", { limit: 50 });
+      orders = page.records || [];
+      renderOrders();
+    } catch {}
+  }
+
+  async function loadNotes() {
+    try {
+      const page = await window.HostNow.store.get("kitchen_notes", { limit: 20 });
       const items = (page.records || []).slice().reverse();
-      $("adm-gb-list").innerHTML = items.length
-        ? items.map((r) => `<li><strong>${esc(r.data.name)}</strong>: ${esc(r.data.message)}</li>`).join("")
-        : `<li><small>No guestbook messages yet.</small></li>`;
+      $("note-list").innerHTML = items.length
+        ? items.map((r) => `<div class="order-card"><div class="order-items">${esc(r.data.text)}</div><div class="order-meta">${esc(r.created_at || "")}</div></div>`).join("")
+        : `<p class="status-msg">ยังไม่มีโน้ตหลังบ้าน</p>`;
     } catch {}
   }
 
-  $("announce-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const text = $("announce-text").value.trim();
-    if (!text) return;
-    try {
-      await window.HostNow.store.set("announcements", { text, poll_id: activePollId });
-      window.HostNow.rt.emit("announcement", { text });
-      $("announce-text").value = "";
-      $("adm-status").textContent = "Announcement broadcasted to all guests!";
-    } catch (err) {
-      $("adm-status").textContent = err.message;
+  $("order-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-next]");
+    if (!btn) return;
+    const q = btn.dataset.q;
+    const sid = btn.dataset.sid;
+    const next = btn.dataset.next;
+    statusByQueue[q] = next;
+    const found = orders.find((o) => o.data.queue_no === q);
+    if (next === "ready") {
+      nowServing = q;
+      window.HostNow.rt.emit("queue_called", { queue_no: q });
+      void saveStoreConfig();
     }
+    if (sid) {
+      window.HostNow.rt.sendTo(sid, "order_status", {
+        ...(found?.data || {}),
+        queue_no: q,
+        status: next,
+      });
+      if (found) {
+        try {
+          await window.HostNow.store.set("my_orders", { ...found.data, status: next }, { sessionId: sid });
+        } catch {}
+      }
+    }
+    renderOrders();
   });
 
-  $("poll-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const question = $("poll-q").value.trim();
-    if (!question) return;
-    activePollId = "poll-" + Date.now();
-    try {
-      await window.HostNow.store.set("announcements", { text: `New Poll: ${question}`, poll_id: activePollId, poll_question: question });
-      window.HostNow.rt.emit("poll_updated", { poll_id: activePollId, question });
-      $("poll-q").value = "";
-      $("adm-status").textContent = `Started new poll (${activePollId})!`;
-      await refreshVotes();
-    } catch (err) {
-      $("adm-status").textContent = err.message;
-    }
+  $("stock-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-stock]");
+    if (!btn) return;
+    const id = btn.dataset.stock;
+    soldOut[id] = !soldOut[id];
+    renderStock();
+    window.HostNow.rt.emit("menu_updated", { sold_out: soldOut });
+    void saveStoreConfig();
   });
+
+  $("note-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = $("note-input").value.trim();
+    if (!text) return;
+    await window.HostNow.store.set("kitchen_notes", { text });
+    $("note-input").value = "";
+    await loadNotes();
+  });
+
+  $("refresh-orders").addEventListener("click", () => void loadOrders());
 
   window.HostNow.rt.onStatus((s) => { $("adm-ws").textContent = s; });
   window.HostNow.rt.onPresence((p) => { $("adm-online").textContent = String(p.online ?? 0); });
-  window.HostNow.rt.on("poll_voted", () => void refreshVotes());
-  window.HostNow.rt.on("guestbook_posted", () => {
-    window.HostNow.rt.emit("guestbook_refresh", {});
-    void refreshGuestbook();
+  window.HostNow.rt.on("order_placed", () => {
+    ding();
+    void loadOrders();
   });
-  window.HostNow.rt.on("guest_ping", (payload, source) => {
+  window.HostNow.rt.on("call_staff", (payload, source) => {
+    ding();
     const sid = source?.sessionId || "";
-    const li = document.createElement("li");
-    li.innerHTML = `<strong>${esc(payload?.name || sid)}</strong> waved at ${esc(payload?.time || "")} ` +
-      (sid ? `<button class="btn secondary" type="button" style="padding:0.25rem 0.6rem;font-size:0.75rem;margin-left:0.5rem;">Reply Privately</button>` : "");
-    const btn = li.querySelector("button");
-    if (btn && sid) {
-      btn.addEventListener("click", () => {
-        window.HostNow.rt.sendTo(sid, "direct_reply", { message: `Hello ${payload?.name || "Guest"}! Thanks for trying HostNow.` });
-        btn.textContent = "Replied ✓";
-        btn.disabled = true;
-      });
-    }
-    const list = $("ping-list");
-    if (list.firstElementChild?.querySelector("small")) list.innerHTML = "";
-    list.prepend(li);
+    $("staff-calls-card").classList.remove("hidden");
+    const div = document.createElement("div");
+    div.className = "order-card";
+    div.innerHTML = `<div class="order-head"><strong>🔔 ${esc(payload?.name || "ลูกค้า")} (${esc(payload?.table || "-")})</strong>` +
+      `<button class="btn live" type="button" style="padding:0.35rem 0.7rem;font-size:0.76rem;">ตอบรับ ✓</button></div>`;
+    const btn = div.querySelector("button");
+    btn.addEventListener("click", () => {
+      if (sid) window.HostNow.rt.sendTo(sid, "staff_reply", { message: "พนักงานรับทราบแล้ว กำลังเดินไปที่โต๊ะครับ!" });
+      div.remove();
+      if (!$("staff-calls-list").children.length) $("staff-calls-card").classList.add("hidden");
+    });
+    $("staff-calls-list").prepend(div);
   });
 
-  void refreshVotes();
-  void refreshGuestbook();
+  renderStock();
+  void loadOrders();
+  void loadNotes();
 })();

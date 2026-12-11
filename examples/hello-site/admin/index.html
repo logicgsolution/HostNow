@@ -1,53 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HostNow Demo · App Admin</title>
+  <title>HostNow Cafe · Kitchen &amp; Queue Admin</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
+<body class="admin-body">
   <main class="wrap">
     <header class="topbar">
-      <div>
-        <div class="title">🛠️ HostNow Demo · App Admin</div>
-        <div class="sub">Isolated Localhost Admin Panel (admin/index.html — unreachable by guests)</div>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🛠️</div>
+        <div>
+          <div class="title">Kitchen &amp; Queue Admin</div>
+          <div class="sub">พอร์ตควบคุมร้านค้าแยกอิสระ (admin/index.html — ลูกค้าเข้าไม่ได้ 100%)</div>
+        </div>
       </div>
       <div class="pills">
-        <span class="pill admin">ADMIN PORT</span>
-        <span class="pill live">🟢 <span id="adm-online">0</span> online</span>
+        <span class="pill admin">APP ADMIN</span>
+        <span class="pill live">🟢 <span id="adm-online">0</span> ลูกค้าออนไลน์</span>
         <span class="pill" id="adm-ws">Connecting…</span>
       </div>
     </header>
 
+    <!-- Live KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi"><span>กำลังเรียกคิว</span><strong id="kpi-serving" style="color:#fbbf24;">—</strong></div>
+      <div class="kpi"><span>ออเดอร์รอทำ</span><strong id="kpi-pending" style="color:#38bdf8;">0</strong></div>
+      <div class="kpi"><span>เสร็จแล้ว</span><strong id="kpi-done" style="color:#34d399;">0</strong></div>
+      <div class="kpi"><span>ยอดขายรวม</span><strong id="kpi-revenue">฿0</strong></div>
+    </section>
+
+    <!-- Staff Calls -->
+    <section id="staff-calls-card" class="card hidden">
+      <h2>🔔 ลูกค้ากดเรียกพนักงาน</h2>
+      <div id="staff-calls-list" class="order-list"></div>
+    </section>
+
+    <!-- Live Order Queue -->
     <section class="card">
-      <h2>📢 Broadcast Announcement &amp; Start New Poll</h2>
-      <form id="announce-form" class="row">
-        <input id="announce-text" type="text" placeholder="Type live announcement for all guests…" required style="flex:2;min-width:220px;" />
-        <button class="btn" type="submit">Broadcast</button>
+      <div class="card-head">
+        <h2>🧾 คิวออเดอร์สด (SQLite · ส่งออก Excel CSV ได้จากปุ่ม Manage Data)</h2>
+        <button id="refresh-orders" class="pill btn-pill" type="button">↻ รีเฟรช</button>
+      </div>
+      <div id="order-list" class="order-list">
+        <p class="status-msg">ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ</p>
+      </div>
+    </section>
+
+    <!-- Live Menu Stock Toggle -->
+    <section class="card">
+      <h2>📦 จัดการสต็อกเมนูสด (แตะเพื่อสลับ มีของ / หมดชั่วคราว)</h2>
+      <div id="stock-grid" class="stock-grid"></div>
+    </section>
+
+    <!-- Private Kitchen Notes (host_private SQLite) -->
+    <section class="card">
+      <h2>🔒 โน้ตหลังบ้าน (Host-Private SQLite · ลูกค้าอ่านไม่ได้ 100%)</h2>
+      <form id="note-form" class="row">
+        <input id="note-input" type="text" placeholder="บันทึกกะงาน เช่น เติมเมล็ดกาแฟแล้ว / ยอดเงินสดเริ่มต้น…" required style="flex:1;min-width:200px;" />
+        <button class="btn secondary" type="submit">บันทึกโน้ต</button>
       </form>
-      <form id="poll-form" class="row">
-        <input id="poll-q" type="text" placeholder="New poll question (creates a fresh poll_id)…" required style="flex:2;min-width:220px;" />
-        <button class="btn secondary" type="submit">Start New Poll</button>
-      </form>
-      <div id="adm-status" class="status-msg"></div>
-    </section>
-
-    <section class="card">
-      <h2>📊 Live Poll Tally (SQLite votes)</h2>
-      <div id="tally-box" class="list"></div>
-    </section>
-
-    <section class="card">
-      <h2>👋 Live Guest Pings (Click to Send Private Direct Reply)</h2>
-      <ul id="ping-list" class="list">
-        <li><small>Waiting for guests to click "Wave to App Admin"…</small></li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2>💬 Guestbook Monitor</h2>
-      <ul id="adm-gb-list" class="list"></ul>
+      <div id="note-list" class="order-list"></div>
     </section>
   </main>
 
