@@ -18,7 +18,8 @@
 </p>
 
 <p align="center">
-  📺 Created by <strong>Logic G solution</strong> on YouTube
+  📺 Created by <a href="https://www.youtube.com/@LogicGsolution"><strong>Logic G solution</strong></a> on YouTube •
+  ⭐ <a href="https://github.com/logicgsolution/HostNow">Star on GitHub</a>
 </p>
 
 ---
@@ -222,5 +223,6 @@ flutter test
 
 ## Credits & License
 
-- **Created by:** YouTube Channel **Logic G solution** (`logicgsolution`)
+- **Created by:** YouTube Channel [**Logic G solution**](https://www.youtube.com/@LogicGsolution) (`logicgsolution`)
+- **Support:** Subscribe on [YouTube (@LogicGsolution)](https://www.youtube.com/@LogicGsolution) and give this repo a ⭐ on [GitHub](https://github.com/logicgsolution/HostNow)!
 - **License:** Copyright 2026 `logicgsolution`. Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (plus [`licenses/`](licenses/)).

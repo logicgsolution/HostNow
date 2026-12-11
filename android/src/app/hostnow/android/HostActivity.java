@@ -332,6 +332,8 @@ public final class HostActivity extends Activity {
                         setKeepScreenOn("1".equals(uri.getQueryParameter("on")));
                     } else if (request.hasGesture() && "/_android/share".equals(uri.getEncodedPath())) {
                         shareJoinLink(uri.getQueryParameter("url"));
+                    } else if (request.hasGesture() && "/_android/open-external".equals(uri.getEncodedPath())) {
+                        openExternalSupport(uri.getQueryParameter("target"));
                     }
                 }
                 return true;
@@ -379,6 +381,21 @@ public final class HostActivity extends Activity {
         if (!lan && !cloudflare) return;
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link);
         startActivity(Intent.createChooser(send, text("Share join link", "แชร์ลิงก์เข้าร่วม")));
+    }
+
+    private void openExternalSupport(String target) {
+        String url = null;
+        if ("youtube".equals(target)) {
+            url = "https://www.youtube.com/@LogicGsolution";
+        } else if ("github".equals(target)) {
+            url = "https://github.com/logicgsolution/HostNow";
+        }
+        if (url == null) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException failure) {
+            Toast.makeText(HostActivity.this, text("No browser available", "ไม่พบเบราว์เซอร์"), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private final class PackagePicker extends WebChromeClient {

@@ -336,6 +336,24 @@ html, body {
 .confirm-dialog { max-width: 24rem; }
 .confirm-message { color: var(--muted); font-size: 0.88rem; line-height: 1.55; margin-bottom: 0.5rem; }
 
+.support-pill {
+  color: #fda4af; border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.12);
+}
+.support-cards { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.65rem; }
+.support-card {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 0.9rem;
+  border-radius: 12px; text-decoration: none; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.support-card:hover { border-color: var(--primary); }
+.support-card:active { transform: scale(0.98); }
+.support-card div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.support-card strong { font-size: 0.88rem; }
+.support-card span { font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+.support-card-yt .ic { width: 22px; height: 22px; color: #f87171; }
+.support-card-gh .ic { width: 22px; height: 22px; color: #fbbf24; }
+
 /* Thumb-Zone Sticky Bottom Bar */
 .thumb-bar {
   position: fixed;

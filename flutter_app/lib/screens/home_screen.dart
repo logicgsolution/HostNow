@@ -303,6 +303,55 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
     );
   }
 
+  void _showSupportDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('Support HostNow', 'สนับสนุนผู้พัฒนา HostNow')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t(
+                'HostNow is free & open-source by Logic G solution.',
+                'HostNow พัฒนาและแจกฟรีโดยช่อง YouTube Logic G solution',
+              ),
+              style: const TextStyle(color: HostNowColors.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.play_circle_fill, color: Color(0xFFF87171)),
+              title: const Text('YouTube · Logic G solution'),
+              subtitle: const Text('youtube.com/@LogicGsolution', style: TextStyle(fontSize: 12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openUrl('https://www.youtube.com/@LogicGsolution', 'YouTube');
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.star_rounded, color: Color(0xFFFBBF24)),
+              title: Text(t('Star HostNow on GitHub', 'กดดาว ⭐ บน GitHub')),
+              subtitle: const Text('github.com/logicgsolution/HostNow', style: TextStyle(fontSize: 12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openUrl('https://github.com/logicgsolution/HostNow', 'GitHub');
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(t('Close', 'ปิด')),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showLogsSheet(HostState state) {
     showModalBottomSheet<void>(
       context: context,
@@ -456,6 +505,12 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
               ],
             ),
           ),
+          if (status == 'offline')
+            IconButton(
+              icon: const Icon(Icons.favorite_border, size: 19, color: Color(0xFFFDA4AF)),
+              tooltip: t('Support Logic G solution', 'สนับสนุน Logic G solution'),
+              onPressed: _showSupportDialog,
+            ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

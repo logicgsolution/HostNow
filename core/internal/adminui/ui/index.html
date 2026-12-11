@@ -24,6 +24,10 @@
           <option value="th" lang="th">ไทย</option>
         </select>
         <button id="subapp-guide-open" class="icon-pill guide-trigger" type="button" aria-haspopup="dialog" data-th="คู่มือสร้าง SubApp">SubApp Guide</button>
+        <button id="support-open" class="icon-pill support-pill" type="button" aria-haspopup="dialog" title="Support Logic G solution" data-th-title="สนับสนุน Logic G solution">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span data-th="สนับสนุน">Support</span>
+        </button>
         <button id="projector-btn" class="icon-pill hidden" type="button" title="Projector Mode" data-th-title="โหมดจอใหญ่">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           <span data-th="จอใหญ่">Projector</span>
@@ -216,6 +220,31 @@
       <div class="sheet-footer">
         <button id="confirm-cancel" class="btn btn-secondary" type="button" data-th="ยกเลิก">Cancel</button>
         <button id="confirm-ok" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </dialog>
+
+    <!-- Support / Creator Dialog (YouTube Logic G solution + GitHub Star) -->
+    <dialog id="support-dialog" class="guide-dialog confirm-dialog" aria-labelledby="support-title">
+      <div class="sheet-head">
+        <h3 id="support-title" data-th="สนับสนุนผู้พัฒนา HostNow">Support HostNow</h3>
+        <button id="support-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
+      </div>
+      <p class="confirm-message" data-th="HostNow พัฒนาและแจกฟรีโดยช่อง YouTube Logic G solution หากใช้งานแล้วถูกใจ สามารถช่วยสนับสนุนได้ง่ายๆ ผ่าน 2 ช่องทางนี้ครับ">HostNow is free &amp; open-source by Logic G solution. If you enjoy using it, you can support the project here:</p>
+      <div class="support-cards">
+        <a id="support-youtube-link" class="support-card support-card-yt" href="https://www.youtube.com/@LogicGsolution" target="_blank" rel="noopener noreferrer">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+          <div>
+            <strong>YouTube · Logic G solution</strong>
+            <span data-th="กดติดตามช่องและรับชมคลิปแนะนำการใช้งาน">Subscribe &amp; watch tutorials</span>
+          </div>
+        </a>
+        <a id="support-github-link" class="support-card support-card-gh" href="https://github.com/logicgsolution/HostNow" target="_blank" rel="noopener noreferrer">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <div>
+            <strong data-th="กดดาว ⭐ บน GitHub">Star HostNow on GitHub</strong>
+            <span>github.com/logicgsolution/HostNow</span>
+          </div>
+        </a>
       </div>
     </dialog>
 

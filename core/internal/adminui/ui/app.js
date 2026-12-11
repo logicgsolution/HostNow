@@ -184,6 +184,7 @@ function renderTopBar() {
   badge.className = `status-pill ${canShare() ? (state.active.frozen ? "frozen" : "online") : "offline"}`;
   $("projector-btn").classList.toggle("hidden", !state.active);
   $("subapp-guide-open").classList.toggle("hidden", !!state.active);
+  $("support-open")?.classList.toggle("hidden", !!state.active);
   $("topbar-sub").textContent = state.active ? siteDisplayName(state.active) : (state.connected
     ? t("Choose a SubApp to host", "เลือก SubApp เพื่อเริ่มเปิดโฮสต์")
     : t("Connecting to HostNow", "กำลังเชื่อมต่อกับ HostNow"));
@@ -995,6 +996,22 @@ $("keep-screen-btn")?.addEventListener("click", () => {
   deviceGuard.keepScreenOn = !deviceGuard.keepScreenOn;
   renderPowerGuard();
 });
+
+$("support-open")?.addEventListener("click", () => $("support-dialog")?.showModal());
+$("support-close")?.addEventListener("click", () => $("support-dialog")?.close());
+$("support-dialog")?.addEventListener("click", (e) => {
+  if (e.target === $("support-dialog")) $("support-dialog").close();
+});
+if (ANDROID_HOST) {
+  $("support-youtube-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.location.assign("/_android/open-external?target=youtube");
+  });
+  $("support-github-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.location.assign("/_android/open-external?target=github");
+  });
+}
 
 if (ANDROID_HOST) {
   window.hostNowAndroidBack = () => {
