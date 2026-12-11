@@ -79,10 +79,16 @@ flowchart TB
 7. **Manage & Export:** Use **Freeze** to pause submissions, **Rotate QR** to invalidate old links, **Details & Logs → Manage & Export Data** to download CSV/JSON, and **Stop** when finished.
 
 #### Option B: Android Phone
-1. Download `hostnow-0.6.0-android.apk` from **GitHub Releases** and install it on your Android device.
+1. Download `hostnow-0.6.3-android.apk` from **GitHub Releases** and install it on your Android device.
 2. Open **HostNow** (a sample SubApp is pre-installed, and `cloudflared` is bundled inside the APK).
 3. Choose **LAN (Wi-Fi)** or **Cloudflare (4G/5G)** and tap **HostNow**.
-4. **Power Guard** automatically keeps your screen awake while hosting (`Screen On: ON`), displays live battery %, and alerts you if battery drops below `15%` or if your network switches from Wi-Fi to 4G/5G during LAN mode.
+4. **Power Guard** automatically keeps your screen awake while hosting (`Screen On: ON`), monitors battery & network even in the background via the foreground notification, and alerts you if battery drops below `15%` or if your network switches from Wi-Fi to 4G/5G during LAN mode.
+
+#### SubApp Market (Free Community Catalog)
+- **Install from Market:** Tap **Market** on the bottom bar to browse free community SubApps, search or filter by category, or load a **Custom Market Catalog URL** for private school/company catalogs.
+- **Zero-Trust Security:** Every Market download enforces `https://`, blocks private/loopback IPs (DNS-safe SSRF protection), verifies the exact **SHA-256 checksum**, and passes through HostNow's **6-Step Safe Import Pipeline** & **Permission Consent Sheet** before installation.
+- **Edit SubApp Config Easily:** Select any installed SubApp and click **SubApp Settings** to edit limits and options via **Form Mode** or **Advanced JSON**, with automatic revision & safety review before saving.
+- **Share Your Own SubApp for Free:** Submit your `.zip` via the [**Submit SubApp Issue Form**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) or open a Pull Request to [`market/catalog.json`](market/catalog.json) (see [`market/README.md`](market/README.md)). GitHub Actions automatically validates SHA-256 and runs HostNow Safe Import on every PR!
 
 #### Creating Your Own SubApp (`.zip`)
 Package a folder containing:
@@ -148,10 +154,16 @@ flowchart TB
 7. **จัดการและส่งออกข้อมูล:** ใช้ปุ่ม **Freeze** เพื่อล็อกการส่งคำตอบ, **Rotate QR** เพื่อเปลี่ยนลิงก์เข้าห้องใหม่, **Details & Logs → Manage & Export Data** เพื่อดูและดาวน์โหลด CSV/JSON และกด **Stop** เมื่อจบงาน
 
 #### แบบที่ 2: ใช้งานบนมือถือ Android
-1. ดาวน์โหลดไฟล์ `hostnow-0.6.0-android.apk` จากหน้า **GitHub Releases** แล้วติดตั้งลงเครื่อง
+1. ดาวน์โหลดไฟล์ `hostnow-0.6.3-android.apk` จากหน้า **GitHub Releases** แล้วติดตั้งลงเครื่อง
 2. เปิดแอป **HostNow** (มีแบบสอบถามตัวอย่างติดตั้งมาให้พร้อม และฝัง `cloudflared` ไว้ในตัวแอปแล้ว ไม่ต้องลงเพิ่ม)
 3. เลือกโหมด **LAN (Wi-Fi)** หรือ **Cloudflare (4G/5G)** แล้วกด **HostNow**
-4. ระบบ **Power Guard** จะเปิดหน้าจอค้างไว้ให้อัตโนมัติ (`เปิดจอค้างไว้: เปิด`), แสดงเปอร์เซ็นต์แบตสด, และขึ้นแถบแจ้งเตือนเมื่อแบตต่ำกว่า `15%` หรือเมื่อมือถือสลับไปใช้เน็ต 4G/5G ระหว่างโหมด LAN
+4. ระบบ **Power Guard** จะเปิดหน้าจอค้างไว้ให้อัตโนมัติ (`เปิดจอค้างไว้: เปิด`), คอยแจ้งเตือนแบตต่ำ (`< 15%`) หรือสัญญาณหลุดผ่าน Notification แม้พับแอปไปเบื้องหลัง, และเตือนเมื่อสลับไปใช้เน็ต 4G/5G ระหว่างโหมด LAN
+
+#### ตลาด SubApp (SubApp Market — โหลดและแชร์ฟรี 100%)
+- **ดาวน์โหลด SubApp ฟรีในแอป:** กดปุ่ม **ตลาดแอป (Market)** ที่แถบด้านล่างเพื่อค้นหาและติดตั้ง SubApp ฟรีได้ใน 1 คลิก หรือใส่ **Custom Market Catalog URL** สำหรับคลังแอปเฉพาะของโรงเรียน/องค์กร
+- **ปลอดภัยทุกไฟล์ (Zero-Trust):** การติดตั้งจาก Market บังคับใช้ `https://`, ป้องกัน SSRF ระดับ DNS, **ตรวจค่า `SHA-256` ให้ตรงเป๊ะทุกไฟล์**, และผ่านขั้นตอน **6-Step Safe Import + หน้ายืนยันสิทธิ์** ก่อนติดตั้งเสมอ (SubApp ถูกขังใน Sandbox แตะไฟล์อื่นในเครื่องไม่ได้)
+- **แก้ไขและบันทึก Config ง่ายๆ:** เลือก SubApp แล้วกด **ตั้งค่า SubApp** สามารถแก้ชื่อ, จำนวนผู้เข้าร่วมสูงสุด, โควต้า DB, Rate Limit, และ WebSocket ได้ทันทีใน **โหมดฟอร์ม (Form)** หรือสลับไป **JSON ขั้นสูง**
+- **วิธีแชร์ SubApp ของคุณให้คนอื่นโหลดฟรี:** ส่งลิงก์ `.zip` + `SHA-256` ผ่าน [**แบบฟอร์มส่ง SubApp บน GitHub**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) หรือเปิด Pull Request แก้ไข [`market/catalog.json`](market/catalog.json) (อ่านคู่มือได้ที่ [`market/README.md`](market/README.md)) โดยมีบอท GitHub Actions ตรวจ SHA-256 และ Safe Import ให้อัตโนมัติ!
 
 #### การสร้าง SubApp ของตัวเอง (`.zip`)
 สร้างโฟลเดอร์แล้วบีบอัดเป็น `.zip` โดยมีโครงสร้างดังนี้:
@@ -166,10 +178,12 @@ flowchart TB
 
 ```text
 HostNow/
-├── core/                   # Go Core Engine (HTTP, SQLite, WebSocket, Tunnel, Admin UI)
+├── core/                   # Go Core Engine (HTTP, SQLite, WebSocket, Tunnel, Admin UI, Market API)
 ├── android/                # Android Pilot app (WebView + Foreground Service + Power Guard + NDK build)
 ├── flutter_app/            # Flutter cross-platform UI shell (Android, Windows, macOS, Linux, iOS)
+├── market/                 # Free Community SubApp Market catalog (catalog.json + submission guide)
 ├── examples/               # Sample SubApps (event-survey, live-presence, party-quiz)
+├── .github/                # GitHub Actions Market PR validator, Issue submission form & FUNDING.yml
 ├── scripts/release.ps1     # Cross-platform release builder + SHA256SUMS generator
 ├── SPEC.md                 # Full System Architecture & Security Specification
 ├── DFD.md                  # Data Flow Diagrams (Phases 1–3 + Android Pilot)
@@ -203,7 +217,7 @@ Requires Android SDK, NDK, and JDK:
 
 ### 4. Build Cross-Platform Release Artifacts (`dist/`)
 ```powershell
-.\scripts\release.ps1 -Version 0.6.0
+.\scripts\release.ps1 -Version 0.6.3 -VersionCode 8 -BuildAndroid
 ```
 
 ### 5. Run Flutter UI Shell Tests

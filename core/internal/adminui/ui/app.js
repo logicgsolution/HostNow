@@ -1011,7 +1011,130 @@ if (ANDROID_HOST) {
     e.preventDefault();
     window.location.assign("/_android/open-external?target=github");
   });
+  $("market-submit-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.location.assign("/_android/open-external?target=submit");
+  });
 }
+
+// SubApp Market Dialog (GitHub-hosted Free Community Catalog)
+(() => {
+  const dlg = $("market-dialog");
+  const listEl = $("market-list");
+  const statusEl = $("market-status");
+  const searchEl = $("market-search");
+  const customUrlEl = $("market-custom-url");
+  if (!dlg) return;
+
+  let items = [];
+  let activeCat = "all";
+  let installing = false;
+
+  function renderMarket() {
+    const q = (searchEl.value || "").trim().toLowerCase();
+    const filtered = items.filter((item) => {
+      if (activeCat !== "all" && item.category !== activeCat) return false;
+      if (!q) return true;
+      return `${item.name} ${item.name_th || ""} ${item.description} ${item.description_th || ""} ${item.author}`
+        .toLowerCase().includes(q);
+    });
+    if (filtered.length === 0) {
+      const emptyMsg = items.length === 0
+        ? t("No SubApps in Market yet — click Submit SubApp below to share yours!", "ยังไม่มี SubApp ในตลาด — กดปุ่ม ส่ง SubApp เข้า Market ด้านล่างเพื่อแชร์แอปของคุณได้เลย!")
+        : t("No matching SubApps found.", "ไม่พบ SubApp ที่ตรงกับคำค้นหา");
+      listEl.innerHTML = `<p class="empty-state" style="padding:1.25rem;">${emptyMsg}</p>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map((item) => {
+      const existing = state.sites.find((s) => s.site_id === item.id);
+      const title = t(item.name, item.name_th || item.name);
+      const desc = t(item.description, item.description_th || item.description);
+      const btnLabel = existing
+        ? (existing.version === item.version ? t("Reinstall", "ติดตั้งซ้ำ") : t(`Update v${item.version}`, `อัปเดต v${item.version}`))
+        : t("Install", "ติดตั้งฟรี");
+      return `
+        <article class="market-card">
+          <div class="market-card-head">
+            <div>
+              <div class="market-card-title">${escapeHTML(title)}</div>
+              <div class="site-meta" style="margin-top:0.2rem;">
+                <span class="meta-tag">v${escapeHTML(item.version)}</span>
+                <span class="meta-tag">${escapeHTML(String(item.size_kb || 1))} KB</span>
+                ${item.has_store ? `<span class="meta-tag">SQLite</span>` : ""}
+                ${item.has_realtime ? `<span class="meta-tag">Real-Time</span>` : ""}
+                ${item.has_admin ? `<span class="meta-tag">App Admin</span>` : ""}
+                ${existing ? `<span class="meta-tag" style="color:#34d399;">${t("Installed", "ติดตั้งแล้ว")}</span>` : ""}
+              </div>
+            </div>
+            <button class="btn btn-primary market-install-btn" type="button" style="padding:0.48rem 0.85rem;font-size:0.8rem;"
+              data-url="${escapeHTML(item.download_url)}" data-sha="${escapeHTML(item.sha256)}" ${installing ? "disabled" : ""}>
+              ${btnLabel}
+            </button>
+          </div>
+          <p class="market-card-desc">${escapeHTML(desc)}</p>
+          <div class="market-card-foot">
+            <span style="font-size:0.74rem;color:var(--muted);">${t("By", "โดย")} ${escapeHTML(item.author || "Community")}</span>
+          </div>
+        </article>`;
+    }).join("");
+
+    listEl.querySelectorAll(".market-install-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (installing || state.importing || state.pendingPreviewId) return;
+        installing = true;
+        renderMarket();
+        statusEl.textContent = t("Downloading & verifying SHA-256…", "กำลังดาวน์โหลดและตรวจความถูกต้อง SHA-256…");
+        try {
+          const prev = await api("/api/admin/market/install", {
+            method: "POST",
+            json: { download_url: btn.dataset.url, sha256: btn.dataset.sha },
+          });
+          dlg.close();
+          showImportConsent(prev);
+        } catch (err) {
+          statusEl.textContent = t(`Install failed: ${err.message}`, `ติดตั้งไม่สำเร็จ: ${err.message}`);
+        } finally {
+          installing = false;
+          renderMarket();
+        }
+      });
+    });
+  }
+
+  async function loadCatalog(customURL = "") {
+    statusEl.textContent = t("Loading SubApp Market…", "กำลังโหลดรายการตลาด SubApp…");
+    listEl.innerHTML = "";
+    try {
+      const qs = customURL ? `?url=${encodeURIComponent(customURL)}` : "";
+      const cat = await api(`/api/admin/market/catalog${qs}`);
+      items = Array.isArray(cat.items) ? cat.items : [];
+      statusEl.textContent = cat.offline
+        ? t("Offline mode — showing built-in catalog (connect internet to download).", "โหมดออฟไลน์ — แสดงรายการเริ่มต้น (ต้องต่ออินเทอร์เน็ตเพื่อดาวน์โหลด)")
+        : t(`${items.length} free SubApp(s) available · SHA-256 verified`, `พบ ${items.length} SubApp ฟรี · ตรวจสอบความปลอดภัยด้วย SHA-256`);
+      renderMarket();
+    } catch (err) {
+      statusEl.textContent = t(`Could not load market: ${err.message}`, `โหลดตลาดแอปไม่สำเร็จ: ${err.message}`);
+    }
+  }
+
+  $("market-open-btn")?.addEventListener("click", () => {
+    if (!state.connected || state.importing || state.pendingPreviewId) return;
+    dlg.showModal();
+    void loadCatalog(customUrlEl.value.trim());
+  });
+  $("market-close")?.addEventListener("click", () => dlg.close());
+  $("market-refresh")?.addEventListener("click", () => void loadCatalog(customUrlEl.value.trim()));
+  $("market-load-custom")?.addEventListener("click", () => void loadCatalog(customUrlEl.value.trim()));
+  searchEl?.addEventListener("input", renderMarket);
+  $("market-cats")?.querySelectorAll("[data-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCat = btn.dataset.cat;
+      $("market-cats").querySelectorAll("[data-cat]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderMarket();
+    });
+  });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+})();
 
 if (ANDROID_HOST) {
   window.hostNowAndroidBack = () => {

@@ -135,6 +135,8 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	mux.HandleFunc("GET /api/admin/sites/{site}/config", s.requireToken(s.handleSiteConfig))
 	mux.HandleFunc("POST /api/admin/sites/{site}/config/preview", s.requireToken(s.handleImportStage))
 	mux.HandleFunc("GET /api/admin/subapp-guide", s.requireToken(handleSubAppGuide))
+	mux.HandleFunc("GET /api/admin/market/catalog", s.requireToken(s.handleMarketCatalog))
+	mux.HandleFunc("POST /api/admin/market/install", s.requireToken(s.handleImportStage))
 	mux.HandleFunc("PUT /api/admin/language", s.requireToken(s.handleLanguage))
 	mux.HandleFunc("GET /api/admin/data/{site}", s.requireToken(s.handleDataCollections))
 	mux.HandleFunc("GET /api/admin/data/{site}/{collection}/export", s.requireToken(s.handleDataExport))
@@ -522,6 +524,8 @@ func (s *Server) handleImportStage(w http.ResponseWriter, r *http.Request) {
 	var preview *importer.ImportPreview
 	if siteID := r.PathValue("site"); siteID != "" {
 		preview = s.stageSiteConfig(w, r, siteID)
+	} else if r.URL.Path == "/api/admin/market/install" {
+		preview = s.stageMarketPackage(w, r)
 	} else {
 		preview = s.stageUploadedPackage(w, r)
 	}

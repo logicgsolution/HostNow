@@ -389,6 +389,8 @@ public final class HostActivity extends Activity {
             url = "https://www.youtube.com/@LogicGsolution";
         } else if ("github".equals(target)) {
             url = "https://github.com/logicgsolution/HostNow";
+        } else if ("submit".equals(target)) {
+            url = "https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml";
         }
         if (url == null) return;
         try {

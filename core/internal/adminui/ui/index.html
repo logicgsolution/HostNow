@@ -78,12 +78,16 @@
         </div>
       </section>
 
-      <!-- Thumb-Zone Bottom Action Bar (View 1) -->
-      <footer class="thumb-bar">
+      <!-- Thumb-Zone Bottom Action Bar (View 1: Market + Add + Primary HostNow) -->
+      <footer class="thumb-bar thumb-grid-3">
         <input id="zip-input" type="file" accept=".zip,.hnapp" class="hidden">
+        <button id="market-open-btn" class="btn btn-secondary" type="button" aria-haspopup="dialog">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>
+          <span data-th="ตลาดแอป">Market</span>
+        </button>
         <button id="import-btn" class="btn btn-secondary" type="button">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span data-th="เพิ่ม SubApp">Add SubApp</span>
+          <span data-th="เพิ่ม">Add</span>
         </button>
         <button id="hostnow-btn" class="btn btn-primary" type="button" disabled>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
@@ -101,7 +105,7 @@
             <span data-th="หน้าจอ SubApp สด (127.0.0.1)">Live SubApp Preview (127.0.0.1)</span>
             <a id="projector-external" href="#" target="_blank" rel="noopener" class="text-btn" data-th="เปิดแท็บใหม่ ↗">Open in New Tab ↗</a>
           </div>
-          <iframe id="projector-iframe" class="preview-iframe" title="Live Site Preview" data-th-title="ตัวอย่างไซต์สด"></iframe>
+          <iframe id="projector-iframe" class="preview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="Live Site Preview" data-th-title="ตัวอย่างไซต์สด"></iframe>
         </section>
 
         <!-- Right / Main: Hero QR + Link + Live Status -->
@@ -313,7 +317,7 @@
             <code class="split-rail-url" data-split-url>-</code>
             <button class="btn btn-secondary split-copy-btn" data-split-copy type="button" data-th="คัดลอกลิงก์เข้าร่วม">Copy Join Link</button>
           </aside>
-          <iframe id="site-webview-iframe" class="webview-iframe" title="HostNow Site Preview" data-th-title="ตัวอย่างเว็บใน HostNow"></iframe>
+          <iframe id="site-webview-iframe" class="webview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="HostNow Site Preview" data-th-title="ตัวอย่างเว็บใน HostNow"></iframe>
         </div>
       </div>
     </div>
@@ -378,18 +382,83 @@
         <button id="site-config-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
       </div>
       <p id="site-config-status" class="guide-status" role="status"></p>
+      <div class="cfg-tabs" role="tablist">
+        <button id="cfg-tab-form" class="seg-btn active" type="button" data-th="แก้ไขแบบฟอร์ม">Form</button>
+        <button id="cfg-tab-json" class="seg-btn" type="button" data-th="JSON ขั้นสูง">Advanced JSON</button>
+      </div>
       <div class="guide-body">
         <details id="site-config-current" class="site-config-current hidden">
           <summary data-th="ดูสรุปค่าที่ใช้อยู่">View Current Settings</summary>
           <div id="site-config-summary"></div>
         </details>
         <form id="site-config-form">
-          <label for="site-config-json">manifest.json</label>
-          <textarea id="site-config-json" rows="14" spellcheck="false" required disabled></textarea>
+          <div id="cfg-form-fields" class="cfg-grid">
+            <label>
+              <span data-th="ชื่อ SubApp">SubApp Name</span>
+              <input id="cfg-name" type="text" maxlength="80" disabled />
+            </label>
+            <label>
+              <span data-th="เวอร์ชัน">Version</span>
+              <input id="cfg-version" type="text" maxlength="32" disabled />
+            </label>
+            <label>
+              <span data-th="จำนวนผู้เข้าร่วมสูงสุด">Max Guests</span>
+              <input id="cfg-max-sessions" type="number" min="1" max="2000" disabled />
+            </label>
+            <label>
+              <span data-th="จำกัดฐานข้อมูล (MB)">DB Quota (MB)</span>
+              <input id="cfg-max-db" type="number" min="1" max="50" disabled />
+            </label>
+            <label>
+              <span data-th="จำกัดคำขอ/วินาที">Rate Limit / sec</span>
+              <input id="cfg-rate-limit" type="number" min="1" max="200" disabled />
+            </label>
+            <label class="cfg-check">
+              <input id="cfg-realtime" type="checkbox" disabled />
+              <span data-th="เปิดใช้งาน Real-Time WebSocket">Enable Real-Time WebSocket</span>
+            </label>
+          </div>
+          <div id="cfg-json-wrap" class="hidden">
+            <label for="site-config-json">manifest.json</label>
+            <textarea id="site-config-json" rows="14" spellcheck="false" required disabled></textarea>
+          </div>
         </form>
       </div>
       <div class="guide-actions">
-        <button id="site-config-preview" class="btn btn-primary" type="submit" form="site-config-form" disabled data-th="ตรวจสอบการเปลี่ยนแปลง">Review Changes</button>
+        <button id="site-config-preview" class="btn btn-primary" type="submit" form="site-config-form" disabled data-th="ตรวจสอบและบันทึก">Review &amp; Save</button>
+      </div>
+    </dialog>
+
+    <!-- SubApp Market Dialog (GitHub-hosted Free Community Catalog) -->
+    <dialog id="market-dialog" class="guide-dialog market-dialog" aria-labelledby="market-title">
+      <div class="sheet-head">
+        <h3 id="market-title" data-th="ตลาด SubApp (ฟรี)">SubApp Market (Free)</h3>
+        <button id="market-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
+      </div>
+      <div class="market-toolbar">
+        <input id="market-search" class="market-search" type="search" placeholder="Search SubApps…" data-th-placeholder="ค้นหา SubApp…" />
+        <button id="market-refresh" class="action-chip" type="button" data-th="รีเฟรช">Refresh</button>
+      </div>
+      <div class="market-cats" id="market-cats">
+        <button type="button" class="action-chip active" data-cat="all" data-th="ทั้งหมด">All</button>
+        <button type="button" class="action-chip" data-cat="survey" data-th="แบบสอบถาม">Survey</button>
+        <button type="button" class="action-chip" data-cat="party_game" data-th="เกมปาร์ตี้">Party Game</button>
+        <button type="button" class="action-chip" data-cat="utility" data-th="ทั่วไป">Utility</button>
+      </div>
+      <p id="market-status" class="guide-status" role="status"></p>
+      <div class="guide-body">
+        <div id="market-list" class="market-list"></div>
+        <details class="site-config-current" style="margin-top:0.85rem;">
+          <summary data-th="ใช้ URL สารบัญ Market กำหนดเอง (Custom Catalog)">Custom Market Catalog URL</summary>
+          <div class="market-custom-row">
+            <input id="market-custom-url" class="market-search" type="url" placeholder="https://.../catalog.json" />
+            <button id="market-load-custom" class="action-chip" type="button" data-th="โหลด">Load</button>
+          </div>
+        </details>
+      </div>
+      <div class="guide-actions" style="margin-top:0.65rem;justify-content:space-between;align-items:center;">
+        <span style="font-size:0.76rem;color:var(--muted);" data-th="อยากแชร์ SubApp ฟรีให้ทุกคนใช้?">Want to share your free SubApp?</span>
+        <a id="market-submit-link" class="action-chip" href="https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" data-th="ส่ง SubApp เข้า Market ↗">Submit SubApp ↗</a>
       </div>
     </dialog>
 

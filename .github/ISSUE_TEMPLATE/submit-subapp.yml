@@ -1,0 +1,63 @@
+name: Submit SubApp to Market
+description: Share your free HostNow SubApp so everyone can install it from the Market
+title: "[SubApp] "
+labels: ["market-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing your SubApp with the HostNow community!
+        ขอบคุณที่ร่วมแชร์ SubApp ฟรีให้กับชุมชนผู้ใช้ HostNow ครับ
+
+  - type: input
+    id: name
+    attributes:
+      label: SubApp Name (ชื่อแอป)
+      placeholder: "e.g. Classroom Poll / โหวตในห้องเรียน"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description (คำอธิบายสั้นๆ EN / TH)
+      placeholder: "What does this SubApp do?"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category (หมวดหมู่)
+      options:
+        - survey
+        - party_game
+        - utility
+    validations:
+      required: true
+
+  - type: input
+    id: download_url
+    attributes:
+      label: Direct HTTPS Download URL (.zip / .hnapp)
+      description: "Host your .zip on GitHub Releases and paste the direct https:// link"
+      placeholder: "https://github.com/yourname/your-subapp/releases/download/v1.0.0/app.zip"
+    validations:
+      required: true
+
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256 Checksum
+      description: "Run: (Get-FileHash ./app.zip -Algorithm SHA256).Hash.ToLowerInvariant()"
+      placeholder: "64-character lowercase hex"
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: Author / Credit (ชื่อผู้สร้าง / ช่อง / GitHub)
+      placeholder: "Your Name or GitHub handle"
+    validations:
+      required: true
