@@ -12,56 +12,104 @@
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">🛠️</div>
         <div>
-          <div class="title">Kitchen &amp; Queue Admin</div>
-          <div class="sub">พอร์ตควบคุมร้านค้าแยกอิสระ (admin/index.html — ลูกค้าเข้าไม่ได้ 100%)</div>
+          <div class="title" id="adm-title">HostNow Cafe · Admin</div>
+          <div class="sub">พอร์ตจัดการร้านค้าแยกปลอดภัย (admin/index.html)</div>
         </div>
       </div>
       <div class="pills">
         <span class="pill admin">APP ADMIN</span>
-        <span class="pill live">🟢 <span id="adm-online">0</span> ลูกค้าออนไลน์</span>
+        <span class="pill live">🟢 <span id="adm-online">0</span> ออนไลน์</span>
         <span class="pill" id="adm-ws">Connecting…</span>
       </div>
     </header>
 
     <!-- Live KPI Strip -->
     <section class="kpi-grid">
-      <div class="kpi"><span>กำลังเรียกคิว</span><strong id="kpi-serving" style="color:#fbbf24;">—</strong></div>
-      <div class="kpi"><span>ออเดอร์รอทำ</span><strong id="kpi-pending" style="color:#38bdf8;">0</strong></div>
-      <div class="kpi"><span>เสร็จแล้ว</span><strong id="kpi-done" style="color:#34d399;">0</strong></div>
+      <div class="kpi"><span>กำลังเรียกคิว</span><strong id="kpi-serving" style="color:#d97706;">—</strong></div>
+      <div class="kpi"><span>รอทำ / กำลังทำ</span><strong id="kpi-pending" style="color:#0284c7;">0</strong></div>
+      <div class="kpi"><span>พร้อมเสิร์ฟ</span><strong id="kpi-ready" style="color:#059669;">0</strong></div>
       <div class="kpi"><span>ยอดขายรวม</span><strong id="kpi-revenue">฿0</strong></div>
     </section>
 
-    <!-- Staff Calls -->
-    <section id="staff-calls-card" class="card hidden">
+    <!-- Staff Calls Alert -->
+    <section id="staff-calls-card" class="card hidden" style="border-color:rgba(245,158,11,0.55);">
       <h2>🔔 ลูกค้ากดเรียกพนักงาน</h2>
       <div id="staff-calls-list" class="order-list"></div>
     </section>
 
-    <!-- Live Order Queue -->
-    <section class="card">
+    <!-- 3-Tab Studio Navigation -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" type="button" data-tab="queue">🧾 จัดการคิว</button>
+      <button class="nav-tab" type="button" data-tab="menu">📋 เมนู &amp; ร้านค้า</button>
+      <button class="nav-tab" type="button" data-tab="notes">🔒 โน้ตหลังบ้าน</button>
+    </nav>
+
+    <!-- TAB 1: Queue & Orders -->
+    <section id="tab-queue" class="card">
       <div class="card-head">
-        <h2>🧾 คิวออเดอร์สด (SQLite · ส่งออก Excel CSV ได้จากปุ่ม Manage Data)</h2>
+        <h2>🧾 คิวออเดอร์สด (เปลี่ยนสถานะและเรียกคิว)</h2>
         <button id="refresh-orders" class="pill btn-pill" type="button">↻ รีเฟรช</button>
+      </div>
+      <div class="filter-bar" id="order-filters">
+        <button class="filter-chip active" type="button" data-filter="all">ทั้งหมด</button>
+        <button class="filter-chip" type="button" data-filter="waiting">รอทำ</button>
+        <button class="filter-chip" type="button" data-filter="preparing">กำลังทำ</button>
+        <button class="filter-chip" type="button" data-filter="ready">พร้อมเสิร์ฟ</button>
+        <button class="filter-chip" type="button" data-filter="done">เสร็จสิ้น</button>
       </div>
       <div id="order-list" class="order-list">
         <p class="status-msg">ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ</p>
       </div>
     </section>
 
-    <!-- Live Menu Stock Toggle -->
-    <section class="card">
-      <h2>📦 จัดการสต็อกเมนูสด (แตะเพื่อสลับ มีของ / หมดชั่วคราว)</h2>
-      <div id="stock-grid" class="stock-grid"></div>
+    <!-- TAB 2: Menu CRUD & Shop Settings -->
+    <section id="tab-menu" class="hidden" style="display:flex;flex-direction:column;gap:0.85rem;">
+      <section class="card">
+        <h2>🏪 ข้อมูลร้านค้า (อัปเดตหน้าจอลูกค้าทันที)</h2>
+        <form id="shop-form" class="form-grid">
+          <label>ชื่อร้าน<input id="inp-shop-name" type="text" maxlength="50" required /></label>
+          <label>ข้อความหน้าร้าน<input id="inp-shop-notice" type="text" maxlength="120" required /></label>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn" type="submit" style="width:100%;">บันทึกข้อมูลร้าน</button>
+          </div>
+        </form>
+        <div id="shop-status" class="status-msg"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 id="menu-form-title">➕ เพิ่มเมนูใหม่</h2>
+          <button id="menu-cancel-edit" class="pill btn-pill hidden" type="button">ยกเลิกแก้ไข</button>
+        </div>
+        <form id="menu-form" class="form-grid">
+          <input id="inp-m-id" type="hidden" />
+          <label>ไอคอน (Emoji)<input id="inp-m-emoji" type="text" maxlength="4" value="🥤" required /></label>
+          <label>ชื่อเมนู (ภาษาไทย)<input id="inp-m-name-th" type="text" maxlength="40" placeholder="เช่น ชาไทยเย็น" required /></label>
+          <label>ชื่อเมนู (English)<input id="inp-m-name-en" type="text" maxlength="40" placeholder="e.g. Thai Milk Tea" required /></label>
+          <label>ราคา (บาท ฿)<input id="inp-m-price" type="number" min="1" max="10000" placeholder="60" required /></label>
+          <label style="grid-column:1/-1;">รายละเอียดสั้นๆ<input id="inp-m-desc" type="text" maxlength="100" placeholder="เช่น หอมชาใต้แท้ หวานมันกลมกล่อม" /></label>
+          <div style="grid-column:1/-1;display:flex;gap:0.5rem;">
+            <button id="menu-submit-btn" class="btn live" type="submit">บันทึกเมนู</button>
+          </div>
+        </form>
+        <div id="menu-status" class="status-msg"></div>
+      </section>
+
+      <section class="card">
+        <h2>📋 รายการเมนูทั้งหมด (<span id="menu-count">0</span>)</h2>
+        <div id="menu-admin-list" class="order-list"></div>
+      </section>
     </section>
 
-    <!-- Private Kitchen Notes (host_private SQLite) -->
-    <section class="card">
+    <!-- TAB 3: Private Kitchen Notes -->
+    <section id="tab-notes" class="card hidden">
       <h2>🔒 โน้ตหลังบ้าน (Host-Private SQLite · ลูกค้าอ่านไม่ได้ 100%)</h2>
       <form id="note-form" class="row">
         <input id="note-input" type="text" placeholder="บันทึกกะงาน เช่น เติมเมล็ดกาแฟแล้ว / ยอดเงินสดเริ่มต้น…" required style="flex:1;min-width:200px;" />
         <button class="btn secondary" type="submit">บันทึกโน้ต</button>
       </form>
       <div id="note-list" class="order-list"></div>
+      <p class="status-msg" style="margin-top:0.4rem;">💡 ส่งออกประวัติออเดอร์ทั้งหมดเป็น Excel CSV/JSON ได้ตลอดเวลาจากปุ่ม <strong>รายละเอียดและบันทึก → จัดการข้อมูลและส่งออก</strong></p>
     </section>
   </main>
 

@@ -1,19 +1,22 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const MENU = [
-    { id: "latte", label: "🧋 ลาเต้เย็น" },
-    { id: "americano", label: "☕ อเมริกาโน่เย็น" },
-    { id: "matcha", label: "🍵 มัทฉะลาเต้" },
-    { id: "yuzu", label: "🍊 ยูซุเอสเปรสโซ" },
-    { id: "croissant", label: "🥐 ครัวซองต์" },
-    { id: "brownie", label: "🍫 บราวนี่" },
+  const DEFAULT_MENU = [
+    { id: "latte", emoji: "🧋", name: "Iced Latte", name_th: "ลาเต้เย็น", desc: "Arabica espresso & fresh milk", desc_th: "เอสเปรสโซอาราบิก้าและนมสด", price: 65, sold_out: false },
+    { id: "americano", emoji: "☕", name: "Iced Americano", name_th: "อเมริกาโน่เย็น", desc: "Medium roast, crisp finish", desc_th: "คั่วกลาง หอมเข้มสดชื่น", price: 55, sold_out: false },
+    { id: "matcha", emoji: "🍵", name: "Uji Matcha Latte", name_th: "มัทฉะลาเต้", desc: "Ceremonial grade matcha", desc_th: "มัทฉะแท้จากอุจิ", price: 75, sold_out: false },
+    { id: "yuzu", emoji: "🍊", name: "Yuzu Espresso", name_th: "ยูซุเอสเปรสโซ", desc: "Sparkling yuzu & espresso shot", desc_th: "ส้มยูซุโซดาและช็อตกาแฟ", price: 80, sold_out: false },
+    { id: "croissant", emoji: "🥐", name: "Butter Croissant", name_th: "ครัวซองต์เนยสด", desc: "Baked warm every morning", desc_th: "อบร้อนกรอบนอกนุ่มใน", price: 60, sold_out: false },
+    { id: "brownie", emoji: "🍫", name: "Fudge Brownie", name_th: "บราวนี่ช็อกโกแลต", desc: "Rich dark Belgian chocolate", desc_th: "ดาร์กช็อกโกแลตเข้มข้น", price: 55, sold_out: false },
   ];
 
-  let orders = []; // { record_id, session_id, data, status }
-  let statusByQueue = {};
-  let soldOut = {};
+  let shopName = "HostNow Cafe";
+  let shopNotice = "สแกนสั่งเครื่องดื่มและขนมได้เลยครับ";
   let nowServing = "—";
+  let menu = DEFAULT_MENU.map((m) => ({ ...m }));
+  let orders = [];
+  let statusByQueue = {};
+  let activeFilter = "all";
 
   function ding() {
     try {
@@ -31,36 +34,70 @@
     } catch {}
   }
 
-  async function saveStoreConfig() {
+  async function saveAndBroadcastConfig() {
+    const payload = {
+      shop_name: shopName,
+      shop_notice: shopNotice,
+      now_serving: nowServing,
+      menu,
+    };
+    await window.HostNow.store.set("store_config", payload);
+    window.HostNow.rt.emit("menu_updated", payload);
+  }
+
+  async function loadConfig() {
     try {
-      await window.HostNow.store.set("store_config", { now_serving: nowServing, sold_out: soldOut });
+      const page = await window.HostNow.store.get("store_config", { limit: 50 });
+      const cfg = page.records?.[page.records.length - 1]?.data;
+      if (cfg) {
+        if (cfg.shop_name) shopName = cfg.shop_name;
+        if (cfg.shop_notice) shopNotice = cfg.shop_notice;
+        if (cfg.now_serving) nowServing = cfg.now_serving;
+        if (Array.isArray(cfg.menu) && cfg.menu.length > 0) menu = cfg.menu.map((m) => ({ ...m }));
+      }
     } catch {}
+    $("adm-title").textContent = `${shopName} · Admin`;
+    $("inp-shop-name").value = shopName;
+    $("inp-shop-notice").value = shopNotice;
+    renderMenuAdmin();
+    renderKPIs();
   }
 
   function renderKPIs() {
     let pending = 0;
-    let done = 0;
+    let ready = 0;
     let revenue = 0;
     for (const o of orders) {
       const st = statusByQueue[o.data.queue_no] || "waiting";
       revenue += Number(o.data.total_baht || 0);
-      if (st === "done") done++;
-      else pending++;
+      if (st === "waiting" || st === "preparing") pending++;
+      else if (st === "ready") ready++;
     }
     $("kpi-serving").textContent = nowServing;
     $("kpi-pending").textContent = String(pending);
-    $("kpi-done").textContent = String(done);
+    $("kpi-ready").textContent = String(ready);
     $("kpi-revenue").textContent = `฿${revenue.toLocaleString()}`;
   }
+
+  const STATUS_LABELS = {
+    waiting: "รอทำ",
+    preparing: "กำลังทำ 🔥",
+    ready: "พร้อมเสิร์ฟ 🔔",
+    done: "เสร็จสิ้น ✓",
+  };
 
   function renderOrders() {
     renderKPIs();
     const list = $("order-list");
-    if (orders.length === 0) {
-      list.innerHTML = `<p class="status-msg">ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ</p>`;
+    const filtered = orders.slice().reverse().filter((o) => {
+      if (activeFilter === "all") return true;
+      return (statusByQueue[o.data.queue_no] || "waiting") === activeFilter;
+    });
+    if (filtered.length === 0) {
+      list.innerHTML = `<p class="status-msg">${orders.length === 0 ? 'ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ' : "ไม่มีออเดอร์ในสถานะนี้"}</p>`;
       return;
     }
-    list.innerHTML = orders.slice().reverse().map((o) => {
+    list.innerHTML = filtered.map((o) => {
       const d = o.data;
       const st = statusByQueue[d.queue_no] || "waiting";
       return `
@@ -71,26 +108,155 @@
               <strong style="margin-left:0.45rem;">${esc(d.customer_name)}</strong>
               <span class="order-meta"> · ${esc(d.table_no)}</span>
             </div>
-            <strong>฿${d.total_baht}</strong>
+            <div class="row">
+              <span class="badge-st badge-${st}">${STATUS_LABELS[st] || st}</span>
+              <strong>฿${d.total_baht}</strong>
+            </div>
           </div>
           <div class="order-items">${esc(d.items_summary)}</div>
           ${d.note ? `<div class="order-note">📝 ${esc(d.note)}</div>` : ""}
           <div class="row" style="margin-top:0.25rem;">
-            <button class="btn secondary" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="preparing" ${st === "preparing" || st === "done" ? "disabled" : ""}>🔥 กำลังทำ</button>
-            <button class="btn warm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="ready" ${st === "done" ? "disabled" : ""}>🔔 เรียกคิวพร้อมเสิร์ฟ</button>
-            <button class="btn live" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="done" ${st === "done" ? "disabled" : ""}>✅ เสร็จสิ้น</button>
+            <button class="btn secondary sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="preparing" ${st === "preparing" || st === "done" ? "disabled" : ""}>🔥 รับทำ</button>
+            <button class="btn warm sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="ready" ${st === "done" ? "disabled" : ""}>🔔 เรียกคิวพร้อมเสิร์ฟ</button>
+            <button class="btn live sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="done" ${st === "done" ? "disabled" : ""}>✅ เสร็จสิ้น</button>
           </div>
         </article>`;
     }).join("");
   }
 
-  function renderStock() {
-    $("stock-grid").innerHTML = MENU.map((m) => `
-      <button type="button" class="stock-chip ${soldOut[m.id] ? "off" : ""}" data-stock="${m.id}">
-        ${m.label} ${soldOut[m.id] ? "(หมด)" : "(พร้อมขาย)"}
-      </button>
+  function renderMenuAdmin() {
+    $("menu-count").textContent = String(menu.length);
+    $("menu-admin-list").innerHTML = menu.map((m) => `
+      <div class="menu-admin-row ${m.sold_out ? "off" : ""}">
+        <div>
+          <strong>${esc(m.emoji || "☕")} ${esc(m.name_th)}</strong>
+          <span class="order-meta"> (${esc(m.name)}) · <strong style="color:#b45309;">฿${Number(m.price)}</strong></span>
+          <div class="order-meta">${esc(m.desc_th || m.desc || "")}</div>
+        </div>
+        <div class="row">
+          <button class="btn secondary sm" type="button" data-mact="toggle" data-mid="${esc(m.id)}">${m.sold_out ? "เปิดขาย" : "ตั้งหมด"}</button>
+          <button class="btn secondary sm" type="button" data-mact="edit" data-mid="${esc(m.id)}">✏️ แก้ไข</button>
+          <button class="btn danger sm" type="button" data-mact="delete" data-mid="${esc(m.id)}">ลบ</button>
+        </div>
+      </div>
     `).join("");
   }
+
+  function resetMenuForm() {
+    $("inp-m-id").value = "";
+    $("inp-m-emoji").value = "🥤";
+    $("inp-m-name-th").value = "";
+    $("inp-m-name-en").value = "";
+    $("inp-m-price").value = "";
+    $("inp-m-desc").value = "";
+    $("menu-form-title").textContent = "➕ เพิ่มเมนูใหม่";
+    $("menu-submit-btn").textContent = "บันทึกเมนู";
+    $("menu-cancel-edit").classList.add("hidden");
+  }
+
+  // Tab navigation
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.tab;
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
+      $("tab-queue").classList.toggle("hidden", target !== "queue");
+      $("tab-menu").classList.toggle("hidden", target !== "menu");
+      $("tab-notes").classList.toggle("hidden", target !== "notes");
+    });
+  });
+
+  // Order status filters
+  $("order-filters").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-filter]");
+    if (!chip) return;
+    activeFilter = chip.dataset.filter;
+    $("order-filters").querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    renderOrders();
+  });
+
+  // Shop info save
+  $("shop-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    shopName = $("inp-shop-name").value.trim() || "HostNow Cafe";
+    shopNotice = $("inp-shop-notice").value.trim();
+    $("adm-title").textContent = `${shopName} · Admin`;
+    try {
+      await saveAndBroadcastConfig();
+      $("shop-status").textContent = "บันทึกข้อมูลร้านและอัปเดตหน้าจอลูกค้าทุกเครื่องแล้ว ✓";
+    } catch (err) {
+      $("shop-status").textContent = err.message;
+    }
+  });
+
+  // Menu add / edit save
+  $("menu-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const editId = $("inp-m-id").value.trim();
+    const item = {
+      id: editId || ("item-" + Date.now()),
+      emoji: $("inp-m-emoji").value.trim() || "🥤",
+      name_th: $("inp-m-name-th").value.trim(),
+      name: $("inp-m-name-en").value.trim() || $("inp-m-name-th").value.trim(),
+      price: Math.max(1, parseInt($("inp-m-price").value, 10) || 1),
+      desc_th: $("inp-m-desc").value.trim(),
+      desc: $("inp-m-desc").value.trim(),
+      sold_out: false,
+    };
+    if (editId) {
+      menu = menu.map((m) => (m.id === editId ? { ...item, sold_out: m.sold_out } : m));
+    } else {
+      menu.push(item);
+    }
+    try {
+      await saveAndBroadcastConfig();
+      renderMenuAdmin();
+      resetMenuForm();
+      $("menu-status").textContent = editId ? "อัปเดตเมนูและส่งไปยังมือถือลูกค้าแล้ว ✓" : "เพิ่มเมนูใหม่และส่งไปยังมือถือลูกค้าแล้ว ✓";
+    } catch (err) {
+      $("menu-status").textContent = err.message;
+    }
+  });
+
+  $("menu-cancel-edit").addEventListener("click", resetMenuForm);
+
+  // Menu row actions (toggle stock / edit / delete)
+  $("menu-admin-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-mact]");
+    if (!btn) return;
+    const act = btn.dataset.mact;
+    const id = btn.dataset.mid;
+    const target = menu.find((m) => m.id === id);
+    if (!target) return;
+    if (act === "edit") {
+      $("inp-m-id").value = target.id;
+      $("inp-m-emoji").value = target.emoji || "☕";
+      $("inp-m-name-th").value = target.name_th || "";
+      $("inp-m-name-en").value = target.name || "";
+      $("inp-m-price").value = String(target.price || 50);
+      $("inp-m-desc").value = target.desc_th || target.desc || "";
+      $("menu-form-title").textContent = `✏️ แก้ไขเมนู: ${target.name_th}`;
+      $("menu-submit-btn").textContent = "บันทึกการแก้ไข";
+      $("menu-cancel-edit").classList.remove("hidden");
+      $("inp-m-name-th").focus();
+      return;
+    }
+    if (act === "toggle") {
+      target.sold_out = !target.sold_out;
+    } else if (act === "delete") {
+      if (menu.length <= 1) {
+        $("menu-status").textContent = "ต้องเหลือเมนูอย่างน้อย 1 รายการ";
+        return;
+      }
+      menu = menu.filter((m) => m.id !== id);
+    }
+    try {
+      await saveAndBroadcastConfig();
+      renderMenuAdmin();
+      $("menu-status").textContent = "อัปเดตรายการเมนูแล้ว ✓";
+    } catch (err) {
+      $("menu-status").textContent = err.message;
+    }
+  });
 
   async function loadOrders() {
     try {
@@ -121,14 +287,10 @@
     if (next === "ready") {
       nowServing = q;
       window.HostNow.rt.emit("queue_called", { queue_no: q });
-      void saveStoreConfig();
+      void saveAndBroadcastConfig();
     }
     if (sid) {
-      window.HostNow.rt.sendTo(sid, "order_status", {
-        ...(found?.data || {}),
-        queue_no: q,
-        status: next,
-      });
+      window.HostNow.rt.sendTo(sid, "order_status", { ...(found?.data || {}), queue_no: q, status: next });
       if (found) {
         try {
           await window.HostNow.store.set("my_orders", { ...found.data, status: next }, { sessionId: sid });
@@ -136,16 +298,6 @@
       }
     }
     renderOrders();
-  });
-
-  $("stock-grid").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-stock]");
-    if (!btn) return;
-    const id = btn.dataset.stock;
-    soldOut[id] = !soldOut[id];
-    renderStock();
-    window.HostNow.rt.emit("menu_updated", { sold_out: soldOut });
-    void saveStoreConfig();
   });
 
   $("note-form").addEventListener("submit", async (e) => {
@@ -161,10 +313,7 @@
 
   window.HostNow.rt.onStatus((s) => { $("adm-ws").textContent = s; });
   window.HostNow.rt.onPresence((p) => { $("adm-online").textContent = String(p.online ?? 0); });
-  window.HostNow.rt.on("order_placed", () => {
-    ding();
-    void loadOrders();
-  });
+  window.HostNow.rt.on("order_placed", () => { ding(); void loadOrders(); });
   window.HostNow.rt.on("call_staff", (payload, source) => {
     ding();
     const sid = source?.sessionId || "";
@@ -172,9 +321,8 @@
     const div = document.createElement("div");
     div.className = "order-card";
     div.innerHTML = `<div class="order-head"><strong>🔔 ${esc(payload?.name || "ลูกค้า")} (${esc(payload?.table || "-")})</strong>` +
-      `<button class="btn live" type="button" style="padding:0.35rem 0.7rem;font-size:0.76rem;">ตอบรับ ✓</button></div>`;
-    const btn = div.querySelector("button");
-    btn.addEventListener("click", () => {
+      `<button class="btn live sm" type="button">ตอบรับ ✓</button></div>`;
+    div.querySelector("button").addEventListener("click", () => {
       if (sid) window.HostNow.rt.sendTo(sid, "staff_reply", { message: "พนักงานรับทราบแล้ว กำลังเดินไปที่โต๊ะครับ!" });
       div.remove();
       if (!$("staff-calls-list").children.length) $("staff-calls-card").classList.add("hidden");
@@ -182,7 +330,7 @@
     $("staff-calls-list").prepend(div);
   });
 
-  renderStock();
+  void loadConfig();
   void loadOrders();
   void loadNotes();
 })();

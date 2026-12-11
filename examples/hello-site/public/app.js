@@ -1,16 +1,16 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const DEFAULT_MENU = [
-    { id: "latte", emoji: "🧋", name: "Iced Latte", name_th: "ลาเต้เย็น", desc: "Arabica espresso & fresh milk", desc_th: "เอสเปรสโซอาราบิก้าและนมสด", price: 65 },
-    { id: "americano", emoji: "☕", name: "Iced Americano", name_th: "อเมริกาโน่เย็น", desc: "Medium roast, crisp finish", desc_th: "คั่วกลาง หอมเข้มสดชื่น", price: 55 },
-    { id: "matcha", emoji: "🍵", name: "Uji Matcha Latte", name_th: "มัทฉะลาเต้", desc: "Ceremonial grade matcha", desc_th: "มัทฉะแท้จากอุจิ", price: 75 },
-    { id: "yuzu", emoji: "🍊", name: "Yuzu Espresso", name_th: "ยูซุเอสเปรสโซ", desc: "Sparkling yuzu & espresso shot", desc_th: "ส้มยูซุโซดาและช็อตกาแฟ", price: 80 },
-    { id: "croissant", emoji: "🥐", name: "Butter Croissant", name_th: "ครัวซองต์เนยสด", desc: "Baked warm every morning", desc_th: "อบร้อนกรอบนอกนุ่มใน", price: 60 },
-    { id: "brownie", emoji: "🍫", name: "Fudge Brownie", name_th: "บราวนี่ช็อกโกแลต", desc: "Rich dark Belgian chocolate", desc_th: "ดาร์กช็อกโกแลตเข้มข้น", price: 55 },
+    { id: "latte", emoji: "🧋", name: "Iced Latte", name_th: "ลาเต้เย็น", desc: "Arabica espresso & fresh milk", desc_th: "เอสเปรสโซอาราบิก้าและนมสด", price: 65, sold_out: false },
+    { id: "americano", emoji: "☕", name: "Iced Americano", name_th: "อเมริกาโน่เย็น", desc: "Medium roast, crisp finish", desc_th: "คั่วกลาง หอมเข้มสดชื่น", price: 55, sold_out: false },
+    { id: "matcha", emoji: "🍵", name: "Uji Matcha Latte", name_th: "มัทฉะลาเต้", desc: "Ceremonial grade matcha", desc_th: "มัทฉะแท้จากอุจิ", price: 75, sold_out: false },
+    { id: "yuzu", emoji: "🍊", name: "Yuzu Espresso", name_th: "ยูซุเอสเปรสโซ", desc: "Sparkling yuzu & espresso shot", desc_th: "ส้มยูซุโซดาและช็อตกาแฟ", price: 80, sold_out: false },
+    { id: "croissant", emoji: "🥐", name: "Butter Croissant", name_th: "ครัวซองต์เนยสด", desc: "Baked warm every morning", desc_th: "อบร้อนกรอบนอกนุ่มใน", price: 60, sold_out: false },
+    { id: "brownie", emoji: "🍫", name: "Fudge Brownie", name_th: "บราวนี่ช็อกโกแลต", desc: "Rich dark Belgian chocolate", desc_th: "ดาร์กช็อกโกแลตเข้มข้น", price: 55, sold_out: false },
   ];
 
   let lang = "th";
-  let soldOut = {};
+  let menu = DEFAULT_MENU.map((m) => ({ ...m }));
   let cart = {};
   let myTicket = null;
   let mySessionId = "";
@@ -34,6 +34,20 @@
     } catch {}
   }
 
+  function applyConfig(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    if (cfg.shop_name) $("shop-name").textContent = cfg.shop_name;
+    if (cfg.shop_notice) $("shop-notice").textContent = cfg.shop_notice;
+    if (cfg.now_serving) $("now-serving-no").textContent = cfg.now_serving;
+    if (Array.isArray(cfg.menu) && cfg.menu.length > 0) {
+      menu = cfg.menu.map((m) => ({ ...m }));
+    } else if (cfg.sold_out && typeof cfg.sold_out === "object") {
+      menu = menu.map((m) => ({ ...m, sold_out: !!cfg.sold_out[m.id] }));
+    }
+    renderMenu();
+    renderCart();
+  }
+
   function applyLang() {
     document.querySelectorAll("[data-th]").forEach((el) => {
       if (!el.dataset.en) el.dataset.en = el.textContent;
@@ -45,26 +59,26 @@
   }
 
   function renderMenu() {
-    $("menu-grid").innerHTML = DEFAULT_MENU.map((item) => {
-      const out = !!soldOut[item.id];
+    $("menu-grid").innerHTML = menu.map((item) => {
+      const out = !!item.sold_out;
       const qty = cart[item.id] || 0;
       return `
         <article class="menu-item ${out ? "sold-out" : ""}">
           <div>
             <div class="menu-top">
-              <div class="menu-name">${esc(t(item.name, item.name_th))}</div>
-              <span class="menu-emoji">${item.emoji}</span>
+              <div class="menu-name">${esc(t(item.name || item.name_th, item.name_th || item.name))}</div>
+              <span class="menu-emoji">${esc(item.emoji || "☕")}</span>
             </div>
-            <div class="menu-desc">${esc(t(item.desc, item.desc_th))}</div>
+            <div class="menu-desc">${esc(t(item.desc || item.desc_th || "", item.desc_th || item.desc || ""))}</div>
           </div>
           <div class="menu-foot">
-            <span class="menu-price">฿${item.price}</span>
+            <span class="menu-price">฿${Number(item.price || 0)}</span>
             ${out
-              ? `<span class="pill" style="color:#fca5a5;">${t("Sold Out", "หมดชั่วคราว")}</span>`
+              ? `<span class="pill" style="color:#dc2626;background:#fef2f2;border-color:#fecaca;">${t("Sold Out", "หมดชั่วคราว")}</span>`
               : `<div class="qty-box">
-                  <button class="qty-btn" type="button" data-act="dec" data-id="${item.id}" ${qty <= 0 ? "disabled" : ""}>−</button>
+                  <button class="qty-btn" type="button" data-act="dec" data-id="${esc(item.id)}" ${qty <= 0 ? "disabled" : ""}>−</button>
                   <span class="qty-val">${qty}</span>
-                  <button class="qty-btn" type="button" data-act="inc" data-id="${item.id}">+</button>
+                  <button class="qty-btn" type="button" data-act="inc" data-id="${esc(item.id)}">+</button>
                 </div>`}
           </div>
         </article>`;
@@ -75,12 +89,12 @@
     let count = 0;
     let total = 0;
     const parts = [];
-    for (const item of DEFAULT_MENU) {
+    for (const item of menu) {
       const q = cart[item.id] || 0;
-      if (q > 0 && !soldOut[item.id]) {
+      if (q > 0 && !item.sold_out) {
         count += q;
-        total += q * item.price;
-        parts.push(`${t(item.name, item.name_th)} x${q}`);
+        total += q * Number(item.price || 0);
+        parts.push(`${t(item.name || item.name_th, item.name_th || item.name)} x${q}`);
       }
     }
     return { count, total, summary: parts.join(", ") };
@@ -118,21 +132,15 @@
 
   async function loadConfig() {
     try {
-      const page = await window.HostNow.store.get("store_config", { limit: 1 });
-      const cfg = page.records?.[page.records.length - 1]?.data;
-      if (!cfg) return;
-      if (cfg.now_serving) $("now-serving-no").textContent = cfg.now_serving;
-      if (cfg.sold_out && typeof cfg.sold_out === "object") {
-        soldOut = cfg.sold_out;
-        renderMenu();
-        renderCart();
-      }
+      const page = await window.HostNow.store.get("store_config", { limit: 50 });
+      const latest = page.records?.[page.records.length - 1]?.data;
+      if (latest) applyConfig(latest);
     } catch {}
   }
 
   async function loadMyTicket() {
     try {
-      const page = await window.HostNow.store.get("my_orders", { limit: 10 });
+      const page = await window.HostNow.store.get("my_orders", { limit: 20 });
       const latest = page.records?.[page.records.length - 1]?.data;
       if (latest) {
         myTicket = latest;
@@ -175,7 +183,7 @@
         customer_name: customerName,
         table_no: tableNo,
         items_summary: summary,
-        total_baht: total,
+        total_baht: Math.round(total),
         note,
       };
       await window.HostNow.store.set("orders", order);
@@ -216,13 +224,7 @@
   window.HostNow.rt.on("queue_called", (p) => {
     if (p?.queue_no) $("now-serving-no").textContent = p.queue_no;
   });
-  window.HostNow.rt.on("menu_updated", (p) => {
-    if (p?.sold_out) {
-      soldOut = p.sold_out;
-      renderMenu();
-      renderCart();
-    }
-  });
+  window.HostNow.rt.on("menu_updated", (p) => applyConfig(p));
   window.HostNow.rt.on("order_status", (p) => {
     if (!myTicket || (p?.queue_no && p.queue_no === myTicket.queue_no)) {
       myTicket = { ...(myTicket || {}), ...p };
