@@ -14,8 +14,11 @@
   let shopNotice = "สแกนสั่งเครื่องดื่มและขนมได้เลยครับ";
   let nowServing = "—";
   let shopPaused = false;
+  let myRunId = "";
   let menu = DEFAULT_MENU.map((m) => ({ ...m }));
   let orders = [];
+  let salesLog = [];
+  let syncedOrderIds = new Set();
   let statusByQueue = {};
   let activeFilter = "all";
 
@@ -55,6 +58,7 @@
 
   async function saveAndBroadcastConfig() {
     const payload = {
+      run_id: myRunId,
       shop_name: shopName,
       shop_notice: shopNotice,
       now_serving: nowServing,
@@ -74,10 +78,15 @@
       if (cfg) {
         if (cfg.shop_name) shopName = cfg.shop_name;
         if (cfg.shop_notice) shopNotice = cfg.shop_notice;
-        if (cfg.now_serving) nowServing = cfg.now_serving;
         if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
-        if (cfg.status_map && typeof cfg.status_map === "object") statusByQueue = { ...cfg.status_map };
         if (Array.isArray(cfg.menu) && cfg.menu.length > 0) menu = cfg.menu.map((m) => ({ ...m }));
+        if (!myRunId || cfg.run_id === myRunId) {
+          if (cfg.now_serving) nowServing = cfg.now_serving;
+          if (cfg.status_map && typeof cfg.status_map === "object") statusByQueue = { ...cfg.status_map };
+        } else {
+          nowServing = "—";
+          statusByQueue = {};
+        }
       }
     } catch {}
     $("adm-title").textContent = `${shopName} · Admin`;
@@ -283,11 +292,73 @@
     }
   });
 
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function renderDailyReport() {
+    const today = todayStr();
+    const byDay = {};
+    let allRev = 0;
+    for (const r of salesLog) {
+      const day = r.date || today;
+      if (!byDay[day]) byDay[day] = { count: 0, revenue: 0 };
+      byDay[day].count++;
+      byDay[day].revenue += Number(r.total_baht || 0);
+      allRev += Number(r.total_baht || 0);
+    }
+    const tStats = byDay[today] || { count: 0, revenue: 0 };
+    $("rep-today-rev").textContent = `฿${tStats.revenue.toLocaleString()}`;
+    $("rep-today-cnt").textContent = String(tStats.count);
+    $("rep-all-rev").textContent = `฿${allRev.toLocaleString()}`;
+    const days = Object.keys(byDay).sort().reverse();
+    $("daily-report-list").innerHTML = days.length
+      ? days.map((day) => `
+          <div class="menu-admin-row">
+            <strong>📅 ${esc(day)}${day === today ? " (วันนี้)" : ""}</strong>
+            <span>${byDay[day].count} ออเดอร์ · <strong style="color:#059669;">฿${byDay[day].revenue.toLocaleString()}</strong></span>
+          </div>`).join("")
+      : `<p class="status-msg">ยังไม่มีประวัติยอดขาย</p>`;
+  }
+
+  async function loadSalesLog() {
+    try {
+      const page = await window.HostNow.store.get("sales_log", { limit: 50 });
+      salesLog = (page.records || []).map((r) => r.data).filter(Boolean);
+      syncedOrderIds = new Set(salesLog.map((s) => s.order_id).filter(Boolean));
+      renderDailyReport();
+    } catch {}
+  }
+
+  async function syncOrdersToSalesLog() {
+    let added = false;
+    for (const o of orders) {
+      if (!o.record_id || syncedOrderIds.has(o.record_id)) continue;
+      const entry = {
+        order_id: o.record_id,
+        date: (o.created_at || "").slice(0, 10) || todayStr(),
+        queue_no: o.data.queue_no,
+        customer_name: o.data.customer_name,
+        items_summary: o.data.items_summary,
+        total_baht: Number(o.data.total_baht || 0),
+      };
+      try {
+        await window.HostNow.store.set("sales_log", entry);
+        syncedOrderIds.add(o.record_id);
+        salesLog.push(entry);
+        added = true;
+      } catch {}
+    }
+    if (added) renderDailyReport();
+  }
+
   async function loadOrders() {
     try {
       const page = await window.HostNow.store.get("orders", { limit: 50 });
       orders = page.records || [];
       renderOrders();
+      await syncOrdersToSalesLog();
     } catch {}
   }
 
@@ -367,9 +438,36 @@
     $("staff-calls-list").prepend(div);
   });
 
+  $("export-sales-csv").addEventListener("click", () => {
+    const safe = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = [["Date", "Queue", "Customer", "Items", "Total_THB"].join(",")];
+    for (const r of salesLog) {
+      rows.push([r.date, r.queue_no, r.customer_name, r.items_summary, r.total_baht].map(safe).join(","));
+    }
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `hostnow-cafe-sales-${todayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
   window.HostNow.rt.connect();
-  void loadConfig();
-  void loadOrders();
-  void loadNotes();
+  fetch("/_hostnow/api/session").then((r) => r.json()).then(async (s) => {
+    myRunId = s.run_id || "";
+    await loadConfig();
+    await loadSalesLog();
+    await loadOrders();
+    await loadNotes();
+  }).catch(async () => {
+    await loadConfig();
+    await loadSalesLog();
+    await loadOrders();
+    await loadNotes();
+  });
   setInterval(() => { void loadOrders(); }, 4000);
 })();

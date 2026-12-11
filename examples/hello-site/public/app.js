@@ -14,6 +14,7 @@
   let cart = {};
   let myTicket = null;
   let mySessionId = "";
+  let myRunId = "";
   let shopPaused = false;
   let pendingCount = 0;
 
@@ -87,9 +88,10 @@
     if (!cfg || typeof cfg !== "object") return;
     if (cfg.shop_name) $("shop-name").textContent = cfg.shop_name;
     if (cfg.shop_notice) $("shop-notice").textContent = cfg.shop_notice;
-    if (cfg.now_serving) $("now-serving-no").textContent = cfg.now_serving;
+    const sameRun = !myRunId || !cfg.run_id || cfg.run_id === myRunId;
+    $("now-serving-no").textContent = (sameRun && cfg.now_serving && cfg.now_serving !== "—") ? cfg.now_serving : "—";
     if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
-    if (typeof cfg.pending_count === "number") pendingCount = cfg.pending_count;
+    pendingCount = (sameRun && typeof cfg.pending_count === "number") ? cfg.pending_count : 0;
     $("shop-paused-banner").classList.toggle("hidden", !shopPaused);
     $("queue-wait-info").textContent = pendingCount > 0
       ? t(`Queue ahead: ${pendingCount} order(s)`, `มีคิวรออยู่ ${pendingCount} คิว`)
@@ -314,7 +316,11 @@
     playBellOnce();
   });
 
-  fetch("/_hostnow/api/session").then((r) => r.json()).then((s) => { mySessionId = s.session_id || ""; }).catch(() => {});
+  fetch("/_hostnow/api/session").then((r) => r.json()).then((s) => {
+    mySessionId = s.session_id || "";
+    myRunId = s.run_id || "";
+    void loadConfig();
+  }).catch(() => {});
   applyLang();
   window.HostNow.rt.connect();
   void loadConfig();

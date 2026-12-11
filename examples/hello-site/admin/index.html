@@ -42,7 +42,7 @@
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" type="button" data-tab="queue">🧾 จัดการคิว</button>
       <button class="nav-tab" type="button" data-tab="menu">📋 เมนู &amp; ร้านค้า</button>
-      <button class="nav-tab" type="button" data-tab="notes">🔒 โน้ตหลังบ้าน</button>
+      <button class="nav-tab" type="button" data-tab="notes">📊 รายงาน &amp; โน้ต</button>
     </nav>
 
     <!-- TAB 1: Queue & Orders -->
@@ -102,15 +102,32 @@
       </section>
     </section>
 
-    <!-- TAB 3: Private Kitchen Notes -->
-    <section id="tab-notes" class="card hidden">
-      <h2>🔒 โน้ตหลังบ้าน (Host-Private SQLite · ลูกค้าอ่านไม่ได้ 100%)</h2>
-      <form id="note-form" class="row">
-        <input id="note-input" type="text" placeholder="บันทึกกะงาน เช่น เติมเมล็ดกาแฟแล้ว / ยอดเงินสดเริ่มต้น…" required style="flex:1;min-width:200px;" />
-        <button class="btn secondary" type="submit">บันทึกโน้ต</button>
-      </form>
-      <div id="note-list" class="order-list"></div>
-      <p class="status-msg" style="margin-top:0.4rem;">💡 ส่งออกประวัติออเดอร์ทั้งหมดเป็น Excel CSV/JSON ได้ตลอดเวลาจากปุ่ม <strong>รายละเอียดและบันทึก → จัดการข้อมูลและส่งออก</strong></p>
+    <!-- TAB 3: Persistent Daily Sales Report & Private Kitchen Notes -->
+    <section id="tab-notes" class="hidden" style="display:flex;flex-direction:column;gap:0.85rem;">
+      <section class="card">
+        <div class="card-head">
+          <h2>📊 รายงานสรุปยอดขายรายวัน (เก็บถาวรข้ามรอบ)</h2>
+          <button id="export-sales-csv" class="btn secondary sm" type="button">📥 ดาวน์โหลด CSV</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><span>ยอดขายวันนี้</span><strong id="rep-today-rev" style="color:#059669;">฿0</strong></div>
+          <div class="kpi"><span>ออเดอร์วันนี้</span><strong id="rep-today-cnt" style="color:#0284c7;">0</strong></div>
+          <div class="kpi"><span>ยอดขายสะสมทั้งหมด</span><strong id="rep-all-rev" style="color:#d97706;">฿0</strong></div>
+        </div>
+        <h3 style="font-size:0.84rem;color:var(--muted);margin-top:0.2rem;">สรุปรายวันย้อนหลัง</h3>
+        <div id="daily-report-list" class="order-list">
+          <p class="status-msg">ยังไม่มีประวัติยอดขาย</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🔒 โน้ตหลังบ้าน (Host-Private SQLite · ลูกค้าอ่านไม่ได้ 100%)</h2>
+        <form id="note-form" class="row">
+          <input id="note-input" type="text" placeholder="บันทึกกะงาน เช่น เติมเมล็ดกาแฟแล้ว / ยอดเงินสดเริ่มต้น…" required style="flex:1;min-width:200px;" />
+          <button class="btn secondary" type="submit">บันทึกโน้ต</button>
+        </form>
+        <div id="note-list" class="order-list"></div>
+      </section>
     </section>
   </main>
 

@@ -1,7 +1,7 @@
 {
   "id": "hello-site",
   "name": "HostNow Smart Cafe & Queue",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "type": "event",
   "limits": {
     "max_db_size_mb": 50,
@@ -54,6 +54,12 @@
       "exportable": false
     },
     "kitchen_notes": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "exportable": true
+    },
+    "sales_log": {
       "scope": "host_private",
       "admin_can_read": true,
       "admin_can_write": true,

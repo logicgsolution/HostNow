@@ -687,8 +687,8 @@ function renderGameMasterPolicy(policy) {
     if (rights.write) actions.push(t("Write", "เขียน"));
     if (actions.length) entries.push("<li>" + escapeHTML(name) + " · " + actions.join(", ") + "</li>");
   }
-  return "<section class=\"consent-policy\"><h4>" + t("Game Master Permissions", "สิทธิ์ผู้คุมเกม") +
-    "</h4><p>" + t("Control page", "หน้าคุมเกม") + " · <code>" + escapeHTML(policy.entry) +
+  return "<section class=\"consent-policy\"><h4>" + t("App Admin Permissions", "สิทธิ์แอดมินแอป") +
+    "</h4><p>" + t("Control page", "หน้าควบคุม") + " · <code>" + escapeHTML(policy.entry) +
     "</code></p><ul>" + entries.join("") + "</ul></section>";
 }
 
@@ -717,7 +717,7 @@ $("gm-approve").addEventListener("click", async () => {
     $("gm-view").classList.remove("hidden");
   } catch (error) {
     $("gm-consent").close();
-    showToast(t("Could not open Game Master. ", "เปิดหน้าคุมเกมไม่สำเร็จ · ") + error.message);
+    showToast(t("Could not open App Admin. ", "เปิดหน้าแอดมินแอปไม่สำเร็จ · ") + error.message);
   } finally {
     $("gm-approve").disabled = false;
   }
