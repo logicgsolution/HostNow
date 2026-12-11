@@ -1,7 +1,7 @@
 {
   "id": "hello-site",
   "name": "HostNow Smart Cafe & Queue",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "type": "event",
   "limits": {
     "max_db_size_mb": 50,

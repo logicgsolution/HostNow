@@ -22,7 +22,7 @@ func seedBundledDemo(paths *config.Paths, reg *registry.Registry) {
 	shouldInstall := len(sites) == 0
 	if !shouldInstall {
 		for _, s := range sites {
-			if s.SiteID == "hello-site" && s.Version != "2.4.1" && s.Status == registry.StatusReady {
+			if s.SiteID == "hello-site" && s.Version != "2.5.0" && s.Status == registry.StatusReady {
 				shouldInstall = true
 				break
 			}

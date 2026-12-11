@@ -17,6 +17,7 @@
   let myRunId = "";
   let shopPaused = false;
   let pendingCount = 0;
+  let nextQueueNum = 1;
 
   const t = (en, th) => (lang === "th" ? th : en);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -91,6 +92,7 @@
     const sameRun = !myRunId || !cfg.run_id || cfg.run_id === myRunId;
     $("now-serving-no").textContent = (sameRun && cfg.now_serving && cfg.now_serving !== "—") ? cfg.now_serving : "—";
     if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
+    if (typeof cfg.next_queue === "number" && cfg.next_queue >= 1) nextQueueNum = cfg.next_queue;
     pendingCount = (sameRun && typeof cfg.pending_count === "number") ? cfg.pending_count : 0;
     $("shop-paused-banner").classList.toggle("hidden", !shopPaused);
     $("queue-wait-info").textContent = pendingCount > 0
@@ -180,8 +182,15 @@
       preparing: t("Preparing Your Order 🔥", "กำลังชง/เตรียมอาหาร 🔥"),
       ready: t("Ready for Pickup! 🎉", "พร้อมเสิร์ฟแล้ว! เชิญรับที่เคาน์เตอร์ 🎉"),
       done: t("Completed ✓", "รับสินค้าแล้ว ✓"),
+      cancelled: t("Order Cancelled ✕", "ออเดอร์ถูกยกเลิก ✕"),
     };
     $("ticket-badge").textContent = labels[st] || st;
+    if (st === "cancelled") {
+      $("st-waiting").className = "step";
+      $("st-preparing").className = "step";
+      $("st-ready").className = "step";
+      return;
+    }
     $("st-waiting").className = "step " + (st === "waiting" ? "active" : "done");
     $("st-preparing").className = "step " + (st === "preparing" ? "active" : (st === "ready" || st === "done" ? "done" : ""));
     $("st-ready").className = "step " + (st === "ready" || st === "done" ? "done" : "");
@@ -246,7 +255,8 @@
     const customerName = $("cust-name").value.trim();
     const tableNo = $("cust-table").value.trim() || "Takeaway";
     const note = $("cust-note").value.trim();
-    const queueNo = "#A" + String(Math.floor(100 + Math.random() * 900));
+    const queueNo = "#A" + String(nextQueueNum).padStart(3, "0");
+    nextQueueNum++;
     $("checkout-submit").disabled = true;
     $("checkout-status").textContent = t("Sending order…", "กำลังส่งออเดอร์…");
     try {
@@ -306,7 +316,7 @@
       myTicket = { ...(myTicket || {}), ...p };
       renderTicket();
       if (p?.status === "ready") startReadyAlarm(myTicket.queue_no);
-      else if (p?.status === "done") stopReadyAlarm();
+      else if (p?.status === "done" || p?.status === "cancelled") stopReadyAlarm();
     }
   });
   window.HostNow.rt.on("staff_reply", (p) => {

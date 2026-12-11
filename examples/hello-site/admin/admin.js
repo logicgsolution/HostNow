@@ -14,10 +14,11 @@
   let shopNotice = "สแกนสั่งเครื่องดื่มและขนมได้เลยครับ";
   let nowServing = "—";
   let shopPaused = false;
+  let nextQueueNum = 1;
   let myRunId = "";
   let menu = DEFAULT_MENU.map((m) => ({ ...m }));
   let orders = [];
-  let salesLog = [];
+  let salesLog = []; // persistent records: { record_id, data: { order_id, date, queue_no, customer_name, table_no, items_summary, note, total_baht, status, session_id } }
   let syncedOrderIds = new Set();
   let statusByQueue = {};
   let activeFilter = "all";
@@ -38,9 +39,41 @@
     } catch {}
   }
 
+  function parseQueueNum(q) {
+    const m = String(q || "").match(/(\d+)$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function localDateStr(iso) {
+    const d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) return todayStr();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function combinedQueueOrders() {
+    // Merge current-run orders + any unfinished orders from previous runs stored in salesLog
+    const byId = new Map();
+    for (const entry of salesLog) {
+      const d = entry.data;
+      if (!d || !d.order_id) continue;
+      const st = statusByQueue[d.queue_no] || d.status || "waiting";
+      if (st === "waiting" || st === "preparing" || st === "ready") {
+        byId.set(d.order_id, {
+          record_id: d.order_id,
+          session_id: d.session_id || "",
+          data: d,
+        });
+      }
+    }
+    for (const o of orders) {
+      byId.set(o.record_id, o);
+    }
+    return Array.from(byId.values()).sort((a, b) => parseQueueNum(a.data.queue_no) - parseQueueNum(b.data.queue_no));
+  }
+
   function countPending() {
     let n = 0;
-    for (const o of orders) {
+    for (const o of combinedQueueOrders()) {
       const st = statusByQueue[o.data.queue_no] || "waiting";
       if (st === "waiting" || st === "preparing") n++;
     }
@@ -63,6 +96,7 @@
       shop_notice: shopNotice,
       now_serving: nowServing,
       shop_paused: shopPaused,
+      next_queue: nextQueueNum,
       pending_count: countPending(),
       status_map: statusByQueue,
       menu,
@@ -79,13 +113,13 @@
         if (cfg.shop_name) shopName = cfg.shop_name;
         if (cfg.shop_notice) shopNotice = cfg.shop_notice;
         if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
+        if (typeof cfg.next_queue === "number" && cfg.next_queue >= 1) nextQueueNum = cfg.next_queue;
         if (Array.isArray(cfg.menu) && cfg.menu.length > 0) menu = cfg.menu.map((m) => ({ ...m }));
+        if (cfg.status_map && typeof cfg.status_map === "object") statusByQueue = { ...cfg.status_map };
         if (!myRunId || cfg.run_id === myRunId) {
           if (cfg.now_serving) nowServing = cfg.now_serving;
-          if (cfg.status_map && typeof cfg.status_map === "object") statusByQueue = { ...cfg.status_map };
         } else {
           nowServing = "—";
-          statusByQueue = {};
         }
       }
     } catch {}
@@ -101,9 +135,9 @@
     let pending = 0;
     let ready = 0;
     let revenue = 0;
-    for (const o of orders) {
+    for (const o of combinedQueueOrders()) {
       const st = statusByQueue[o.data.queue_no] || "waiting";
-      revenue += Number(o.data.total_baht || 0);
+      if (st !== "cancelled") revenue += Number(o.data.total_baht || 0);
       if (st === "waiting" || st === "preparing") pending++;
       else if (st === "ready") ready++;
     }
@@ -118,29 +152,33 @@
     preparing: "กำลังทำ 🔥",
     ready: "พร้อมเสิร์ฟ 🔔",
     done: "เสร็จสิ้น ✓",
+    cancelled: "ยกเลิกแล้ว ✕",
   };
 
   function renderOrders() {
     renderKPIs();
+    const allQ = combinedQueueOrders();
     const list = $("order-list");
-    const filtered = orders.slice().reverse().filter((o) => {
-      if (activeFilter === "all") return true;
-      return (statusByQueue[o.data.queue_no] || "waiting") === activeFilter;
+    const filtered = allQ.filter((o) => {
+      const st = statusByQueue[o.data.queue_no] || "waiting";
+      if (activeFilter === "all") return st !== "cancelled";
+      return st === activeFilter;
     });
     if (filtered.length === 0) {
-      list.innerHTML = `<p class="status-msg">${orders.length === 0 ? 'ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ' : "ไม่มีออเดอร์ในสถานะนี้"}</p>`;
+      list.innerHTML = `<p class="status-msg">${allQ.length === 0 ? 'ยังไม่มีออเดอร์ — ลองกด "เปิดแบบคนทั่วไป" เพื่อสั่งเมนูทดสอบดูได้เลยครับ' : "ไม่มีออเดอร์ในสถานะนี้"}</p>`;
       return;
     }
     list.innerHTML = filtered.map((o) => {
       const d = o.data;
       const st = statusByQueue[d.queue_no] || "waiting";
+      const closed = st === "done" || st === "cancelled";
       return `
         <article class="order-card status-${st}">
           <div class="order-head">
             <div>
               <span class="order-q">${esc(d.queue_no)}</span>
               <strong style="margin-left:0.45rem;">${esc(d.customer_name)}</strong>
-              <span class="order-meta"> · ${esc(d.table_no)}</span>
+              <span class="order-meta"> · ${esc(d.table_no || "Takeaway")}</span>
             </div>
             <div class="row">
               <span class="badge-st badge-${st}">${STATUS_LABELS[st] || st}</span>
@@ -150,9 +188,10 @@
           <div class="order-items">${esc(d.items_summary)}</div>
           ${d.note ? `<div class="order-note">📝 ${esc(d.note)}</div>` : ""}
           <div class="row" style="margin-top:0.25rem;">
-            <button class="btn secondary sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="preparing" ${st === "preparing" || st === "done" ? "disabled" : ""}>🔥 รับทำ</button>
-            <button class="btn warm sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="ready" ${st === "done" ? "disabled" : ""}>🔔 เรียกคิวพร้อมเสิร์ฟ</button>
-            <button class="btn live sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id)}" data-next="done" ${st === "done" ? "disabled" : ""}>✅ เสร็จสิ้น</button>
+            <button class="btn secondary sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id || "")}" data-next="preparing" ${st === "preparing" || closed ? "disabled" : ""}>🔥 รับทำ</button>
+            <button class="btn warm sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id || "")}" data-next="ready" ${closed ? "disabled" : ""}>🔔 เรียกคิวพร้อมเสิร์ฟ</button>
+            <button class="btn live sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id || "")}" data-next="done" ${closed ? "disabled" : ""}>✅ เสร็จสิ้น</button>
+            <button class="btn danger sm" type="button" data-q="${esc(d.queue_no)}" data-sid="${esc(o.session_id || "")}" data-next="cancelled" ${closed ? "disabled" : ""}>❌ ยกเลิก</button>
           </div>
         </article>`;
     }).join("");
@@ -297,11 +336,18 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  function activeSalesItems() {
+    return salesLog
+      .map((entry) => entry.data)
+      .filter((r) => r && (statusByQueue[r.queue_no] || r.status) !== "cancelled");
+  }
+
   function renderDailyReport() {
     const today = todayStr();
+    const validSales = activeSalesItems();
     const byDay = {};
     let allRev = 0;
-    for (const r of salesLog) {
+    for (const r of validSales) {
       const day = r.date || today;
       if (!byDay[day]) byDay[day] = { count: 0, revenue: 0 };
       byDay[day].count++;
@@ -315,7 +361,7 @@
     const days = Object.keys(byDay).sort().reverse();
     const sel = $("rep-date-filter");
     const prevSel = sel.value || "all";
-    sel.innerHTML = `<option value="all">ทุกวัน (${salesLog.length})</option>` +
+    sel.innerHTML = `<option value="all">ทุกวัน (${validSales.length})</option>` +
       days.map((d) => `<option value="${esc(d)}">${esc(d)}${d === today ? " (วันนี้)" : ""} (${byDay[d].count})</option>`).join("");
     if (days.includes(prevSel)) sel.value = prevSel;
 
@@ -332,7 +378,8 @@
 
   function filteredSales() {
     const chosen = $("rep-date-filter")?.value || "all";
-    return chosen === "all" ? salesLog : salesLog.filter((r) => (r.date || todayStr()) === chosen);
+    const valid = activeSalesItems();
+    return chosen === "all" ? valid : valid.filter((r) => (r.date || todayStr()) === chosen);
   }
 
   function renderSalesHistory() {
@@ -354,32 +401,46 @@
   async function loadSalesLog() {
     try {
       const page = await window.HostNow.store.get("sales_log", { limit: 50 });
-      salesLog = (page.records || []).map((r) => r.data).filter(Boolean);
-      syncedOrderIds = new Set(salesLog.map((s) => s.order_id).filter(Boolean));
+      salesLog = (page.records || []).filter((r) => r && r.data);
+      syncedOrderIds = new Set(salesLog.map((s) => s.data.order_id).filter(Boolean));
+      for (const s of salesLog) {
+        const n = parseQueueNum(s.data.queue_no);
+        if (n >= nextQueueNum) nextQueueNum = n + 1;
+      }
       renderDailyReport();
+      renderOrders();
     } catch {}
   }
 
   async function syncOrdersToSalesLog() {
     let added = false;
     for (const o of orders) {
+      const n = parseQueueNum(o.data.queue_no);
+      if (n >= nextQueueNum) nextQueueNum = n + 1;
       if (!o.record_id || syncedOrderIds.has(o.record_id)) continue;
       const entry = {
         order_id: o.record_id,
-        date: (o.created_at || "").slice(0, 10) || todayStr(),
+        session_id: o.session_id || "",
+        date: localDateStr(o.created_at),
         queue_no: o.data.queue_no,
         customer_name: o.data.customer_name,
+        table_no: o.data.table_no || "Takeaway",
         items_summary: o.data.items_summary,
+        note: o.data.note || "",
         total_baht: Number(o.data.total_baht || 0),
+        status: statusByQueue[o.data.queue_no] || "waiting",
       };
       try {
-        await window.HostNow.store.set("sales_log", entry);
+        const res = await window.HostNow.store.set("sales_log", entry);
         syncedOrderIds.add(o.record_id);
-        salesLog.push(entry);
+        salesLog.push({ record_id: res.record_id, data: entry });
         added = true;
       } catch {}
     }
-    if (added) renderDailyReport();
+    if (added) {
+      renderDailyReport();
+      void saveAndBroadcastConfig();
+    }
   }
 
   async function loadOrders() {
@@ -408,12 +469,13 @@
     const sid = btn.dataset.sid;
     const next = btn.dataset.next;
     statusByQueue[q] = next;
-    const found = orders.find((o) => o.data.queue_no === q);
+    const found = combinedQueueOrders().find((o) => o.data.queue_no === q);
     if (next === "ready") {
       nowServing = q;
       window.HostNow.rt.emit("queue_called", { queue_no: q });
     }
     void saveAndBroadcastConfig();
+    renderDailyReport();
     if (sid) {
       window.HostNow.rt.sendTo(sid, "order_status", { ...(found?.data || {}), queue_no: q, status: next });
       if (found) {
