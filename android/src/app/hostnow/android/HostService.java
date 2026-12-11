@@ -188,9 +188,9 @@ public final class HostService extends Service {
 
     private void startCore() {
         try {
-            File sample = File.createTempFile("event-survey-", ".zip", getCacheDir());
+            File sample = File.createTempFile("hostnow-demo-", ".zip", getCacheDir());
             try {
-                try (InputStream source = getAssets().open("event-survey.zip")) {
+                try (InputStream source = getAssets().open("hostnow-demo.zip")) {
                     Files.copy(source, sample.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
                 File data = new File(getFilesDir(), "hostnow");

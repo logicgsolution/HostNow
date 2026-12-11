@@ -49,7 +49,7 @@ try {
     $classes = Join-Path $stage 'classes'
     $dex = Join-Path $stage 'dex'
     New-Item -ItemType Directory -Path $assets, $generated, $classes, $dex | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repository 'examples\event-survey.zip') -Destination $assets
+    Copy-Item -LiteralPath (Join-Path $repository 'examples\hostnow-demo.zip') -Destination $assets
 
     $cloudArchive = Join-Path $buildRoot "cloudflared-$cloudflaredCommit.tar.gz"
     if (!(Test-Path -LiteralPath $cloudArchive -PathType Leaf)) {

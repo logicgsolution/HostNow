@@ -114,6 +114,7 @@ func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 		return errors.New("--open is supported on Windows")
 	}
 
+	seedBundledDemo(paths, reg)
 	eng := engine.New(paths, reg)
 	uiSrv, err := adminui.NewServer(paths, reg, eng, *adminPort)
 	if err != nil {
@@ -269,6 +270,7 @@ func runStart(paths *config.Paths, reg *registry.Registry, args []string) error 
 	}
 	siteID := fs.Arg(0)
 
+	seedBundledDemo(paths, reg)
 	eng := engine.New(paths, reg)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
