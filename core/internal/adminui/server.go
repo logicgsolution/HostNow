@@ -68,6 +68,7 @@ type Server struct {
 	im          *importer.Importer
 	systemToken string
 	appKey      string
+	launchKey   string
 	httpServer  *http.Server
 	listener    net.Listener
 	addr        string
@@ -79,16 +80,16 @@ type Server struct {
 }
 
 func NewServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, port int) (*Server, error) {
-	return newServer(paths, reg, eng, port, "")
+	return newServer(paths, reg, eng, port, "", randomHex(24))
 }
 
 // NewAndroidServer serves the dashboard to the app WebView on loopback.
 // Other Android apps can also use loopback, so the page needs its own key.
 func NewAndroidServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine) (*Server, error) {
-	return newServer(paths, reg, eng, 0, randomHex(32))
+	return newServer(paths, reg, eng, 0, randomHex(32), "")
 }
 
-func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, port int, appKey string) (*Server, error) {
+func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, port int, appKey, launchKey string) (*Server, error) {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	sysToken := base64.RawURLEncoding.EncodeToString(b)
@@ -100,6 +101,7 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 		im:           importer.New(paths, reg),
 		systemToken:  sysToken,
 		appKey:       appKey,
+		launchKey:    launchKey,
 		previews:     make(map[string]*pendingPreview),
 		previewSlots: make(chan struct{}, maxImportPreviews),
 	}
@@ -160,8 +162,15 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 }
 
 func (s *Server) URL() string         { return "http://" + s.addr }
+func (s *Server) LaunchURL() string {
+	if s.launchKey != "" {
+		return "http://" + s.addr + "/?k=" + s.launchKey
+	}
+	return "http://" + s.addr
+}
 func (s *Server) SystemToken() string { return s.systemToken }
 func (s *Server) AppKey() string      { return s.appKey }
+func (s *Server) LaunchKey() string   { return s.launchKey }
 
 func (s *Server) Start() {
 	go func() {
@@ -229,6 +238,32 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		mode = "android"
+	} else if s.launchKey != "" {
+		if qk := r.URL.Query().Get("k"); qk != "" {
+			if subtle.ConstantTimeCompare([]byte(qk), []byte(s.launchKey)) != 1 {
+				http.Error(w, "Forbidden: invalid HostNow launch key", http.StatusForbidden)
+				return
+			}
+			http.SetCookie(w, &http.Cookie{
+				Name:     "hostnow_admin_launch",
+				Value:    s.launchKey,
+				Path:     "/",
+				HttpOnly: true,
+				SameSite: http.SameSiteStrictMode,
+			})
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		cookieVal := ""
+		if c, err := r.Cookie("hostnow_admin_launch"); err == nil {
+			cookieVal = c.Value
+		}
+		hdrVal := r.Header.Get("X-HostNow-Launch-Key")
+		if subtle.ConstantTimeCompare([]byte(cookieVal), []byte(s.launchKey)) != 1 &&
+			subtle.ConstantTimeCompare([]byte(hdrVal), []byte(s.launchKey)) != 1 {
+			http.Error(w, "Forbidden: open HostNow using the launch URL printed in the HostNow console", http.StatusForbidden)
+			return
+		}
 	}
 	raw, err := uiFiles.ReadFile("ui/index.html")
 	if err != nil {
@@ -515,6 +550,7 @@ func (s *Server) handleImportStage(w http.ResponseWriter, r *http.Request) {
 		"game_master":             engine.DescribeGameMaster(preview.Manifest),
 		"file_count":              preview.FileCount,
 		"total_bytes":             preview.TotalBytes,
+		"published_files":         preview.PublishedFiles,
 		"is_update":               preview.IsUpdate,
 		"config_only":             preview.ConfigOnly,
 		"scope_widening_warnings": preview.ScopeWideningWarnings,

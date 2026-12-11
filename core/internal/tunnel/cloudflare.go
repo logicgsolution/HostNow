@@ -53,7 +53,17 @@ func NewBundledCloudflareProvider(executable, workDir string) *CloudflareProvide
 	return &CloudflareProvider{binaryPath: executable, workDir: workDir}
 }
 
-func (c *CloudflareProvider) Name() string { return "cloudflare-quick-tunnel" }
+func (c *CloudflareProvider) Name() string {
+	if c.namedTunnelConfigured() {
+		return "cloudflare-named-tunnel"
+	}
+	return "cloudflare-quick-tunnel"
+}
+
+func (c *CloudflareProvider) namedTunnelConfigured() bool {
+	return strings.TrimSpace(os.Getenv("HOSTNOW_CF_TUNNEL_TOKEN")) != "" &&
+		strings.TrimSpace(os.Getenv("HOSTNOW_CF_PUBLIC_URL")) != ""
+}
 
 // UsedPublicDNS reports whether the readiness check connected using Cloudflare DNS.
 func (c *CloudflareProvider) UsedPublicDNS() bool { return c.usedPublicDNS.Load() }
@@ -82,7 +92,16 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 	}
 	c.usedPublicDNS.Store(false)
 	target := fmt.Sprintf("http://127.0.0.1:%d", localPort)
-	args := []string{"tunnel", "--url", target, "--no-autoupdate"}
+	namedToken := strings.TrimSpace(os.Getenv("HOSTNOW_CF_TUNNEL_TOKEN"))
+	namedURL := strings.TrimRight(strings.TrimSpace(os.Getenv("HOSTNOW_CF_PUBLIC_URL")), "/")
+	useNamed := namedToken != "" && namedURL != ""
+
+	var args []string
+	if useNamed {
+		args = []string{"tunnel", "--no-autoupdate", "run", "--token", namedToken, "--url", target}
+	} else {
+		args = []string{"tunnel", "--url", target, "--no-autoupdate"}
+	}
 	if c.workDir != "" {
 		args = append(args, "--protocol", "http2", "--metrics", "127.0.0.1:0")
 	}
@@ -125,16 +144,20 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 	}()
 
 	var publicURL string
-	select {
-	case publicURL = <-urlCh:
-	case <-process.done:
-		_ = c.Stop()
-		if process.err != nil {
-			return "", fmt.Errorf("cloudflared exited before publishing URL: %w", process.err)
+	if useNamed {
+		publicURL = namedURL
+	} else {
+		select {
+		case publicURL = <-urlCh:
+		case <-process.done:
+			_ = c.Stop()
+			if process.err != nil {
+				return "", fmt.Errorf("cloudflared exited before publishing URL: %w", process.err)
+			}
+			return "", errors.New("cloudflared exited before publishing URL")
+		case <-ctx.Done():
+			return "", errors.Join(fmt.Errorf("waiting for Cloudflare URL: %w", ctx.Err()), c.Stop())
 		}
-		return "", errors.New("cloudflared exited before publishing URL")
-	case <-ctx.Done():
-		return "", errors.Join(fmt.Errorf("waiting for Cloudflare URL: %w", ctx.Err()), c.Stop())
 	}
 
 	client := newCloudflareProbeClient(strings.TrimPrefix(publicURL, "https://"), &c.usedPublicDNS, c.workDir != "")

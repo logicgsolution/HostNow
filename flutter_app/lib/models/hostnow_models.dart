@@ -19,8 +19,10 @@ class HostState {
   bool get isBusy => status == 'starting' || status == 'stopping';
 
   factory HostState.fromJson(Map<String, dynamic> json) {
+    final rawStatus =
+        (json['host_status'] as String?) ?? (json['status'] as String?) ?? 'offline';
     return HostState(
-      status: (json['status'] as String? ?? 'offline').toLowerCase(),
+      status: rawStatus.toLowerCase(),
       sites: (json['sites'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(SiteItem.fromJson)
@@ -61,12 +63,14 @@ class SiteItem {
   bool get needsRecovery => state == 'needs_recovery';
 
   factory SiteItem.fromJson(Map<String, dynamic> json) {
+    final siteId = (json['site_id'] as String?) ?? (json['id'] as String?) ?? '';
     return SiteItem(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? (json['id'] as String? ?? 'SubApp'),
+      id: siteId,
+      name: (json['name'] as String?) ?? siteId,
       version: json['version'] as String? ?? '1.0.0',
-      state: json['state'] as String? ?? 'ready',
-      maxGuests: (json['max_guests'] as num?)?.toInt() ?? 100,
+      state: (json['status'] as String?) ?? (json['state'] as String?) ?? 'ready',
+      maxGuests:
+          ((json['max_sessions'] as num?) ?? (json['max_guests'] as num?))?.toInt() ?? 100,
       hasAdmin: json['has_admin'] as bool? ?? json['has_gm'] as bool? ?? false,
     );
   }
@@ -84,6 +88,7 @@ class ActiveHost {
     this.activeGuests = 0,
     this.maxGuests = 100,
     this.frozen = false,
+    this.storeFull = false,
     this.qrRevision = 1,
   });
 
@@ -97,11 +102,16 @@ class ActiveHost {
   final int activeGuests;
   final int maxGuests;
   final bool frozen;
+  final bool storeFull;
   final int qrRevision;
 
   bool get hasAdmin => adminUrl.isNotEmpty;
 
   factory ActiveHost.fromJson(Map<String, dynamic> json) {
+    String adminUrl = (json['admin_url'] as String?) ?? (json['gm_url'] as String?) ?? '';
+    if (adminUrl.isEmpty && json['game_master'] is Map<String, dynamic>) {
+      adminUrl = (json['game_master'] as Map<String, dynamic>)['url'] as String? ?? '';
+    }
     return ActiveHost(
       siteId: json['site_id'] as String? ?? '',
       siteName: json['site_name'] as String? ?? '',
@@ -109,12 +119,12 @@ class ActiveHost {
       runId: json['run_id'] as String? ?? '',
       joinUrl: json['join_url'] as String? ?? '',
       localJoinUrl: json['local_join_url'] as String? ?? '',
-      adminUrl: (json['admin_url'] as String?) ??
-          (json['gm_url'] as String?) ??
-          '',
+      adminUrl: adminUrl,
       activeGuests: (json['active_guests'] as num?)?.toInt() ?? 0,
-      maxGuests: (json['max_guests'] as num?)?.toInt() ?? 100,
+      maxGuests:
+          ((json['max_sessions'] as num?) ?? (json['max_guests'] as num?))?.toInt() ?? 100,
       frozen: json['frozen'] as bool? ?? false,
+      storeFull: json['store_full'] as bool? ?? false,
       qrRevision: (json['qr_revision'] as num?)?.toInt() ?? 1,
     );
   }
@@ -133,7 +143,7 @@ class GuestSession {
 
   factory GuestSession.fromJson(Map<String, dynamic> json) {
     return GuestSession(
-      id: json['id'] as String? ?? '',
+      id: (json['session_id'] as String?) ?? (json['id'] as String?) ?? '',
       ip: json['ip'] as String? ?? '',
       connected: json['connected'] as bool? ?? true,
     );

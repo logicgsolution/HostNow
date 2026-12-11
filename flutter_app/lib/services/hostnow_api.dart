@@ -14,6 +14,7 @@ abstract class HostNowClient {
 }
 
 /// HTTP client talking strictly to the localhost Go Core Admin API.
+/// Matches core/internal/adminui/server.go (X-HostNow-System-Token).
 class HttpHostNowClient implements HostNowClient {
   HttpHostNowClient({
     required this.baseUrl,
@@ -21,13 +22,15 @@ class HttpHostNowClient implements HostNowClient {
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client();
 
+  static const String systemTokenHeader = 'X-HostNow-System-Token';
+
   final String baseUrl;
   final String adminToken;
   final http.Client _http;
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
-        if (adminToken.isNotEmpty) 'X-HostNow-Admin-Token': adminToken,
+        if (adminToken.isNotEmpty) systemTokenHeader: adminToken,
       };
 
   Uri _uri(String path) => Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}$path');
@@ -53,7 +56,7 @@ class HttpHostNowClient implements HostNowClient {
 
   @override
   Future<void> rotateQr() async {
-    await _post('/api/admin/rotate-qr', const {});
+    await _post('/api/admin/rotate', const {});
   }
 
   @override
@@ -63,12 +66,16 @@ class HttpHostNowClient implements HostNowClient {
 
   @override
   Future<void> deleteSite(String siteId) async {
-    await _post('/api/admin/delete', {'site_id': siteId});
+    final res = await _http.delete(
+      _uri('/api/admin/sites/${Uri.encodeComponent(siteId)}'),
+      headers: _headers,
+    );
+    _checkStatus(res);
   }
 
   @override
   Future<void> revokeSession(String sessionId) async {
-    await _post('/api/admin/sessions/revoke', {'session_id': sessionId});
+    await _post('/api/admin/sessions/kick', {'session_id': sessionId});
   }
 
   Future<void> _post(String path, Map<String, dynamic> body) async {
@@ -77,6 +84,10 @@ class HttpHostNowClient implements HostNowClient {
       headers: _headers,
       body: jsonEncode(body),
     );
+    _checkStatus(res);
+  }
+
+  void _checkStatus(http.Response res) {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       String msg = 'Request failed (${res.statusCode})';
       try {

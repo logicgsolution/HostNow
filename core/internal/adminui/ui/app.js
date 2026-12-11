@@ -811,6 +811,9 @@ function showImportConsent(prev) {
     ${prev.store_over_new_quota
       ? `<p class="warn-box">${t("The database exceeds the new limit. New writes pause until you free space or raise the limit.", "ฐานข้อมูลเดิมเกินโควต้าใหม่ ระบบจะพักการเขียนใหม่จนกว่าจะคืนพื้นที่หรือเพิ่มโควต้า")}</p>`
       : ""}
+    ${Array.isArray(prev.published_files) && prev.published_files.length > 0
+      ? `<details class="site-config-current" style="margin-top:0.75rem;"><summary>${t(`Files visible to guests (${prev.published_files.length})`, `ไฟล์ที่จะเปิดให้ผู้เข้าร่วมอ่าน (${prev.published_files.length} ไฟล์)`)}</summary><ul class="log-list" style="margin-top:0.45rem;max-height:130px;">${prev.published_files.map((f) => `<li>${escapeHTML(f)}</li>`).join("")}</ul></details>`
+      : ""}
     ${renderConsentPolicies(m, prev.game_master)}
   `;
   const approveBtn = $("consent-approve");
@@ -912,10 +915,27 @@ function syncKeepScreenOn(shouldKeep) {
 function renderPowerGuard() {
   const strip = $("power-guard-strip");
   const banner = $("power-guard-banner");
-  if (!ANDROID_HOST || !state.active) {
+  if (!state.active) {
     strip?.classList.add("hidden");
     banner?.classList.add("hidden");
     syncKeepScreenOn(false);
+    return;
+  }
+  const alerts = [];
+  if (state.active.store_full) {
+    alerts.push(t(
+      "Storage is full — host is running in read-only mode. Export or clear old records to record new runs.",
+      "พื้นที่เก็บข้อมูลเต็ม — โฮสต์กำลังทำงานในโหมดอ่านอย่างเดียว กรุณาส่งออกหรือล้างข้อมูลเก่าเพื่อบันทึกรอบใหม่",
+    ));
+  }
+  if (!ANDROID_HOST) {
+    strip?.classList.add("hidden");
+    if (alerts.length > 0) {
+      banner.textContent = alerts.join(" ");
+      banner.classList.remove("hidden");
+    } else {
+      banner?.classList.add("hidden");
+    }
     return;
   }
   strip.classList.remove("hidden");
@@ -934,7 +954,6 @@ function renderPowerGuard() {
     battEl.classList.add("hidden");
   }
 
-  const alerts = [];
   if (deviceGuard.batteryPct >= 0 && deviceGuard.batteryPct < 15 && !deviceGuard.charging) {
     alerts.push(t(
       `Low battery (${deviceGuard.batteryPct}%) — plug in a charger to keep HostNow online.`,

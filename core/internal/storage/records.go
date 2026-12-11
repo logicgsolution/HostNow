@@ -237,6 +237,11 @@ func (s *Store) Write(ctx context.Context, who Identity, collection string, chan
 				return err
 			}
 		}
+		if !who.System && change.Operation == Insert && policy.UniquePerSessionField != "" && data != nil {
+			if err := checkUniquePerSessionField(ctx, tx, who, collection, policy.UniquePerSessionField, data); err != nil {
+				return err
+			}
+		}
 		id, err := applyMutation(ctx, tx, who, collection, policy, change, payload)
 		if err != nil {
 			return err
@@ -437,4 +442,38 @@ func (s *Store) LatestRun(ctx context.Context) (string, error) {
 		return setupRun, nil
 	}
 	return runID, classifySQLite(err)
+}
+
+func checkUniquePerSessionField(ctx context.Context, tx *sql.Tx, who Identity, collection, field string, data map[string]any) error {
+	val, ok := data[field]
+	if !ok {
+		return nil
+	}
+	want, err := json.Marshal(val)
+	if err != nil {
+		return ErrBadRequest
+	}
+	rows, err := tx.QueryContext(ctx,
+		"SELECT payload FROM hostnow_records WHERE collection=? AND run_id=? AND session_id=?",
+		collection, who.RunID, who.SessionID)
+	if err != nil {
+		return classifySQLite(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return classifySQLite(err)
+		}
+		var existing map[string]any
+		if json.Unmarshal(raw, &existing) != nil {
+			continue
+		}
+		if prevVal, exists := existing[field]; exists {
+			if prevBytes, merr := json.Marshal(prevVal); merr == nil && bytes.Equal(prevBytes, want) {
+				return ErrConflict
+			}
+		}
+	}
+	return classifySQLite(rows.Err())
 }

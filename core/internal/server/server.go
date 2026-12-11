@@ -17,12 +17,14 @@ import (
 
 // HostServer wraps the embedded HTTP server for a single active site.
 type HostServer struct {
-	httpServer *http.Server
-	listener   net.Listener
-	addr       string
-	port       int
-	static     *StaticHandler
-	realtime   *realtime.Hub
+	httpServer    *http.Server
+	listener      net.Listener
+	localListener net.Listener
+	addr          string
+	port          int
+	localPort     int
+	static        *StaticHandler
+	realtime      *realtime.Hub
 }
 
 // NewHostServer creates the file server and the site enabled Guest APIs.
@@ -55,6 +57,18 @@ func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, por
 	mux.Handle("/", authMgr.RequireGuestSession(staticHandler))
 
 	tcpAddr := ln.Addr().(*net.TCPAddr)
+	localPort := tcpAddr.Port
+	var localLn net.Listener
+	if bindHost != "" && bindHost != "127.0.0.1" && bindHost != "0.0.0.0" {
+		localLn, err = net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			_ = ln.Close()
+			_ = staticHandler.Close()
+			return nil, fmt.Errorf("listen loopback preview: %w", err)
+		}
+		localPort = localLn.Addr().(*net.TCPAddr).Port
+	}
+
 	srv := &http.Server{
 		Handler:           withSecurityHeaders(mux, socketOrigin),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -64,17 +78,20 @@ func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, por
 	}
 
 	return &HostServer{
-		httpServer: srv,
-		listener:   ln,
-		addr:       ln.Addr().String(),
-		port:       tcpAddr.Port,
-		static:     staticHandler,
-		realtime:   hub,
+		httpServer:    srv,
+		listener:      ln,
+		localListener: localLn,
+		addr:          ln.Addr().String(),
+		port:          tcpAddr.Port,
+		localPort:     localPort,
+		static:        staticHandler,
+		realtime:      hub,
 	}, nil
 }
 
-func (s *HostServer) Port() int    { return s.port }
-func (s *HostServer) Addr() string { return s.addr }
+func (s *HostServer) Port() int      { return s.port }
+func (s *HostServer) LocalPort() int { return s.localPort }
+func (s *HostServer) Addr() string   { return s.addr }
 
 // OnlineGuests returns nil for sites that did not enable realtime.
 func (s *HostServer) OnlineGuests() *int {
@@ -95,6 +112,11 @@ func (s *HostServer) Start() {
 	go func() {
 		_ = s.httpServer.Serve(s.listener)
 	}()
+	if s.localListener != nil {
+		go func() {
+			_ = s.httpServer.Serve(s.localListener)
+		}()
+	}
 }
 
 const httpShutdownGrace = 1500 * time.Millisecond

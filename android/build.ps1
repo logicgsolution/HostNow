@@ -1,6 +1,8 @@
 param(
     [string] $SdkRoot = 'D:\Android\Sdk',
     [string] $JdkRoot = 'D:\Android\Studio\jbr',
+    [string] $VersionName = '0.6.2',
+    [int] $VersionCode = 7,
     [ValidateSet('x86_64', 'arm64-v8a')]
     [string[]] $Abis = @('x86_64', 'arm64-v8a')
 )
@@ -89,7 +91,7 @@ try {
     Invoke-Tool $aapt @('compile', '--dir', (Join-Path $PSScriptRoot 'res'), '-o', $resources)
     Invoke-Tool $aapt @('link', '-I', $androidJar, '--manifest', (Join-Path $PSScriptRoot 'AndroidManifest.xml'),
         '-A', $assets, '--java', $generated, '--min-sdk-version', '26', '--target-sdk-version', '35',
-        '--version-code', '6', '--version-name', '0.5.1', '-o', $unsigned, $resources)
+        '--version-code', "$VersionCode", '--version-name', $VersionName, '-o', $unsigned, $resources)
 
     $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src'), $generated -Filter '*.java' -Recurse -File)
     Invoke-Tool $javac (@('-encoding', 'UTF-8', '--release', '8', '-Xlint:-options', '-classpath', $androidJar,

@@ -123,7 +123,7 @@ func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 
 	fmt.Printf("\n==================================================\n")
 	fmt.Printf("HostNow Control UI (Mobile-First, 127.0.0.1 Only)\n")
-	fmt.Printf("Open in browser: %s\n", uiSrv.URL())
+	fmt.Printf("Open in browser: %s\n", uiSrv.LaunchURL())
 	fmt.Printf("Press Ctrl+C to shut down HostNow.\n")
 	fmt.Printf("==================================================\n")
 
@@ -132,8 +132,8 @@ func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 	defer signal.Stop(sigCh)
 	if *openBrowser {
 		go func() {
-			if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", uiSrv.URL()).Run(); err != nil {
-				fmt.Fprintf(os.Stderr, "Could not open the browser: %v\nOpen %s manually.\n", err, uiSrv.URL())
+			if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", uiSrv.LaunchURL()).Run(); err != nil {
+				fmt.Fprintf(os.Stderr, "Could not open the browser: %v\nOpen %s manually.\n", err, uiSrv.LaunchURL())
 			}
 		}()
 	}

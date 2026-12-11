@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 )
 
 var validSiteIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
@@ -22,17 +23,47 @@ type Paths struct {
 	Root string
 }
 
-// DefaultRoot returns the OS-appropriate default HostNow private root directory.
+// DefaultRoot returns the OS-appropriate permanent HostNow data directory.
+// On Windows this is %LocalAppData%\HostNow; on macOS/Linux this uses permanent app data
+// directories rather than UserCacheDir so event databases survive cache cleanups.
 func DefaultRoot() (string, error) {
-	base, err := os.UserCacheDir()
-	if err != nil {
-		home, herr := os.UserHomeDir()
-		if herr != nil {
+	var target string
+	switch runtime.GOOS {
+	case "windows":
+		if base, err := os.UserCacheDir(); err == nil && base != "" {
+			target = filepath.Join(base, "HostNow")
+		}
+	case "darwin":
+		if base, err := os.UserConfigDir(); err == nil && base != "" {
+			target = filepath.Join(base, "HostNow")
+		}
+	default:
+		if xdg := os.Getenv("XDG_DATA_HOME"); xdg != "" {
+			target = filepath.Join(xdg, "HostNow")
+		} else if home, err := os.UserHomeDir(); err == nil && home != "" {
+			target = filepath.Join(home, ".local", "share", "HostNow")
+		}
+	}
+	if target == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
 			return "", fmt.Errorf("resolve default data dir: %w", err)
 		}
-		return filepath.Join(home, ".hostnow"), nil
+		target = filepath.Join(home, ".hostnow")
 	}
-	return filepath.Join(base, "HostNow"), nil
+
+	// Preserve compatibility if an older macOS/Linux installation already wrote to UserCacheDir.
+	if runtime.GOOS != "windows" {
+		if _, err := os.Stat(filepath.Join(target, "system", "hostnow.db")); os.IsNotExist(err) {
+			if cacheBase, cerr := os.UserCacheDir(); cerr == nil && cacheBase != "" {
+				legacy := filepath.Join(cacheBase, "HostNow")
+				if _, lerr := os.Stat(filepath.Join(legacy, "system", "hostnow.db")); lerr == nil {
+					return legacy, nil
+				}
+			}
+		}
+	}
+	return target, nil
 }
 
 // ResolvePaths resolves the data directory without creating files or directories.

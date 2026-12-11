@@ -23,6 +23,7 @@
     "round_secret": { "scope": "host_private", "gm_can_read": true, "gm_can_write": true },
     "answers": {
       "scope": "append_only",
+      "unique_per_session_field": "round_id",
       "gm_can_read": true,
       "exportable": true,
       "schema": {

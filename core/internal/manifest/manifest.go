@@ -128,9 +128,10 @@ func (c RealtimeConfig) CheckGameMasterEntry(publicDir string, adminDir ...strin
 }
 
 type CollectionPolicy struct {
-	Scope               string          `json:"scope"`
-	MaxWritesPerSession int             `json:"max_writes_per_session,omitempty"`
-	Exportable          *bool           `json:"exportable,omitempty"`
+	Scope                 string          `json:"scope"`
+	MaxWritesPerSession   int             `json:"max_writes_per_session,omitempty"`
+	UniquePerSessionField string          `json:"unique_per_session_field,omitempty"`
+	Exportable            *bool           `json:"exportable,omitempty"`
 	AllowSharedMutation bool            `json:"allow_shared_mutation,omitempty"`
 	Retention           string          `json:"retention,omitempty"` // "per_run" | "persistent"
 	AdminCanRead        bool            `json:"admin_can_read,omitempty"`

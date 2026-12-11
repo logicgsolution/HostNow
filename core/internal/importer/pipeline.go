@@ -42,6 +42,7 @@ type ImportPreview struct {
 	Manifest              *manifest.Manifest
 	FileCount             int
 	TotalBytes            int64
+	PublishedFiles        []string
 	IsUpdate              bool
 	ConfigOnly            bool
 	ScopeWideningWarnings []manifest.ScopeWideningWarning
@@ -127,10 +128,11 @@ func (im *Importer) Stage(sourcePath string) (*ImportPreview, error) {
 	}
 
 	preview := &ImportPreview{
-		TempDir:    normDir,
-		Manifest:   m,
-		FileCount:  fileCount,
-		TotalBytes: totalBytes,
+		TempDir:        normDir,
+		Manifest:       m,
+		FileCount:      fileCount,
+		TotalBytes:     totalBytes,
+		PublishedFiles: listRelativeFiles(filepath.Join(normDir, "public"), 200),
 	}
 
 	// Check if this is an update to an existing site and compute Scope Widening diff
@@ -567,6 +569,23 @@ func resolveManifestAndDirs(rootDir, defaultSiteID string) (*manifest.Manifest, 
 		}
 	}
 	return m, publicDir, adminDir, nil
+}
+
+func listRelativeFiles(root string, limit int) []string {
+	var files []string
+	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if len(files) >= limit {
+			return filepath.SkipAll
+		}
+		if rel, rerr := filepath.Rel(root, p); rerr == nil {
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	return files
 }
 
 func slugify(s string) string {

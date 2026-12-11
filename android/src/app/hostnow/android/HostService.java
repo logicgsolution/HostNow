@@ -5,7 +5,14 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.BatteryManager;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -56,6 +63,68 @@ public final class HostService extends Service {
     private String error;
     private boolean started;
     private String language = "en";
+    private int batteryPct = -1;
+    private boolean batteryCharging;
+    private String networkType = "unknown";
+    private boolean powerMonitorsActive;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            int nextPct = (level >= 0 && scale > 0) ? (level * 100) / scale : -1;
+            boolean nextCharging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+            if (nextPct != batteryPct || nextCharging != batteryCharging) {
+                batteryPct = nextPct;
+                batteryCharging = nextCharging;
+                refreshNotification();
+            }
+        }
+    };
+
+    private void startPowerMonitors() {
+        if (powerMonitorsActive) return;
+        powerMonitorsActive = true;
+        Intent sticky = registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (sticky != null) batteryReceiver.onReceive(this, sticky);
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm != null && networkCallback == null) {
+            updateNetworkType(cm);
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network n) { main.post(() -> { updateNetworkType(cm); refreshNotification(); }); }
+                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { main.post(() -> { updateNetworkType(cm); refreshNotification(); }); }
+                @Override public void onLost(Network n) { main.post(() -> { updateNetworkType(cm); refreshNotification(); }); }
+            };
+            try { cm.registerDefaultNetworkCallback(networkCallback); } catch (RuntimeException ignored) { networkCallback = null; }
+        }
+    }
+
+    private void stopPowerMonitors() {
+        if (!powerMonitorsActive) return;
+        powerMonitorsActive = false;
+        try { unregisterReceiver(batteryReceiver); } catch (RuntimeException ignored) {}
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm != null && networkCallback != null) {
+            try { cm.unregisterNetworkCallback(networkCallback); } catch (RuntimeException ignored) {}
+            networkCallback = null;
+        }
+    }
+
+    private void updateNetworkType(ConnectivityManager cm) {
+        Network active = cm.getActiveNetwork();
+        NetworkCapabilities caps = active == null ? null : cm.getNetworkCapabilities(active);
+        if (caps == null) networkType = "none";
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) networkType = "wifi";
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) networkType = "cellular";
+        else networkType = "other";
+    }
+
+    private void refreshNotification() {
+        if (started && !stopping) {
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification());
+        }
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -86,6 +155,7 @@ public final class HostService extends Service {
         }
         if (stopping) return START_NOT_STICKY;
         startForeground(NOTIFICATION_ID, notification());
+        startPowerMonitors();
         if (!started) {
             started = true;
             busy = true;
@@ -99,10 +169,16 @@ public final class HostService extends Service {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         Intent openApp = new Intent(this, HostActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Intent stop = new Intent(this, HostService.class).setAction(STOP);
+        String body = text("Tap to open the host dashboard", "แตะเพื่อเปิดแดชบอร์ดของโฮสต์");
+        if ("none".equals(networkType)) {
+            body = text("Network disconnected — guests cannot reach HostNow", "เครือข่ายขาดการเชื่อมต่อ — ผู้เข้าร่วมจะเข้าไม่ได้");
+        } else if (batteryPct >= 0 && batteryPct < 15 && !batteryCharging) {
+            body = text("Low battery (" + batteryPct + "%) — plug in a charger", "แบตเตอรี่ต่ำ (" + batteryPct + "%) — กรุณาเสียบสายชาร์จ");
+        }
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_host_status)
                 .setContentTitle("HostNow")
-                .setContentText(text("Tap to open the host dashboard", "แตะเพื่อเปิดแดชบอร์ดของโฮสต์"))
+                .setContentText(body)
                 .setContentIntent(PendingIntent.getActivity(this, 0, openApp, flags))
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
@@ -150,6 +226,7 @@ public final class HostService extends Service {
         stopping = true;
         busy = true;
         connection = null;
+        stopPowerMonitors();
         CORE.execute(() -> {
             stopCore();
             main.post(() -> {

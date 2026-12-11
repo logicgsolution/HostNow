@@ -1,5 +1,7 @@
 param(
-    [string]$Version = "0.6.0",
+    [string]$Version = "0.6.2",
+    [int]$VersionCode = 7,
+    [switch]$BuildAndroid,
     [string]$GoExe = "C:\Program Files\Go\bin\go.exe",
     [string]$OutDir = "$PSScriptRoot\..\dist"
 )
@@ -33,6 +35,13 @@ try {
     Remove-Item Env:GOARCH -ErrorAction SilentlyContinue
     Remove-Item Env:CGO_ENABLED -ErrorAction SilentlyContinue
     Pop-Location
+}
+
+if ($BuildAndroid) {
+    & (Join-Path $RepoRoot "android\build.ps1") -VersionName $Version -VersionCode $VersionCode
+    if ($LASTEXITCODE -ne 0) {
+        throw "Android APK build failed"
+    }
 }
 
 $apkSrc = Join-Path $RepoRoot "bin\hostnow-android.apk"

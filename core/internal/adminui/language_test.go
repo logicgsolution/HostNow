@@ -36,7 +36,8 @@ func TestDashboardLanguagePersistsAcrossServers(t *testing.T) {
 				t.Error(err)
 			}
 		}()
-		page := expectStatus(t, exchange(client, http.MethodGet, admin.URL(), "", nil), http.StatusOK)
+		expectStatus(t, exchange(client, http.MethodGet, admin.URL(), "", nil), http.StatusForbidden)
+		page := expectStatus(t, exchange(client, http.MethodGet, admin.URL(), "", map[string]string{"X-HostNow-Launch-Key": admin.LaunchKey()}), http.StatusOK)
 		if !strings.Contains(string(page.body), `window.__HOSTNOW_LANGUAGE__ = "`+expected+`"`) {
 			t.Fatalf("expected the dashboard to start in %s", expected)
 		}

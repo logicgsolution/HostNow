@@ -44,6 +44,7 @@ type ActiveHostInfo struct {
 	LocalPort         int             `json:"local_port"`
 	LocalOnly         bool            `json:"local_only"`
 	HasStore          bool            `json:"has_store,omitempty"`
+	StoreFull         bool            `json:"store_full,omitempty"`
 	TunnelDNSFallback bool            `json:"tunnel_dns_fallback,omitempty"`
 	ActiveGuests      int             `json:"active_guests"`
 	OnlineGuests      *int            `json:"online_guests,omitempty"`
@@ -164,8 +165,16 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		quickTunnel = e.newQuickTunnel()
 		prov = quickTunnel
 	case ModeLAN:
-		bindHost = "0.0.0.0"
-		if overrideIP == "127.0.0.1" || (overrideIP == "" && len(tunnel.ListLocalIPv4()) == 0) {
+		lanIPs := tunnel.ListLocalIPv4()
+		switch {
+		case overrideIP == "127.0.0.1":
+			bindHost = "127.0.0.1"
+		case overrideIP != "":
+			bindHost = overrideIP
+		case len(lanIPs) > 0:
+			bindHost = lanIPs[0]
+			overrideIP = bindHost
+		default:
 			bindHost = "127.0.0.1"
 			overrideIP = bindHost
 		}
@@ -207,13 +216,19 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 	if err != nil {
 		return nil, err
 	}
+	storeFull := false
 	if dataStore != nil {
-		if err := dataStore.BeginRun(ctx, authMgr.RunID()); err != nil && !errors.Is(err, storage.ErrFull) {
-			return nil, fmt.Errorf("prepare site store: %w", err)
+		if err := dataStore.BeginRun(ctx, authMgr.RunID()); err != nil {
+			if errors.Is(err, storage.ErrFull) {
+				storeFull = true
+				_ = dataStore.SetFrozen(ctx, true)
+			} else {
+				return nil, fmt.Errorf("prepare site store: %w", err)
+			}
 		}
 	}
 
-	localURL := fmt.Sprintf("http://127.0.0.1:%d", srv.Port())
+	localURL := fmt.Sprintf("http://127.0.0.1:%d", srv.LocalPort())
 	if mode == ModeTunnel {
 		authMgr.SetTrustedProxy(baseURL)
 	}
@@ -229,15 +244,16 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		LocalURL:          localURL,
 		JoinURL:           fmt.Sprintf("%s/join?t=%s", baseURL, token),
 		LocalJoinURL:      fmt.Sprintf("%s/join?t=%s", localURL, token),
-		LocalPort:         srv.Port(),
+		LocalPort:         srv.LocalPort(),
 		LocalOnly:         mode == ModeLAN && strings.HasPrefix(baseURL, "http://127.0.0.1:"),
 		HasStore:          dataStore != nil,
+		StoreFull:         storeFull,
 		TunnelDNSFallback: quickTunnel != nil && quickTunnel.UsedPublicDNS(),
 		ActiveGuests:      0,
 		OnlineGuests:      srv.OnlineGuests(),
 		GameMaster:        DescribeGameMaster(m),
 		MaxSessions:       m.Limits.MaxSessions,
-		Frozen:            false,
+		Frozen:            storeFull,
 		QRRevision:        1,
 		StartedAt:         time.Now(),
 	}
@@ -256,6 +272,12 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 	e.status = HostOnline
 	e.addLogLocked(fmt.Sprintf("Started %s (%s mode) -> %s", m.ID, mode, baseURL),
 		fmt.Sprintf("เปิด %s โหมด %s ที่ %s", m.ID, mode, baseURL))
+	if storeFull {
+		e.addLogLocked(
+			"Site storage is full; host started in read-only mode (export or clear old records to record new runs).",
+			"พื้นที่เก็บข้อมูลของไซต์เต็ม เปิดโฮสต์ในโหมดอ่านอย่างเดียว (กรุณาส่งออกหรือล้างข้อมูลเก่าเพื่อบันทึกรอบใหม่)",
+		)
+	}
 	e.mu.Unlock()
 	if quickTunnel != nil {
 		watchContext, cancel := context.WithCancel(context.Background())
@@ -430,32 +452,39 @@ func (e *Engine) InstallSite(ctx context.Context, im *importer.Importer, preview
 	}
 
 	shouldClear := len(clearWidened) > 0 && clearWidened[0]
+	if err := im.Commit(preview, acknowledgeScopeWidening || shouldClear); err != nil {
+		return err
+	}
+
 	if shouldClear && preview != nil && preview.Manifest != nil && len(preview.ScopeWideningWarnings) > 0 {
 		siteID := preview.Manifest.ID
 		if _, statErr := os.Lstat(e.paths.SiteStoreDB(siteID)); statErr == nil {
-			oldM, merr := e.storeManifest(siteID)
-			if merr == nil {
-				dataStore, oerr := storage.Open(ctx, e.paths, oldM)
-				if oerr != nil {
-					return fmt.Errorf("open store to clear widened collections: %w", oerr)
-				}
-				var clearErr error
-				for _, w := range preview.ScopeWideningWarnings {
-					if _, cerr := dataStore.Clear(ctx, w.Collection, ""); cerr != nil && !errors.Is(cerr, storage.ErrNotFound) {
-						clearErr = fmt.Errorf("clear widened collection %q: %w", w.Collection, cerr)
-						break
-					}
-				}
-				_ = dataStore.Close()
-				if clearErr != nil {
-					return clearErr
+			committedM, merr := e.storeManifest(siteID)
+			if merr != nil {
+				_ = e.reg.MarkNeedsRecovery(siteID)
+				return fmt.Errorf("load manifest to clear widened collections: %w", merr)
+			}
+			dataStore, oerr := storage.Open(ctx, e.paths, committedM)
+			if oerr != nil {
+				_ = e.reg.MarkNeedsRecovery(siteID)
+				return fmt.Errorf("open store to clear widened collections: %w", oerr)
+			}
+			var clearErr error
+			for _, w := range preview.ScopeWideningWarnings {
+				if _, cerr := dataStore.Clear(ctx, w.Collection, ""); cerr != nil && !errors.Is(cerr, storage.ErrNotFound) {
+					clearErr = fmt.Errorf("clear widened collection %q: %w", w.Collection, cerr)
+					break
 				}
 			}
+			_ = dataStore.Close()
+			if clearErr != nil {
+				_ = e.reg.MarkNeedsRecovery(siteID)
+				return clearErr
+			}
 		}
-		acknowledgeScopeWidening = true
 	}
 
-	return im.Commit(preview, acknowledgeScopeWidening)
+	return nil
 }
 
 func (e *Engine) siteIsActive(siteID string) bool {

@@ -79,6 +79,17 @@ func (s *StaticHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Disable directory listing by default: directories are only served if they contain a regular index.html.
+	if rel != "" {
+		if info, err := s.root.Lstat(rel); err == nil && info.IsDir() {
+			idx, ierr := s.root.Lstat(path.Join(rel, "index.html"))
+			if ierr != nil || !idx.Mode().IsRegular() {
+				http.NotFound(w, r)
+				return
+			}
+		}
+	}
+
 	// Browsers may retain files for revalidation, but every use requires the
 	// origin to verify the current guest session.
 	w.Header().Set("Cache-Control", "private, no-cache")
