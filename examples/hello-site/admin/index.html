@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HostNow Demo · App Admin</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <div>
+        <div class="title">🛠️ HostNow Demo · App Admin</div>
+        <div class="sub">Isolated Localhost Admin Panel (admin/index.html — unreachable by guests)</div>
+      </div>
+      <div class="pills">
+        <span class="pill admin">ADMIN PORT</span>
+        <span class="pill live">🟢 <span id="adm-online">0</span> online</span>
+        <span class="pill" id="adm-ws">Connecting…</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>📢 Broadcast Announcement &amp; Start New Poll</h2>
+      <form id="announce-form" class="row">
+        <input id="announce-text" type="text" placeholder="Type live announcement for all guests…" required style="flex:2;min-width:220px;" />
+        <button class="btn" type="submit">Broadcast</button>
+      </form>
+      <form id="poll-form" class="row">
+        <input id="poll-q" type="text" placeholder="New poll question (creates a fresh poll_id)…" required style="flex:2;min-width:220px;" />
+        <button class="btn secondary" type="submit">Start New Poll</button>
+      </form>
+      <div id="adm-status" class="status-msg"></div>
+    </section>
+
+    <section class="card">
+      <h2>📊 Live Poll Tally (SQLite votes)</h2>
+      <div id="tally-box" class="list"></div>
+    </section>
+
+    <section class="card">
+      <h2>👋 Live Guest Pings (Click to Send Private Direct Reply)</h2>
+      <ul id="ping-list" class="list">
+        <li><small>Waiting for guests to click "Wave to App Admin"…</small></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>💬 Guestbook Monitor</h2>
+      <ul id="adm-gb-list" class="list"></ul>
+    </section>
+  </main>
+
+  <script src="/_hostnow/sdk.js"></script>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

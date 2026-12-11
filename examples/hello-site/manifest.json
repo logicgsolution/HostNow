@@ -1,12 +1,61 @@
 {
   "id": "hello-site",
-  "name": "HostNow Phase 1 Demo",
-  "version": "1.0.0",
-  "type": "static",
+  "name": "HostNow Interactive Demo",
+  "version": "2.0.0",
+  "type": "event",
   "limits": {
     "max_db_size_mb": 50,
-    "max_payload_kb": 64,
-    "max_sessions": 100,
-    "rate_limit_per_sec": 10
+    "max_payload_kb": 32,
+    "max_sessions": 200,
+    "rate_limit_per_sec": 20
+  },
+  "realtime": {
+    "enabled": true,
+    "max_ws_message_kb": 16,
+    "max_ws_msg_per_sec": 15,
+    "admin": {
+      "entry": "admin/index.html",
+      "guest_events": ["guest_ping", "guestbook_posted", "poll_voted"],
+      "broadcast_events": ["announcement", "poll_updated", "guestbook_refresh"],
+      "session_events": ["direct_reply"]
+    }
+  },
+  "collections": {
+    "announcements": {
+      "scope": "host_only",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "exportable": true
+    },
+    "guestbook": {
+      "scope": "room_shared",
+      "max_writes_per_session": 15,
+      "admin_can_read": true,
+      "exportable": true,
+      "schema": {
+        "type": "object",
+        "required": ["name", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "message": { "type": "string", "minLength": 1, "maxLength": 240 }
+        }
+      }
+    },
+    "votes": {
+      "scope": "append_only",
+      "unique_per_session_field": "poll_id",
+      "admin_can_read": true,
+      "exportable": true,
+      "schema": {
+        "type": "object",
+        "required": ["poll_id", "choice"],
+        "additionalProperties": false,
+        "properties": {
+          "poll_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "choice": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    }
   }
 }
