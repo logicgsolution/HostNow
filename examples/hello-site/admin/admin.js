@@ -311,8 +311,14 @@
 
   $("refresh-orders").addEventListener("click", () => void loadOrders());
 
-  window.HostNow.rt.onStatus((s) => { $("adm-ws").textContent = s; });
-  window.HostNow.rt.onPresence((p) => { $("adm-online").textContent = String(p.online ?? 0); });
+  window.HostNow.rt.onStatus((info) => {
+    const st = typeof info === "string" ? info : info?.state;
+    $("adm-ws").textContent = st === "connected" ? "เชื่อมต่อสด ✓" : "กำลังเชื่อมต่อ…";
+  });
+  window.HostNow.rt.onPresence((count) => {
+    const n = typeof count === "number" ? count : (count?.online ?? 0);
+    $("adm-online").textContent = String(n);
+  });
   window.HostNow.rt.on("order_placed", () => { ding(); void loadOrders(); });
   window.HostNow.rt.on("call_staff", (payload, source) => {
     ding();
@@ -330,7 +336,9 @@
     $("staff-calls-list").prepend(div);
   });
 
+  window.HostNow.rt.connect();
   void loadConfig();
   void loadOrders();
   void loadNotes();
+  setInterval(() => { void loadOrders(); }, 4000);
 })();

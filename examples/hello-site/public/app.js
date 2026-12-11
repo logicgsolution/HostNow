@@ -18,21 +18,68 @@
   const t = (en, th) => (lang === "th" ? th : en);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function chime() {
+  let audioCtx = null;
+  let alarmTimer = null;
+  let alarmRings = 0;
+  let lastAlarmedQueue = "";
+
+  function unlockAudio() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.16);
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.36);
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") void audioCtx.resume();
     } catch {}
   }
+
+  function playBellOnce() {
+    try {
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Pleasant 2-tone cafe service bell (ding-dong)
+      const notes = [[880, 0], [1174.66, 0.22]];
+      for (const [freq, offset] of notes) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(0.22, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.55);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.58);
+      }
+      if (navigator.vibrate) navigator.vibrate([220, 120, 220]);
+    } catch {}
+  }
+
+  function stopReadyAlarm() {
+    if (alarmTimer) {
+      clearInterval(alarmTimer);
+      alarmTimer = null;
+    }
+    alarmRings = 0;
+    $("stop-alarm-btn")?.classList.add("hidden");
+  }
+
+  function startReadyAlarm(queueNo) {
+    if (queueNo && lastAlarmedQueue === queueNo) return;
+    lastAlarmedQueue = queueNo || "ready";
+    stopReadyAlarm();
+    $("stop-alarm-btn")?.classList.remove("hidden");
+    playBellOnce();
+    alarmRings = 1;
+    alarmTimer = setInterval(() => {
+      if (alarmRings >= 8) {
+        stopReadyAlarm();
+        return;
+      }
+      playBellOnce();
+      alarmRings++;
+    }, 1800);
+  }
+
+  document.addEventListener("pointerdown", unlockAudio, { once: true });
+  $("stop-alarm-btn")?.addEventListener("click", stopReadyAlarm);
 
   function applyConfig(cfg) {
     if (!cfg || typeof cfg !== "object") return;
@@ -143,8 +190,11 @@
       const page = await window.HostNow.store.get("my_orders", { limit: 20 });
       const latest = page.records?.[page.records.length - 1]?.data;
       if (latest) {
+        const wasReady = myTicket?.status === "ready";
         myTicket = latest;
         renderTicket();
+        if (!wasReady && latest.status === "ready") startReadyAlarm(latest.queue_no);
+        if (latest.status === "done") stopReadyAlarm();
       }
     } catch {}
   }
@@ -217,10 +267,14 @@
     applyLang();
   });
 
-  window.HostNow.rt.onStatus((s) => {
-    $("ws-status").textContent = s === "connected" ? t("Live ✓", "เชื่อมต่อสด ✓") : s;
+  window.HostNow.rt.onStatus((info) => {
+    const st = typeof info === "string" ? info : info?.state;
+    $("ws-status").textContent = st === "connected" ? t("Live ✓", "เชื่อมต่อสด ✓") : t("Connecting…", "กำลังเชื่อมต่อ…");
   });
-  window.HostNow.rt.onPresence((p) => { $("online-count").textContent = String(p.online ?? 1); });
+  window.HostNow.rt.onPresence((count) => {
+    const n = typeof count === "number" ? count : (count?.online ?? 1);
+    $("online-count").textContent = String(n);
+  });
   window.HostNow.rt.on("queue_called", (p) => {
     if (p?.queue_no) $("now-serving-no").textContent = p.queue_no;
   });
@@ -229,18 +283,21 @@
     if (!myTicket || (p?.queue_no && p.queue_no === myTicket.queue_no)) {
       myTicket = { ...(myTicket || {}), ...p };
       renderTicket();
-      if (p?.status === "ready") chime();
+      if (p?.status === "ready") startReadyAlarm(myTicket.queue_no);
+      else if (p?.status === "done") stopReadyAlarm();
     }
   });
   window.HostNow.rt.on("staff_reply", (p) => {
     const b = $("staff-reply-banner");
     b.textContent = `${t("Staff:", "พนักงาน:")} ${p?.message || ""}`;
     b.classList.remove("hidden");
-    chime();
+    playBellOnce();
   });
 
   fetch("/_hostnow/api/session").then((r) => r.json()).then((s) => { mySessionId = s.session_id || ""; }).catch(() => {});
   applyLang();
+  window.HostNow.rt.connect();
   void loadConfig();
   void loadMyTicket();
+  setInterval(() => { void loadConfig(); void loadMyTicket(); }, 4000);
 })();

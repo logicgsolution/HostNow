@@ -109,15 +109,15 @@ input, textarea {
 }
 input:focus, textarea:focus { outline: 2px solid rgba(2, 132, 199, 0.25); border-color: var(--accent); }
 .btn {
-  border: none; border-radius: 10px; padding: 0.62rem 0.95rem; font: inherit;
-  font-size: 0.84rem; font-weight: 700; cursor: pointer; color: #ffffff;
+  border: none; border-radius: 10px; padding: 0.68rem 1.05rem; min-height: 42px; font: inherit;
+  font-size: 0.88rem; font-weight: 700; cursor: pointer; color: #ffffff;
   background: linear-gradient(135deg, #0284c7, #0369a1); white-space: nowrap;
 }
 .btn.warm { background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff; }
 .btn.live { background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; }
 .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .btn.danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-.btn.sm { padding: 0.38rem 0.68rem; font-size: 0.76rem; }
+.btn.sm { padding: 0.56rem 0.95rem; min-height: 40px; font-size: 0.85rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
@@ -130,18 +130,18 @@ input:focus, textarea:focus { outline: 2px solid rgba(2, 132, 199, 0.25); border
 
 .nav-tabs {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem;
-  background: var(--surface-2); padding: 0.3rem; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--surface-2); padding: 0.35rem; border-radius: 14px; border: 1px solid var(--border);
 }
 .nav-tab {
-  border: none; border-radius: 10px; padding: 0.6rem 0.5rem; font: inherit;
-  font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  border: none; border-radius: 10px; padding: 0.72rem 0.6rem; min-height: 44px; font: inherit;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
   background: transparent; color: var(--muted);
 }
 .nav-tab.active { background: #ffffff; color: var(--text); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
 
-.filter-bar { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.filter-bar { display: flex; gap: 0.45rem; flex-wrap: wrap; }
 .filter-chip {
-  padding: 0.35rem 0.72rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+  padding: 0.48rem 0.88rem; min-height: 36px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
   background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
 }
 .filter-chip.active { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
