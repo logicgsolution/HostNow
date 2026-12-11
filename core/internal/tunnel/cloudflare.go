@@ -79,14 +79,23 @@ func (c *CloudflareProvider) Start(ctx context.Context, localPort int) (string, 
 	timeoutCtx, cancel := context.WithTimeout(ctx, QuickTunnelStartTimeout)
 	defer cancel()
 
-	publicURL, err := c.startTunnel(timeoutCtx, bin, localPort, quickTunnelDNSRetryAfter)
-	if errors.Is(err, ErrQuickTunnelDNS) && timeoutCtx.Err() == nil && c.Done() == nil {
-		return c.startTunnel(timeoutCtx, bin, localPort, 0)
+	const maxQuickAttempts = 3
+	var publicURL string
+	for attempt := 0; attempt < maxQuickAttempts; attempt++ {
+		retryAfter := quickTunnelDNSRetryAfter
+		if attempt == maxQuickAttempts-1 {
+			retryAfter = 0
+		}
+		forceHTTP2 := attempt > 0
+		publicURL, err = c.startTunnel(timeoutCtx, bin, localPort, retryAfter, forceHTTP2)
+		if !errors.Is(err, ErrQuickTunnelDNS) || timeoutCtx.Err() != nil || c.Done() != nil {
+			break
+		}
 	}
 	return publicURL, err
 }
 
-func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localPort int, dnsRetryAfter time.Duration) (string, error) {
+func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localPort int, dnsRetryAfter time.Duration, forceHTTP2 bool) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -104,6 +113,8 @@ func (c *CloudflareProvider) startTunnel(ctx context.Context, bin string, localP
 	}
 	if c.workDir != "" {
 		args = append(args, "--protocol", "http2", "--metrics", "127.0.0.1:0")
+	} else if forceHTTP2 {
+		args = append(args, "--protocol", "http2")
 	}
 	cmd := exec.Command(bin, args...)
 	if c.workDir != "" {
