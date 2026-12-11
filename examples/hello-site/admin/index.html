@@ -107,16 +107,26 @@
       <section class="card">
         <div class="card-head">
           <h2>📊 รายงานสรุปยอดขายรายวัน (เก็บถาวรข้ามรอบ)</h2>
-          <button id="export-sales-csv" class="btn secondary sm" type="button">📥 ดาวน์โหลด CSV</button>
+          <div class="row">
+            <select id="rep-date-filter" style="padding:0.45rem 0.65rem;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-size:0.82rem;">
+              <option value="all">ทุกวัน</option>
+            </select>
+            <button id="export-sales-csv" class="btn live sm" type="button">📥 ดาวน์โหลด CSV</button>
+          </div>
         </div>
+        <div id="rep-csv-status" class="status-msg"></div>
         <div class="kpi-grid">
           <div class="kpi"><span>ยอดขายวันนี้</span><strong id="rep-today-rev" style="color:#059669;">฿0</strong></div>
           <div class="kpi"><span>ออเดอร์วันนี้</span><strong id="rep-today-cnt" style="color:#0284c7;">0</strong></div>
           <div class="kpi"><span>ยอดขายสะสมทั้งหมด</span><strong id="rep-all-rev" style="color:#d97706;">฿0</strong></div>
         </div>
-        <h3 style="font-size:0.84rem;color:var(--muted);margin-top:0.2rem;">สรุปรายวันย้อนหลัง</h3>
+        <h3 style="font-size:0.84rem;color:var(--muted);margin-top:0.2rem;">📅 สรุปรายวันย้อนหลัง</h3>
         <div id="daily-report-list" class="order-list">
           <p class="status-msg">ยังไม่มีประวัติยอดขาย</p>
+        </div>
+        <h3 style="font-size:0.84rem;color:var(--muted);margin-top:0.4rem;">📜 รายการออเดอร์ย้อนหลังทั้งหมด (<span id="rep-history-cnt">0</span>)</h3>
+        <div id="sales-history-list" class="order-list">
+          <p class="status-msg">ยังไม่มีรายการออเดอร์ย้อนหลัง</p>
         </div>
       </section>
 

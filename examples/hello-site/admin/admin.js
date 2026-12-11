@@ -313,6 +313,12 @@
     $("rep-today-cnt").textContent = String(tStats.count);
     $("rep-all-rev").textContent = `฿${allRev.toLocaleString()}`;
     const days = Object.keys(byDay).sort().reverse();
+    const sel = $("rep-date-filter");
+    const prevSel = sel.value || "all";
+    sel.innerHTML = `<option value="all">ทุกวัน (${salesLog.length})</option>` +
+      days.map((d) => `<option value="${esc(d)}">${esc(d)}${d === today ? " (วันนี้)" : ""} (${byDay[d].count})</option>`).join("");
+    if (days.includes(prevSel)) sel.value = prevSel;
+
     $("daily-report-list").innerHTML = days.length
       ? days.map((day) => `
           <div class="menu-admin-row">
@@ -320,6 +326,29 @@
             <span>${byDay[day].count} ออเดอร์ · <strong style="color:#059669;">฿${byDay[day].revenue.toLocaleString()}</strong></span>
           </div>`).join("")
       : `<p class="status-msg">ยังไม่มีประวัติยอดขาย</p>`;
+
+    renderSalesHistory();
+  }
+
+  function filteredSales() {
+    const chosen = $("rep-date-filter")?.value || "all";
+    return chosen === "all" ? salesLog : salesLog.filter((r) => (r.date || todayStr()) === chosen);
+  }
+
+  function renderSalesHistory() {
+    const rows = filteredSales().slice().reverse();
+    $("rep-history-cnt").textContent = String(rows.length);
+    $("sales-history-list").innerHTML = rows.length
+      ? rows.map((r) => `
+          <div class="menu-admin-row">
+            <div>
+              <strong>${esc(r.queue_no)} · ${esc(r.customer_name || "ลูกค้า")}</strong>
+              <span class="order-meta"> · 📅 ${esc(r.date || "")}</span>
+              <div class="order-meta">${esc(r.items_summary || "")}</div>
+            </div>
+            <strong style="color:#059669;">฿${Number(r.total_baht || 0).toLocaleString()}</strong>
+          </div>`).join("")
+      : `<p class="status-msg">ยังไม่มีรายการออเดอร์ย้อนหลัง</p>`;
   }
 
   async function loadSalesLog() {
@@ -438,22 +467,34 @@
     $("staff-calls-list").prepend(div);
   });
 
+  $("rep-date-filter").addEventListener("change", renderSalesHistory);
+
   $("export-sales-csv").addEventListener("click", () => {
+    const list = filteredSales();
+    if (list.length === 0) {
+      $("rep-csv-status").textContent = "ยังไม่มีรายการสำหรับส่งออก CSV";
+      return;
+    }
     const safe = (v) => {
       let s = String(v ?? "");
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return `"${s.replace(/"/g, '""')}"`;
     };
     const rows = [["Date", "Queue", "Customer", "Items", "Total_THB"].join(",")];
-    for (const r of salesLog) {
+    for (const r of list) {
       rows.push([r.date, r.queue_no, r.customer_name, r.items_summary, r.total_baht].map(safe).join(","));
     }
     const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `hostnow-cafe-sales-${todayStr()}.csv`;
+    a.href = url;
+    const tag = $("rep-date-filter").value === "all" ? todayStr() : $("rep-date-filter").value;
+    a.download = `hostnow-cafe-sales-${tag}.csv`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $("rep-csv-status").textContent = `ดาวน์โหลดไฟล์ hostnow-cafe-sales-${tag}.csv (${list.length} รายการ) เรียบร้อยแล้ว ✓`;
   });
 
   window.HostNow.rt.connect();
