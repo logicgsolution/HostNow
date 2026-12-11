@@ -14,7 +14,9 @@ Share your free HostNow SubApps with everyone around the world — zero server c
    ```powershell
    (Get-FileHash .\my-subapp.zip -Algorithm SHA256).Hash.ToLowerInvariant()
    ```
-4. **Open a Pull Request** adding your entry to [`market/catalog.json`](catalog.json) (or open a GitHub Issue with your `.zip` link + SHA-256).
+4. **Choose how to submit / เลือกช่องทางส่งได้ 2 แบบ:**
+   - **Easy Form (No Git required / ไม่ต้องเป็น Git):** Fill out the [**Submit SubApp Issue Form**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) directly on GitHub.
+   - **Developer PR (Pull Request):** Add your JSON entry to [`market/catalog.json`](catalog.json) and open a Pull Request (GitHub Actions automatically validates `SHA-256` and runs HostNow Safe Import!).
 5. Once reviewed and merged by the maintainer (**Logic G solution**), your SubApp will appear automatically inside HostNow's **Market** for all users!
 
 ---

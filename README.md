@@ -88,7 +88,11 @@ flowchart TB
 - **Install from Market:** Tap **Market** on the bottom bar to browse free community SubApps, search or filter by category, or load a **Custom Market Catalog URL** for private school/company catalogs.
 - **Zero-Trust Security:** Every Market download enforces `https://`, blocks private/loopback IPs (DNS-safe SSRF protection), verifies the exact **SHA-256 checksum**, and passes through HostNow's **6-Step Safe Import Pipeline** & **Permission Consent Sheet** before installation.
 - **Edit SubApp Config Easily:** Select any installed SubApp and click **SubApp Settings** to edit limits and options via **Form Mode** or **Advanced JSON**, with automatic revision & safety review before saving.
-- **Share Your Own SubApp for Free:** Submit your `.zip` via the [**Submit SubApp Issue Form**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) or open a Pull Request to [`market/catalog.json`](market/catalog.json) (see [`market/README.md`](market/README.md)). GitHub Actions automatically validates SHA-256 and runs HostNow Safe Import on every PR!
+- **Share Your Own SubApp for Free (4 Easy Steps):**
+  1. Package your SubApp `.zip` (`manifest.json` + `public/index.html`, plus optional `admin/index.html`) and test it locally in HostNow.
+  2. Upload your `.zip` to your own GitHub Releases and copy the direct `https://` download URL.
+  3. Generate its `SHA-256` checksum (PowerShell: `(Get-FileHash .\my-subapp.zip -Algorithm SHA256).Hash.ToLowerInvariant()`).
+  4. Submit via the [**Submit SubApp Issue Form**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) *(no Git required)* — or open a Pull Request to [`market/catalog.json`](market/catalog.json) (see [`market/README.md`](market/README.md)). GitHub Actions automatically verifies `SHA-256` and runs HostNow Safe Import, and once approved your SubApp appears live in every HostNow user's Market!
 
 #### Creating Your Own SubApp (`.zip`)
 Package a folder containing:
@@ -163,7 +167,16 @@ flowchart TB
 - **ดาวน์โหลด SubApp ฟรีในแอป:** กดปุ่ม **ตลาดแอป (Market)** ที่แถบด้านล่างเพื่อค้นหาและติดตั้ง SubApp ฟรีได้ใน 1 คลิก หรือใส่ **Custom Market Catalog URL** สำหรับคลังแอปเฉพาะของโรงเรียน/องค์กร
 - **ปลอดภัยทุกไฟล์ (Zero-Trust):** การติดตั้งจาก Market บังคับใช้ `https://`, ป้องกัน SSRF ระดับ DNS, **ตรวจค่า `SHA-256` ให้ตรงเป๊ะทุกไฟล์**, และผ่านขั้นตอน **6-Step Safe Import + หน้ายืนยันสิทธิ์** ก่อนติดตั้งเสมอ (SubApp ถูกขังใน Sandbox แตะไฟล์อื่นในเครื่องไม่ได้)
 - **แก้ไขและบันทึก Config ง่ายๆ:** เลือก SubApp แล้วกด **ตั้งค่า SubApp** สามารถแก้ชื่อ, จำนวนผู้เข้าร่วมสูงสุด, โควต้า DB, Rate Limit, และ WebSocket ได้ทันทีใน **โหมดฟอร์ม (Form)** หรือสลับไป **JSON ขั้นสูง**
-- **วิธีแชร์ SubApp ของคุณให้คนอื่นโหลดฟรี:** ส่งลิงก์ `.zip` + `SHA-256` ผ่าน [**แบบฟอร์มส่ง SubApp บน GitHub**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) หรือเปิด Pull Request แก้ไข [`market/catalog.json`](market/catalog.json) (อ่านคู่มือได้ที่ [`market/README.md`](market/README.md)) โดยมีบอท GitHub Actions ตรวจ SHA-256 และ Safe Import ให้อัตโนมัติ!
+- **วิธีแจ้งส่ง SubApp ของคุณเข้า Market ฟรี (4 ขั้นตอนง่ายๆ):**
+  1. สร้างไฟล์ `.zip` ของ SubApp (`manifest.json` + `public/index.html` และ `admin/index.html` ถ้ามี) แล้วลองนำเข้าทดสอบใน HostNow ของตัวเองให้เรียบร้อย
+  2. อัปโหลดไฟล์ `.zip` ขึ้น **GitHub Releases** ของตัวเอง แล้วคัดลอกลิงก์ดาวน์โหลดตรง (`https://.../*.zip`)
+  3. หาค่า `SHA-256` ของไฟล์ `.zip` ด้วยคำสั่ง PowerShell:
+     ```powershell
+     (Get-FileHash .\my-subapp.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+     ```
+  4. เลือกส่งได้ 2 ช่องทาง:
+     - **แบบง่ายสุด (ไม่ต้องเป็น Git):** กดที่ [**แบบฟอร์มส่ง SubApp บน GitHub**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) หรือกดปุ่ม **ตลาดแอป → ส่ง SubApp เข้า Market ↗** ในแอป แล้วกรอกรายละเอียดส่งได้เลย
+     - **แบบนักพัฒนา (Pull Request):** เพิ่มรายการลงใน [`market/catalog.json`](market/catalog.json) (ดูคู่มือใน [`market/README.md`](market/README.md)) แล้วเปิด PR — บอท GitHub Actions จะตรวจ `SHA-256` และ Safe Import ให้อัตโนมัติ เมื่ออนุมัติแล้วแอปจะขึ้นใน Market ของทุกคนทันที!
 
 #### การสร้าง SubApp ของตัวเอง (`.zip`)
 สร้างโฟลเดอร์แล้วบีบอัดเป็น `.zip` โดยมีโครงสร้างดังนี้:
