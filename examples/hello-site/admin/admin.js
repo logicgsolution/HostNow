@@ -13,6 +13,7 @@
   let shopName = "HostNow Cafe";
   let shopNotice = "สแกนสั่งเครื่องดื่มและขนมได้เลยครับ";
   let nowServing = "—";
+  let shopPaused = false;
   let menu = DEFAULT_MENU.map((m) => ({ ...m }));
   let orders = [];
   let statusByQueue = {};
@@ -34,11 +35,32 @@
     } catch {}
   }
 
+  function countPending() {
+    let n = 0;
+    for (const o of orders) {
+      const st = statusByQueue[o.data.queue_no] || "waiting";
+      if (st === "waiting" || st === "preparing") n++;
+    }
+    return n;
+  }
+
+  function renderPauseBtn() {
+    const btn = $("toggle-pause-btn");
+    btn.textContent = shopPaused ? "⏸️ พักรับออเดอร์อยู่" : "🟢 เปิดรับออเดอร์";
+    btn.className = "pill btn-pill " + (shopPaused ? "" : "live");
+    btn.style.color = shopPaused ? "#b45309" : "";
+    btn.style.background = shopPaused ? "#fffbeb" : "";
+    btn.style.borderColor = shopPaused ? "#fde68a" : "";
+  }
+
   async function saveAndBroadcastConfig() {
     const payload = {
       shop_name: shopName,
       shop_notice: shopNotice,
       now_serving: nowServing,
+      shop_paused: shopPaused,
+      pending_count: countPending(),
+      status_map: statusByQueue,
       menu,
     };
     await window.HostNow.store.set("store_config", payload);
@@ -53,14 +75,17 @@
         if (cfg.shop_name) shopName = cfg.shop_name;
         if (cfg.shop_notice) shopNotice = cfg.shop_notice;
         if (cfg.now_serving) nowServing = cfg.now_serving;
+        if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
+        if (cfg.status_map && typeof cfg.status_map === "object") statusByQueue = { ...cfg.status_map };
         if (Array.isArray(cfg.menu) && cfg.menu.length > 0) menu = cfg.menu.map((m) => ({ ...m }));
       }
     } catch {}
     $("adm-title").textContent = `${shopName} · Admin`;
     $("inp-shop-name").value = shopName;
     $("inp-shop-notice").value = shopNotice;
+    renderPauseBtn();
     renderMenuAdmin();
-    renderKPIs();
+    renderOrders();
   }
 
   function renderKPIs() {
@@ -287,8 +312,8 @@
     if (next === "ready") {
       nowServing = q;
       window.HostNow.rt.emit("queue_called", { queue_no: q });
-      void saveAndBroadcastConfig();
     }
+    void saveAndBroadcastConfig();
     if (sid) {
       window.HostNow.rt.sendTo(sid, "order_status", { ...(found?.data || {}), queue_no: q, status: next });
       if (found) {
@@ -307,6 +332,12 @@
     await window.HostNow.store.set("kitchen_notes", { text });
     $("note-input").value = "";
     await loadNotes();
+  });
+
+  $("toggle-pause-btn").addEventListener("click", () => {
+    shopPaused = !shopPaused;
+    renderPauseBtn();
+    void saveAndBroadcastConfig();
   });
 
   $("refresh-orders").addEventListener("click", () => void loadOrders());

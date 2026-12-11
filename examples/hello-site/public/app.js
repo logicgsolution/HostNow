@@ -14,6 +14,8 @@
   let cart = {};
   let myTicket = null;
   let mySessionId = "";
+  let shopPaused = false;
+  let pendingCount = 0;
 
   const t = (en, th) => (lang === "th" ? th : en);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -86,6 +88,12 @@
     if (cfg.shop_name) $("shop-name").textContent = cfg.shop_name;
     if (cfg.shop_notice) $("shop-notice").textContent = cfg.shop_notice;
     if (cfg.now_serving) $("now-serving-no").textContent = cfg.now_serving;
+    if (typeof cfg.shop_paused === "boolean") shopPaused = cfg.shop_paused;
+    if (typeof cfg.pending_count === "number") pendingCount = cfg.pending_count;
+    $("shop-paused-banner").classList.toggle("hidden", !shopPaused);
+    $("queue-wait-info").textContent = pendingCount > 0
+      ? t(`Queue ahead: ${pendingCount} order(s)`, `มีคิวรออยู่ ${pendingCount} คิว`)
+      : t("No queue — ready to order!", "ไม่มีคิวรอ สั่งได้เลย!");
     if (Array.isArray(cfg.menu) && cfg.menu.length > 0) {
       menu = cfg.menu.map((m) => ({ ...m }));
     } else if (cfg.sold_out && typeof cfg.sold_out === "object") {
@@ -149,7 +157,7 @@
 
   function renderCart() {
     const { count, total } = cartStats();
-    $("cart-bar").classList.toggle("hidden", count === 0);
+    $("cart-bar").classList.toggle("hidden", count === 0 || shopPaused);
     $("cart-count").textContent = t(`${count} item(s)`, `${count} รายการ`);
     $("cart-total").textContent = `฿${total}`;
   }
@@ -209,6 +217,18 @@
     renderCart();
   });
 
+  $("cart-clear").addEventListener("click", () => {
+    cart = {};
+    renderMenu();
+    renderCart();
+  });
+  $("quick-notes").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-note]");
+    if (!chip) return;
+    const inp = $("cust-note");
+    const tag = chip.dataset.note;
+    inp.value = inp.value.trim() ? `${inp.value.trim()}, ${tag}` : tag;
+  });
   $("checkout-open").addEventListener("click", () => {
     const { summary, total } = cartStats();
     $("checkout-summary").textContent = `${summary} — ฿${total}`;

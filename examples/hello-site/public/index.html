@@ -28,10 +28,12 @@
       <div>
         <div class="now-serving-label" data-th="กำลังเรียกคิวขณะนี้">Now Serving</div>
         <div class="sub" id="shop-notice" data-th="สแกนสั่งเครื่องดื่มและขนมได้เลยครับ">Order drinks &amp; pastries straight from your phone</div>
+        <div class="sub" id="queue-wait-info" style="color:#b45309;font-weight:700;margin-top:0.15rem;"></div>
       </div>
       <div class="now-serving-num" id="now-serving-no">—</div>
     </section>
 
+    <div id="shop-paused-banner" class="banner hidden" style="background:#fffbeb;border-color:#fde68a;color:#b45309;" data-th="⏸️ ขณะนี้ร้านพักรับออเดอร์ชั่วคราว กรุณารอสักครู่ครับ">⏸️ Ordering is temporarily paused. Please check back shortly.</div>
     <div id="staff-reply-banner" class="banner hidden"></div>
 
     <!-- Personal Live Queue Ticket (session_scoped SQLite + rt.sendTo) -->
@@ -68,7 +70,10 @@
       <strong id="cart-count">0 items</strong>
       <div class="sub" id="cart-total">฿0</div>
     </div>
-    <button id="checkout-open" class="btn warm" type="button" data-th="ยืนยันสั่งซื้อ →">Place Order →</button>
+    <div class="row">
+      <button id="cart-clear" class="btn secondary sm" type="button" data-th="ล้าง">Clear</button>
+      <button id="checkout-open" class="btn warm" type="button" data-th="ยืนยันสั่งซื้อ →">Place Order →</button>
+    </div>
   </div>
 
   <!-- Checkout Modal -->
@@ -81,6 +86,12 @@
       <div id="checkout-summary" style="font-size:0.84rem;color:var(--muted);line-height:1.45;"></div>
       <input id="cust-name" type="text" maxlength="40" placeholder="Your name / ชื่อลูกค้า" required />
       <input id="cust-table" type="text" maxlength="24" placeholder="Table or Takeaway / โต๊ะ หรือ กลับบ้าน" value="Takeaway" required />
+      <div class="filter-bar" id="quick-notes">
+        <button class="filter-chip" type="button" data-note="หวานน้อย">หวานน้อย</button>
+        <button class="filter-chip" type="button" data-note="ไม่หวาน">ไม่หวาน</button>
+        <button class="filter-chip" type="button" data-note="แยกน้ำแข็ง">แยกน้ำแข็ง</button>
+        <button class="filter-chip" type="button" data-note="ไม่ใส่น้ำแข็ง">ไม่ใส่น้ำแข็ง</button>
+      </div>
       <input id="cust-note" type="text" maxlength="160" placeholder="Note (e.g. less sweet) / หมายเหตุ (เช่น หวานน้อย)" />
       <div id="checkout-status" class="status-msg"></div>
       <button id="checkout-submit" class="btn live" type="submit" data-th="ส่งออเดอร์เข้าครัว">Submit Order</button>
