@@ -7,19 +7,22 @@
 
 [ไทย](README.md) · **English** · [User guide](SUBAPPS.en.md) · [Windows quick start](WINDOWS-QUICK-START.txt) · [Android](SUBAPPS.en.md#android) · [Test results](docs/verification.md)
 
-Run a shop, check people into an event or host a classroom game from a computer or Android phone. Install several Mini Apps and host **one at a time per data directory**. Guests scan a QR code and use their browser.
+HostNow turns a computer or Android phone into a host. Keep several Mini Apps on one device and run **one at a time**. Guests scan a QR code and join in their browser.
 
-**New in 0.22.0 Pilot** · [Inspect apps, back up before updates and revert versions](SUBAPPS.en.md#protection). Recover guest connections and keep hosting with the Android screen off. [Release signing](docs/signing.md)
+**0.22.0 Pilot** · This branch contains source code and examples. Build the [desktop app or Android APK](#build) locally. The test EXE is unsigned and the APK uses the Pilot key. See [test coverage](docs/verification.md) and [release signing](docs/signing.md).
 
-Open **App guide** for the package layout and a reusable prompt for your preferred AI. [English](docs/mini-app/HostNow-Prompt-EN.md) · [ไทย](docs/mini-app/HostNow-Prompt-TH.md) · [Get the sample survey](docs/mini-app/my-event-survey.hnapp). Moon Village 1.2 saves decks in one click.
+## Choose a Mini App
 
-[Moon Village](SUBAPPS.en.md#moon-village) lets 4–24 players draw from up to 48 cards. Each player sees only their own card, even after the game.
+| Included app | What you can do |
+|---|---|
+| [Smart Cafe 4.0](SUBAPPS.en.md#smart-cafe-4) | Take orders, make table numbers optional or required, run the kitchen queue and close a shift. |
+| [Live Room 3.1](SUBAPPS.en.md#live-room) | Chat, run polls and timed quizzes, and keep scores across games. |
+| [Survey Studio 1.0](SUBAPPS.en.md#survey-studio) | Publish a questionnaire, collect responses and export a CSV. |
+| [Moon Village 1.2](SUBAPPS.en.md#moon-village) | Save decks in one tap and deal private roles to 4–24 players from up to 48 cards. |
 
-[Survey Studio](SUBAPPS.en.md#survey-studio) lets you create surveys, share a QR code and review responses on the host. Existing libraries can add it via **My apps → Included apps**. Checks (local `audit/2026-12-18-survey-studio/README.md`)
+**Bring your own app** · Open [App guide](SUBAPPS.en.md#builder) for the file layout, [English prompt](docs/mini-app/HostNow-Prompt-EN.md), [Thai prompt](docs/mini-app/HostNow-Prompt-TH.md) and [sample survey](docs/mini-app/my-event-survey.hnapp). Download the raw package and choose **Import** in HostNow.
 
-[Live Room 3.1](SUBAPPS.en.md#live-room) keeps chat and cumulative scores across restarts. Members can read older messages. The host can clear chat, end the room or delete scores separately. Checks (local `audit/2026-12-18-live-history/README.md`)
-
-> **Earlier 0.13.0 pilot · 17 December 2026** The Windows 24-hour test failed in `state` after about 46 minutes. The cause is unknown. A one-core Android emulator completed nine cycles. The two-core emulator exited before the final stop could be confirmed. Physical phones and a live public tunnel were outside this round. Evidence and limits (local `audit/2026-12-17-0.13.0/README.en.md`)
+**New in 0.22.0** · [Review a package, revert an update or restore a copy](SUBAPPS.en.md#protection). [Reconnect guests](SUBAPPS.en.md#network) after an interruption and [host with the screen off](SUBAPPS.en.md#android).
 
 <a id="start"></a>
 
@@ -46,7 +49,7 @@ Open **App guide** for the package layout and a reusable prompt for your preferr
 | Build a form, game or classroom app | [App guide](SUBAPPS.en.md#builder) · [Code example](SUBAPPS.en.md#developer) |
 | Share or move an app | [Choose .hnapp or .hnbak](SUBAPPS.en.md#transfer) |
 | Troubleshoot | [Diagnostics](SUBAPPS.en.md#health) · [Resume](SUBAPPS.en.md#resume) · [Network changes](SUBAPPS.en.md#network) |
-| Develop and test | [Specification](SPEC.en.md) · [Data flows](DFD.md) · [Design](design/README.md) · [ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md) |
+| Develop and test | [Specification](SPEC.en.md) · [Data flows](DFD.md) · [Design](design/README.md) · [Current checks](docs/verification.md) |
 
 <a id="builds"></a>
 
@@ -76,21 +79,24 @@ Local release builds go to `dist/0.22.0/`. Compare each file against the generat
 
 Use PowerShell at the repository root. The [Go module](core/go.mod) specifies Go 1.25.0 and toolchain go1.27.5. After editing [examples](examples/), run `.\scripts\package-examples.ps1` before testing to refresh embedded starters.
 
+To start the dashboard directly from a checkout, run `go -C core run ./cmd/hostnow ui --port 0 --open`. To test and build a Windows executable, use the following commands.
+
 ```powershell
 go -C core vet ./...
 go -C core test -count=1 ./...
+New-Item -ItemType Directory -Force -Path .\bin | Out-Null
 go -C core build -o ..\bin\hostnow.exe ./cmd/hostnow
 .\bin\hostnow.exe ui --port 0 --open
 ```
 
-[Android](android/build.ps1) uses SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 and a JDK. Adjust the paths. The first command builds an APK only. The second builds a full release including Android using the [version file](scripts/version.json).
+[Android](android/build.ps1) uses SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 and a JDK. Adjust the paths. The first command builds an APK only. The second builds test artifacts for desktop and Android using the [version file](scripts/version.json).
 
 ```powershell
 .\android\build.ps1 -SdkRoot D:\Android\Sdk -JdkRoot D:\Android\Studio\jbr
 .\scripts\release.ps1 -BuildAndroid
 ```
 
-Without `-BuildAndroid` the [release script](scripts/release.ps1) excludes APKs from that run’s checksums. Use a separate `-OutDir` per build. To use a dedicated Android key, configure `HOSTNOW_KEYSTORE`, `HOSTNOW_KEY_ALIAS`, `HOSTNOW_STORE_PASSWORD` and `HOSTNOW_KEY_PASSWORD` in the build environment. Keep secrets out of Git. Changing keys can prevent in-place upgrades.
+The [build script](scripts/release.ps1) uses the SDK and JDK defaults in `android/build.ps1` when invoked with `-BuildAndroid`. Without that flag the default build covers desktop targets only. For signed Windows and Android artifacts use `-PublicRelease` with the [required signing settings](docs/signing.md). Use a new output directory for each public build.
 
 [Core and dashboard](core/) · [Android](android/) · [Experimental Flutter shell](flutter_app/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 

@@ -1,6 +1,6 @@
 # Smart Cafe 4 · จากหน้าร้านถึงปิดกะ
 
-[English](#en) · [ภาพหน้าจอ / Gallery](#gallery) · [วิธีเปิดร้าน](../SUBAPPS.md#smart-cafe-4) · [Design](README.md)
+[English](#en) · [รายการตรวจ / Checklist](#gallery) · [วิธีเปิดร้าน](../SUBAPPS.md#smart-cafe-4) · [Design](README.md)
 
 <a id="th"></a>
 
@@ -56,13 +56,9 @@ Customers should be able to order one-handed. Staff need the waiting queue at a 
 
 <a id="gallery"></a>
 
-## ภาพประกอบ / Illustrated walkthrough
+## ตรวจหน้าร้านก่อนเปิดขาย / Pre-opening checklist
 
-ภาพมาจาก HostNow 0.12.0 และ Smart Cafe 4.0.0 ใช้ชื่อปุ่มภาษาไทยตามหน้าร้าน ต้นฉบับ (ในเครื่อง `../audit/2026-12-16-0.12.0/guide.html`) · ผลทวนรุ่น 0.13.0 (ในเครื่อง `../audit/2026-12-17-0.13.0/README.md`)
-
-These screens were captured with HostNow 0.12.0 and Smart Cafe 4.0.0. Staff labels are in Thai. 0.13.0 retest (local `../audit/2026-12-17-0.13.0/README.en.md`).
-
-| ภาพ / Screen | งาน | What to check |
+| หน้าจอ / Screen | งาน | What to check |
 |---|---|---|
 | 01 · โหมดโต๊ะ / Table mode | เลือกซ่อน ตามต้องการ หรือบังคับ | Choose hidden, optional or required for dine-in. |
 | 02 · ตั้งค่าร้าน / Settings | บันทึกและเปิดซ้ำเพื่อตรวจค่า | Save and reopen the setting. |

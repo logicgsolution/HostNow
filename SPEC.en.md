@@ -4,7 +4,7 @@
 
 [Platforms](#platform) · [Network](#network) · [Storage](#data) · [Install](#import) · [Permissions](#permissions) · [Quotas](#limits) · [Store](#store-api) · [WebSocket](#realtime) · [Control](#control) · [Recovery](#continuity) · [Test scope](#validation)
 
-This describes the repository on 18 December 2026. A **Mini App** maps to a Core `site` identified by `site_id`. A data directory can hold multiple apps, with one writer and one active host at a time. A `run_id` identifies a hosting round, a `session_id` identifies a session in that round and a `record_id` identifies a stored record.
+This specification covers version 0.22.0 as of 21 December 2026. A **Mini App** maps to a Core `site` identified by `site_id`. A data directory can hold multiple apps, with one writer and one active host at a time. A `run_id` identifies a hosting round, a `session_id` identifies a session in that round and a `record_id` identifies a stored record.
 
 <a id="windows-quick-start"></a>
 <a id="android-quick-start"></a>
@@ -86,7 +86,7 @@ Use these PowerShell commands individually from the repository root after [build
 
 ## Packages and approval
 
-1. Choose a [starter](examples/), [app guide](SUBAPPS.en.md#builder) or a creator’s `.zip` / `.hnapp`. The CLI also accepts folders. Supply built HTML, CSS, JavaScript and assets with relative URLs, for example `base: "./"` in Vite.
+1. Choose a [starter](examples/), [app guide](SUBAPPS.en.md#builder) or a creator’s `.zip` / `.hnapp` / `.hnf`. The CLI also accepts folders. Supply built HTML, CSS, JavaScript and assets with relative URLs, for example `base: "./"` in Vite.
 2. The [importer](core/internal/importer/pipeline.go) checks paths, file types, counts and sizes in staging before installation. Limits are 110 MiB packaged, 100 MiB expanded, 1,000 files and 4,000 ZIP entries.
 3. A single enclosing directory is supported. Use `public/index.html` or a root `index.html` that triggers normalization into `public/`. Review every web file because guests may read it. Keep secrets out of the entire package.
 4. A missing manifest produces a default static app. Declare a [manifest](core/internal/manifest/manifest.go) for Store, WebSocket or admin use. Match `^[a-z0-9][a-z0-9_-]{0,63}$` and pick a distinct ID for a new app. [Ticket example](SUBAPPS.en.md#developer).
@@ -224,8 +224,12 @@ Every route below uses the `/api/admin` prefix and requires system authorization
 | `GET /diagnostics` | Platform, status, uptime, Go heap, goroutines and events. |
 | `GET /backup/{site}` · `PUT` · `POST` | Read history, set schedule or create a copy respectively. |
 | `POST /backup/{site}/{point}/verify` | Trial restore with a two-minute timeout. Success returns `records`. Verification failure returns 422. Insufficient space returns 507 `verify_space`. |
-| `POST /backup/{site}/{point}/restore` | Stage a restore for owner review and approval. |
-| `POST /import/stage` · `/import/commit` · `/import/abort` | Review the preview, then commit or abort by `preview_id`. |
+| `POST /backup/{site}/{point}/restore` | Stage the app and saved records. If the original ID exists, the new copy gets its own ID. |
+| `POST /backup/{site}/{point}/rollback` | Stage app files and settings for the same ID. Review the previous and target versions and any access changes. |
+| `DELETE /backup/{site}/{point}` | Delete one local backup. |
+| `GET /mini-app-guide?lang=en` | Return the package layout, example manifest, fields and prompt. Use `lang=th` for Thai. |
+| `POST /import/stage` | Return a `preview_id`, manifest and inspection. Check `inspection.partial`, `inspection.findings`, `previous_version` and scope warnings. |
+| `POST /import/commit` · `POST /import/abort` | Confirm or cancel by `preview_id`. On HTTP 409 with `update_backup`, check free space and stage the package again. |
 
 [Diagnostics](core/internal/engine/diagnostics.go) retain up to 32 `second` and `code` event pairs in memory, measured from Core startup. The report excludes shop names, customer records, URLs and tokens. `go_heap_bytes` measures Go heap objects. Use operating system metrics for whole-process memory.
 
@@ -251,40 +255,42 @@ Every route below uses the `/api/admin` prefix and requires system authorization
 - [SDK](core/internal/server/sdk.js) checks the current session on network interruptions and helps reconnect WebSockets. It never transfers credentials to a replacement domain. Android uses a foreground service and renewable 90-second partial wake lock for active hosts with a five-second state check.
 - [Signing](docs/signing.md) and [test coverage](docs/verification.md)
 
-## Verification for 0.21.0
+## Earlier versions
+
+### 0.21.0
 
 The dashboard reads `GET /api/admin/mini-app-guide?lang=en` or `lang=th`. The editable brief stays in page memory. Users copy it manually. HostNow makes no AI requests. Installation still goes through separate import and approval. See the [guide source](core/internal/adminui/subapp_guide.go) and [example package](docs/mini-app/example/).
 
-Moon Village 1.2 keeps the existing `host_private` collection `decks`. App Admin assigns numbered names and saves card counts per role. Hosts running 1.0 and 1.1 can review the update while offline. Deck migration results (local `audit/2026-12-19-app-guide/README.md`)
+Moon Village 1.2 keeps the existing `host_private` collection `decks`. App Admin assigns numbered names and saves card counts per role. Hosts running 1.0 and 1.1 can review the update while offline.
 
-## Verification for 0.20.0
+### 0.20.0
 
-The dashboard stages local packages through `/api/admin/import/stage` and requests approval before installation. Files named `.hnf` must meet the same package requirements as `.hnapp` or `.zip`. Encrypted `.hnbak` files use a separate restore path. File transfer checks (local `audit/2026-12-19-file-sharing/README.md`)
+The dashboard stages local packages through `/api/admin/import/stage` and requests approval before installation. Files named `.hnf` must meet the same package requirements as `.hnapp` or `.zip`. Encrypted `.hnbak` files use a separate restore path.
 
-## Verification for 0.19.1
+### 0.19.1
 
-The [starter library](core/internal/starter/library.go) embeds only Smart Cafe, Live Room, Survey Studio and Moon Village. It seeds a fresh library once. Existing libraries remain intact and deleted apps stay deleted. The 0.19.1 release also included Builder templates. Test report (local `audit/2026-12-19-four-apps/README.md`)
+The [starter library](core/internal/starter/library.go) embeds only Smart Cafe, Live Room, Survey Studio and Moon Village. It seeds a fresh library once. Existing libraries remain intact and deleted apps stay deleted. The 0.19.1 release also included Builder templates.
 
-## Verification for 0.19.0
+### 0.19.0
 
-Moon Village checks (local `audit/2026-12-18-moon-private/README.md`) cover the narrator, the playing host, larger decks, private results, preset upgrades, deadlines and the Android host.
+Moon Village checks cover the narrator, the playing host, larger decks, private results, preset upgrades, deadlines and the Android host.
 
-## Verification for 0.17.0
+### 0.17.0
 
-Survey Studio checks (local `audit/2026-12-18-survey-studio/README.md`) cover private drafts, nine question types, publication changes, per-session submissions, reports and CSV.
+Survey Studio checks cover private drafts, nine question types, publication changes, per-session submissions, reports and CSV.
 
-## Verification for 0.16.0
+### 0.16.0
 
-Live Room 3.1 checks (local `audit/2026-12-18-live-history/README.md`) cover saved chat, total points and room management.
+Live Room 3.1 checks cover saved chat, total points and room management.
 
-## Verification for 0.15.0
+### 0.15.0
 
-Live Room 3 checks (local `audit/2026-12-18-live-game/README.md`) include upgrades, projection, replay, scoring, recovery and concurrent WebSocket answers at 20, 50 and 100 simulated players.
+Live Room 3 checks include upgrades, projection, replay, scoring, recovery and concurrent WebSocket answers at 20, 50 and 100 simulated players.
 
-## Verification for 0.14.0
+### 0.14.0
 
-Live Room 2 tests and screenshots (local `audit/2026-12-17-live-room/README.md`). The checks cover chat lifetime, polls, timed scoring, multiple tabs, restart and the opt-in upgrade. The 0.13.0 endurance results below belong to that earlier build.
+Live Room 2 checks cover chat lifetime, polls, timed scoring, multiple tabs, restart and the opt-in upgrade. The 0.13.0 endurance results below belong to that earlier build.
 
-## Verification for 0.13.0
+### 0.13.0
 
-The 17 December report (local `audit/2026-12-17-0.13.0/README.en.md`) records 25 start/stop cycles, replay and restore of 100 records, and a Party Quiz load case (local `audit/2026-12-17-0.13.0/load.txt`) with 4,000 deliveries over 20 rounds at 200 simulated loopback sessions. The Windows 24-hour test failed at `state` after about 46 minutes. Available logs do not isolate the cause. A one-core Android emulator passed nine cycles. A two-core emulator exited before stop confirmation. Field capacity still requires physical device and network tests.
+The 17 December report records 25 start/stop cycles, replay and restore of 100 records, and a Party Quiz load case with 4,000 deliveries over 20 rounds at 200 simulated loopback sessions. The Windows 24-hour test failed at `state` after about 46 minutes. Available logs do not isolate the cause. A one-core Android emulator passed nine cycles. A two-core emulator exited before stop confirmation. Field capacity still requires physical device and network tests.

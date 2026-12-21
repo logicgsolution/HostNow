@@ -7,19 +7,22 @@
 
 **ไทย** · [English](README.en.md) · [คู่มือใช้งาน](SUBAPPS.md) · [เริ่มบน Windows](WINDOWS-QUICK-START.txt) · [Android](SUBAPPS.md#android) · [ผลทดสอบ](docs/verification.md)
 
-ใช้คอมพิวเตอร์หรือมือถือ Android เปิดร้าน รับลงทะเบียน หรือจัดเกมในห้องเรียนได้ เก็บ Mini App ได้หลายตัวในเครื่องเดียว แต่ละพื้นที่ข้อมูลเปิดโฮสต์ได้ **ครั้งละหนึ่งแอป** ผู้เข้าร่วมสแกน QR แล้วใช้เว็บเบราว์เซอร์ได้เลย
+HostNow เปลี่ยนคอมพิวเตอร์หรือมือถือ Android ให้เป็นโฮสต์ เก็บ Mini App ได้หลายตัวและเปิดใช้งาน **ครั้งละหนึ่งแอป** ผู้เข้าร่วมสแกน QR แล้วเข้าใช้ผ่านเบราว์เซอร์ได้เลย
 
-**ใหม่ใน 0.22.0 รุ่นทดลอง** · ตรวจ Mini App ก่อนติดตั้ง สำรองก่อนอัปเดตและ[ย้อนรุ่น](SUBAPPS.md#protection) ช่วยเชื่อมต่อเมื่อเน็ตสะดุด และดูแลการเปิดโฮสต์ขณะดับจอ Android [การลงนามไฟล์เผยแพร่](docs/signing.md)
+**รุ่นทดลอง 0.22.0** · สาขานี้มีซอร์สโค้ดและตัวอย่าง ดูวิธี[บิลด์โปรแกรมเดสก์ท็อปหรือ APK](#build) ในเครื่อง ไฟล์ EXE ทดสอบยังไม่มีลายเซ็นผู้เผยแพร่ ส่วน APK ใช้กุญแจ Pilot ดู[ผลทดสอบ](docs/verification.md) และ[ขั้นตอนลงนามเพื่อเผยแพร่](docs/signing.md)
 
-เปิด **คู่มือสร้างแอป** เพื่อดูโครงสร้างไฟล์หรือคัดลอกพรอมป์ต์ไปใช้กับ AI ที่เลือก [ไทย](docs/mini-app/HostNow-Prompt-TH.md) · [English](docs/mini-app/HostNow-Prompt-EN.md) · [ดาวน์โหลดตัวอย่างแบบสอบถาม](docs/mini-app/my-event-survey.hnapp) ส่วน Moon Village 1.2 บันทึกสำรับได้ในคลิกเดียว
+## เลือก Mini App ที่เหมาะกับงาน
 
-[Moon Village](SUBAPPS.md#moon-village) รองรับผู้เล่น 4–24 คน จัดสำรับได้ถึง 48 ใบ ผู้เล่นเห็นเฉพาะไพ่ตัวเองแม้จบเกม
+| แอปที่มากับ HostNow | ใช้ทำอะไร |
+|---|---|
+| [Smart Cafe 4.0](SUBAPPS.md#smart-cafe-4) | รับออเดอร์ เลือกให้กรอกเลขโต๊ะตามต้องการหรือบังคับ จัดคิวครัวและปิดกะ |
+| [Live Room 3.1](SUBAPPS.md#live-room) | แชท เปิดโหวต แข่งตอบคำถามจับเวลา และสะสมคะแนนข้ามเกม |
+| [Survey Studio 1.0](SUBAPPS.md#survey-studio) | สร้างแบบสอบถาม เปิดรับคำตอบ และส่งออก CSV |
+| [Moon Village 1.2](SUBAPPS.md#moon-village) | บันทึกสำรับในครั้งเดียว แจกบทบาทลับให้ผู้เล่น 4–24 คนจากไพ่สูงสุด 48 ใบ |
 
-[Survey Studio](SUBAPPS.md#survey-studio) สร้างแบบสอบถาม แชร์ QR และดูผลจากเครื่องโฮสต์ หากใช้คลังเดิมให้ติดตั้งจาก **แอปของฉัน → แอปที่มากับ HostNow** ผลตรวจ (ในเครื่อง `audit/2026-12-18-survey-studio/README.md`)
+**สร้างแอปเอง** · เปิด[คู่มือสร้างแอป](SUBAPPS.md#builder) เพื่อดูโครงสร้างไฟล์ เลือก[พรอมป์ต์ไทย](docs/mini-app/HostNow-Prompt-TH.md) หรือ[อังกฤษ](docs/mini-app/HostNow-Prompt-EN.md) หากต้องการลองใช้งาน ให้ดาวน์โหลดไฟล์ต้นฉบับของ[แบบสอบถามตัวอย่าง](docs/mini-app/my-event-survey.hnapp) แล้วเลือก **นำเข้า** ใน HostNow
 
-[Live Room 3.1](SUBAPPS.md#live-room) เก็บแชทและคะแนนสะสมเมื่อหยุดโฮสต์ เปิดย้อนหลังได้ แอดมินเลือกลบแชท ยุติห้อง หรือลบคะแนนแยกกัน ผลตรวจ (ในเครื่อง `audit/2026-12-18-live-history/README.md`)
-
-> **ผลรุ่นก่อนหน้า 0.13.0 · 17 ธันวาคม 2569** การทดสอบ Windows ที่ตั้งไว้ 24 ชั่วโมงหยุดที่ขั้น `state` หลังประมาณ 46 นาที ยังระบุสาเหตุไม่ได้ เครื่องจำลอง Android แบบ 1 คอร์ผ่าน 9 รอบ ส่วนแบบ 2 คอร์ปิดก่อนยืนยันผลหลังหยุดโฮสต์ ยังไม่ได้ทดสอบมือถือจริงหรือ Tunnel สาธารณะในรอบนี้ อ่านผลและข้อจำกัด (ในเครื่อง `audit/2026-12-17-0.13.0/README.md`)
+**ใหม่ใน 0.22.0** · [ตรวจไฟล์ก่อนติดตั้ง ย้อนรุ่น และกู้สำเนา](SUBAPPS.md#protection) พร้อมวิธี[เชื่อมต่อใหม่เมื่อเครือข่ายสะดุด](SUBAPPS.md#network) และ[เปิดโฮสต์ขณะดับจอ Android](SUBAPPS.md#android)
 
 <a id="start"></a>
 
@@ -46,7 +49,7 @@
 | ทำแบบฟอร์ม เกม หรือห้องเรียน | [คู่มือสร้างแอป](SUBAPPS.md#builder) · [ตัวอย่างเขียนโค้ด](SUBAPPS.md#developer) |
 | ส่งต่อแอปหรือย้ายเครื่อง | [เลือก .hnapp หรือ .hnbak](SUBAPPS.md#transfer) |
 | แก้ปัญหา | [ดูรายงานระบบ](SUBAPPS.md#health) · [กู้รอบเดิม](SUBAPPS.md#resume) · [เครือข่ายเปลี่ยน](SUBAPPS.md#network) |
-| พัฒนาและทดสอบ | [สเปก](SPEC.md) · [การไหลของข้อมูล](DFD.md) · [งานออกแบบ](design/README.md) · [ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md) |
+| พัฒนาและทดสอบ | [สเปก](SPEC.md) · [การไหลของข้อมูล](DFD.md) · [งานออกแบบ](design/README.md) · [ผลตรวจรุ่นปัจจุบัน](docs/verification.md) |
 
 <a id="builds"></a>
 
@@ -76,21 +79,24 @@
 
 รัน PowerShell ที่รากโครงการ [Go module](core/go.mod) ระบุ Go 1.25.0 และ toolchain go1.27.5 หากแก้ไฟล์ใน [examples](examples/) ให้รัน `.\scripts\package-examples.ps1` ก่อนทดสอบ เพื่ออัปเดตตัวอย่างที่ฝังใน Core
 
+หากต้องการเปิดแดชบอร์ดจากซอร์สทันที ให้รัน `go -C core run ./cmd/hostnow ui --port 0 --open` หากต้องการทดสอบและบิลด์ไฟล์ Windows ให้ใช้คำสั่งด้านล่าง
+
 ```powershell
 go -C core vet ./...
 go -C core test -count=1 ./...
+New-Item -ItemType Directory -Force -Path .\bin | Out-Null
 go -C core build -o ..\bin\hostnow.exe ./cmd/hostnow
 .\bin\hostnow.exe ui --port 0 --open
 ```
 
-[Android](android/build.ps1) ใช้ SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 และ JDK ปรับพาธตามเครื่อง เลือกคำสั่งแรกเพื่อสร้าง APK อย่างเดียว หรือคำสั่งที่สองเพื่อสร้างชุดแจกพร้อม Android ตาม [เลขรุ่น](scripts/version.json)
+[Android](android/build.ps1) ใช้ SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 และ JDK ปรับพาธตามเครื่อง เลือกคำสั่งแรกเพื่อสร้าง APK อย่างเดียว หรือคำสั่งที่สองเพื่อสร้างชุดทดสอบพร้อม Android ตาม [เลขรุ่น](scripts/version.json)
 
 ```powershell
 .\android\build.ps1 -SdkRoot D:\Android\Sdk -JdkRoot D:\Android\Studio\jbr
 .\scripts\release.ps1 -BuildAndroid
 ```
 
-ถ้าไม่ระบุ `-BuildAndroid` [สคริปต์แจกจ่าย](scripts/release.ps1) จะไม่รวม APK ในรายการแฮชรอบนั้น ใช้ `-OutDir` แยกแต่ละรอบ สำหรับกุญแจ Android เฉพาะให้ตั้ง `HOSTNOW_KEYSTORE`, `HOSTNOW_KEY_ALIAS`, `HOSTNOW_STORE_PASSWORD` และ `HOSTNOW_KEY_PASSWORD` ในสภาพแวดล้อมบิวด์ เก็บข้อมูลลับนอก Git การเปลี่ยนกุญแจอาจทำให้ติดตั้งทับรุ่นเดิมไม่ได้
+เมื่อใช้ `-BuildAndroid` [สคริปต์บิลด์](scripts/release.ps1) จะใช้พาธ SDK และ JDK เริ่มต้นใน `android/build.ps1` หากไม่ระบุสวิตช์จะบิลด์เฉพาะเดสก์ท็อปตามค่าเริ่มต้น เมื่อต้องการลงนาม Windows และ Android ให้เตรียม[ค่าลงนาม](docs/signing.md) แล้วใช้ `-PublicRelease` โดยเลือกโฟลเดอร์ผลลัพธ์ใหม่ทุกครั้ง
 
 [Core และ Dashboard](core/) · [Android](android/) · [Flutter รุ่นทดลอง](flutter_app/README.md) · [ไลบรารีภายนอก](THIRD_PARTY_NOTICES.md)
 

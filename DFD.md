@@ -241,4 +241,4 @@ flowchart TB
 | D6 | RAM | เซสชัน สิทธิ์ห้องและ WebSocket จบรอบแล้วออกใหม่ / Session, room credentials and WebSocket state are recreated each round |
 | D7 | RAM | รายงานสถานะและรหัสเหตุการณ์ 32 รายการล่าสุด หายเมื่อ Core ปิด / Diagnostics and up to 32 recent event codes, lost on Core exit |
 
-ดูภาพรายงานระบบ / Diagnostics screenshot (ในเครื่อง `audit/2026-12-17-0.13.0/report-1366.png`) · [ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md)
+[ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md)

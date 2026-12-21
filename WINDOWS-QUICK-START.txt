@@ -1,5 +1,5 @@
 ﻿HostNow 0.22.0 · Windows x64
-ภาษาไทยอยู่ด้านล่าง / Find “ENGLISH GUIDE” for English
+อ่านภาษาไทยได้ทันที / Find “ENGLISH GUIDE” for English
 
 คู่มือภาษาไทย
 =============
@@ -30,7 +30,7 @@
 • ในประวัติสำเนา กด ตรวจสอบ เพื่อทดสอบกู้ในพื้นที่ชั่วคราวได้แม้ยังเปิดร้านอยู่ ระบบตรวจสำเนาในเครื่องใหม่ก่อนตัดชุดเก่าทุกครั้ง
 • เมื่อวัดพื้นที่ได้ การตรวจสำเนาต้องเหลืออย่างน้อย 182 MiB บวกสองเท่าของขนาดไฟล์ที่เข้ารหัส หากตรวจไม่ผ่านให้เก็บต้นฉบับไว้ ตรวจพื้นที่ว่าง และลองสำเนาก่อนหน้า
 • กด สำรองล่าสุด เพื่อเปิดหน้าสำรองอัตโนมัติ เลือกเมื่อหยุดโฮสต์หรือทุก 5 นาที 15 นาที หรือ 1 ชั่วโมง กำหนดให้เก็บ 3, 5 หรือ 10 ชุดแล้วกด บันทึก ตั้งแยกแต่ละแอป ค่าเริ่มต้นปิดไว้
-• หากตั้งเวลาไว้ ระบบสำรองระหว่างเปิดโฮสต์และเมื่อหยุดตามปกติ กด สำรองตอนนี้ ได้ด้วย ตรวจวันเวลาในประวัติ กด กู้คืน แล้วอนุมัติเพื่อสร้างแอปสำเนา กุญแจอยู่กับข้อมูล HostNow ในเครื่อง การลบแอปจะลบสำเนาอัตโนมัติด้วย ควรเก็บไฟล์ .hnbak ที่ตั้งรหัสผ่านเองไว้อีกเครื่อง
+• หากตั้งเวลาไว้ ระบบสำรองระหว่างเปิดโฮสต์และเมื่อหยุดตามปกติ กด สำรองตอนนี้ ได้ด้วย ตรวจวันเวลาในประวัติ หยุดโฮสต์แล้วกด กู้สำเนา แล้วอนุมัติเพื่อสร้างแอปสำเนา กุญแจอยู่กับข้อมูล HostNow ในเครื่อง การลบแอปจะลบสำเนาอัตโนมัติด้วย ควรเก็บไฟล์ .hnbak ที่ตั้งรหัสผ่านเองไว้อีกเครื่อง
 • หากโปรแกรมปิดผิดปกติ เปิด HostNow ด้วยโฟลเดอร์ข้อมูลเดิม เลือกช่องทางเข้าร่วมแล้วกด กู้รอบเดิม ตรวจรายละเอียดและยืนยัน ข้อมูลที่บันทึกไว้ยังอยู่ ผู้ร่วมงานต้องสแกน QR ใหม่ หากเลือก ไม่กู้รอบนี้ การเริ่มรอบใหม่อาจล้างข้อมูลที่เก็บเฉพาะรอบ
 
 เมื่อเครือข่ายหลุด
@@ -145,7 +145,7 @@ Health and recovery
 • Under Local history choose Verify to try a restore in temporary storage while the shop stays open. New local copies are tested before older copies are removed.
 • When measurable, verification requires at least 182 MiB plus twice the encrypted file size free. If it fails keep the original, check space and try an earlier copy.
 • Open Last backup. Select normal stop only, every 5 minutes, every 15 minutes or hourly. Keep 3, 5 or 10 copies and save. Scheduling starts off for each app.
-• Timed backups run while hosting and again on normal stop. Back up now also works on demand. Check the timestamp. Stop hosting before Restore and approve the separate copy. The local key stays with HostNow data. Deleting the app also deletes its local backups. Keep a password-protected .hnbak elsewhere.
+• Timed backups run while hosting and again on normal stop. Back up now also works on demand. Check the timestamp. Stop hosting, select Restore copy and approve the separate copy. The local key stays with HostNow data. Deleting the app also deletes its local backups. Keep a password-protected .hnbak elsewhere.
 • After an unexpected exit reopen the same data directory, choose a connection and select Resume. Review and confirm. Saved data remains. Guests need a new QR. If you dismiss recovery, starting another run may clear per-run data.
 
 If the network drops

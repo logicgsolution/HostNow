@@ -25,6 +25,8 @@ go -C core vet ./...
 
 [Package checks](../core/internal/importer/inspect_test.go) · [Rollback](../core/internal/engine/version_test.go) · [Network recovery](../core/internal/engine/recovery_test.go)
 
-ไฟล์ภาพและผลดิบที่ระบุว่าอยู่ในเครื่องเก็บไว้เฉพาะในพื้นที่ทดสอบ
+## ขอบเขตผลทดสอบ / Test limits
 
-Screenshots and raw artifacts marked local are retained in the test workspace.
+การทดสอบต่อเนื่องของรุ่น 0.13.0 บน Windows หยุดที่ขั้น `state` หลังประมาณ 46 นาที ยังระบุสาเหตุไม่ได้ รุ่น 0.22.0 ยังไม่ได้ทดสอบครบ 24 ชั่วโมง ดู[ประวัติผลทดสอบ](../SPEC.md#validation)
+
+The 0.13.0 Windows endurance test stopped at `state` after about 46 minutes. The cause remains unknown. A full 24-hour run remains unverified on 0.22.0. See [earlier results](../SPEC.en.md#validation).

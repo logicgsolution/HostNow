@@ -4,7 +4,9 @@
 
 **Get started** · [Host](#start) · [Android](#android) · [Quick launch](#quick) · [Branding](#brand) · [App guide](#builder) · [Code example](#developer)
 
-**Look after your data** · [Health](#health) · [Verify backups](#backup) · [Resume](#resume) · [Network](#network) · [Transfer](#transfer)
+**Look after your data** · [Inspect and revert](#protection) · [Health](#health) · [Verify backups](#backup) · [Resume](#resume) · [Network](#network) · [Transfer](#transfer)
+
+**Mini Apps** · [Smart Cafe](#smart-cafe-4) · [Live Room](#live-room) · [Survey Studio](#survey-studio) · [Moon Village](#moon-village)
 
 **Smart Cafe 4** · [Upgrade](#upgrade) · [Tables](#tables) · [Service](#sales) · [Moving from 0.6.x](#legacy)
 
@@ -82,7 +84,7 @@ Branding affects the welcome page and QR poster. Each Mini App controls its own 
 3. The host checks again before starting. Review warnings for an unplugged battery below 15%, less than 256 MiB free or an app at its data quota. Unavailable readings are marked accordingly. Select a new IP if the old one disappeared. If `cloudflared` is missing, choose Wi-Fi or install it before using Internet mode.
 4. For remote guests select Internet explicitly even if Wi-Fi is recommended. Test from a different phone and send the public link only to intended participants.
 
-Choose **View diagnostics** from **Device health** before starting or **Host details** during a run. Refresh to see device status, uptime, Go heap, goroutine count and up to 32 recent event codes. Copy before exiting. Core keeps this report in memory. For a support request, note the time, device and steps. Keep QR codes, control links and customer data private. Phone (local `audit/2026-12-17-0.13.0/report-360.png`) · Desktop (local `audit/2026-12-17-0.13.0/report-1366.png`)
+Choose **View diagnostics** from **Device health** before starting or **Host details** during a run. Refresh to see device status, uptime, Go heap, goroutine count and up to 32 recent event codes. Copy before exiting. Core keeps this report in memory. For a support request, note the time, device and steps. Keep QR codes, control links and customer data private.
 
 <a id="backup"></a>
 
@@ -94,8 +96,8 @@ Choose **View diagnostics** from **Device health** before starting or **Host det
 - Scheduling starts off. Choose normal stop only, every 5 minutes, every 15 minutes or hourly. Keep the latest 3, 5 or 10 copies and save. Each app has its own plan. Timed plans also run on normal stop.
 - Select **Back up now** even with scheduling off. The timer runs only while hosting. The dashboard can close if the program or service keeps running. Abrupt shutdown skips the final backup.
 - Copies include the package and saved HostNow data. HostNow reads the new copy back and tries restoring it in temporary storage before retiring older copies. A lower retention limit takes effect after the next successful backup.
-- Select **Local history → Verify** even while hosting. Live data stays untouched. When disk space can be measured, verification needs **182 MiB plus twice the encrypted file size** free. A 10 MiB file needs another 202 MiB free. If verification fails, keep the original, check free space and try an earlier copy. Example (local `audit/2026-12-17-0.13.0/backup.png`)
-- Stop hosting. Choose **Restore** beside the desired timestamp, check the record count and permissions, then approve. An existing ID causes a separate copy to be installed. Inspect or export per-run data in Manage data before starting a new round.
+- Select **Local history → Verify** even while hosting. Live data stays untouched. When disk space can be measured, verification needs **182 MiB plus twice the encrypted file size** free. A 10 MiB file needs another 202 MiB free. If verification fails, keep the original, check free space and try an earlier copy.
+- Stop hosting. Choose **Restore copy** beside the desired timestamp, check the record count and permissions, then approve. An existing ID causes a separate copy to be installed. Inspect or export per-run data in Manage data before starting a new round.
 - Encrypted copies and their key share the HostNow data directory. Anyone with the full directory may be able to read those copies. **Deleting a Mini App also deletes its local backup history.** Before deleting, moving or uninstalling, keep a password-protected `.hnbak` on another device.
 
 <a id="resume"></a>
@@ -104,7 +106,7 @@ Choose **View diagnostics** from **Device health** before starting or **Host det
 
 [ไทย](SUBAPPS.md#resume)
 
-Reopen HostNow with the same data directory. Find **Interrupted round**, check the app and start time, choose a connection and select **Resume**. Review and confirm. Core reopens the original run with committed data and its freeze state. Auto backup can be off. The owner always confirms before hosting again. Recovery screen (local `audit/2026-12-17-0.13.0/recovery.png`)
+Reopen HostNow with the same data directory. Find **Interrupted round**, check the app and start time, choose a connection and select **Resume**. Review and confirm. Core reopens the original run with committed data and its freeze state. Auto backup can be off. The owner always confirms before hosting again.
 
 Ask guests to scan the new QR. Previous sessions, unsent requests, live events, the game control page and browser-only state do not return automatically. Check recent orders or answers before guests retry. A new session may lose access to the previous session’s private records.
 
@@ -127,6 +129,15 @@ When the address changes, share the latest QR. Guests may get a new session. Che
 ## Inspect files and revert a version
 
 [ไทย](SUBAPPS.md#protection)
+
+| Goal | Choose | Result |
+|---|---|---|
+| Check a backup before relying on it | **Last backup → Verify** | Performs a temporary restore and reports a record count. The installed app stays unchanged. |
+| Undo a problematic app update | **Last backup → Revert app** | Replaces app files and settings under the same ID. Review collection access before confirming. |
+| Retrieve older records | **Last backup → Restore copy** | Creates a separate app with the saved records when the original ID is installed. |
+| Move to another device | **Backup & restore → Back up** | Saves an encrypted `.hnbak` file. Restore it on the destination device using the same password. |
+
+If an update stops at the backup check, leave the installed app in place. Check free space, run **Back up now** and **Verify**, then retry the update. [Space requirements](#backup)
 
 - Choose **Import → Mini App check**. Review JS syntax, SDK references, missing assets, external references, inline handlers and mobile viewport settings. Choose **Copy report for AI** to get a list without source or records. Check filenames before sharing. Static checks do not run the app. Review permissions and test it on devices.
 - Updates and manifest changes require a verified local backup even with scheduling off. HostNow cancels the change if verification fails. The last three pre-update snapshots are kept separately from the normal retention limit. Deleting the app also deletes local snapshots.
@@ -165,7 +176,7 @@ Try submitting a 1–5 rating and a comment. Open **Manage data → responses** 
 
 ## Moon Village 1.2 · Secret role game
 
-[ไทย](SUBAPPS.md#moon-village) · Screenshots (local `audit/2026-12-18-moon-private/README.md`)
+[ไทย](SUBAPPS.md#moon-village)
 
 1. Use HostNow 0.19.0 or later. To add the game, stop hosting and open **My apps → Included apps → Moon Village → Install** or import `moon-village-1.2.0.hnapp`. For v1.0 or v1.1, stop hosting and select **Review update**. Start the host again after approval. Saved decks carry over.
 2. Select **Start hosting → App Admin → Approve & Open**. Share the QR. Each player chooses a distinct name and a mask, then taps **Take a seat**. A table seats 4–24. The **Guide** covers all 12 roles.
@@ -188,7 +199,7 @@ Try submitting a 1–5 rating and a comment. Open **Manage data → responses** 
 
 ## Survey Studio 1.0 · Create and share a questionnaire
 
-[ไทย](SUBAPPS.md#survey-studio) · Screenshots (local `audit/2026-12-18-survey-studio/README.md`)
+[ไทย](SUBAPPS.md#survey-studio)
 
 1. Use HostNow 0.17.0 or later. To add the app, stop hosting and use **My apps → Included apps → Survey Studio → Install**. Review and approve. You can also import `survey-studio-1.0.0.hnapp`. If you already have Event Feedback Survey, it retains its responses separately.
 2. Choose **Survey Studio → Start hosting → App Admin → Approve & Open**. Start blank or use Event feedback, Customer satisfaction or Class reflection. Change the title, introduction, theme and thank-you message. On phones, **My surveys** opens the library.
@@ -206,7 +217,7 @@ Try submitting a 1–5 rating and a comment. Open **Manage data → responses** 
 
 Live Room is an installable `.hnapp` Mini App with a [manifest](examples/live-presence/manifest.json) and HTML, CSS and JavaScript for players and admins. The [player UI](examples/live-presence/public/app.js) calls `HostNow.rt` through the SDK. [App Admin](examples/live-presence/admin/control.js) uses `HostNow.store` to manage questions. [HostNow Core in Go](core/internal/realtime/live_room.go) controls timing, validates answers, awards points and saves chat and scores in SQLite on the host. This Mini App requires a host version that implements those features.
 
-[ไทย](SUBAPPS.md#live-room) · Screenshots and checks (local `audit/2026-12-18-live-history/README.md`)
+[ไทย](SUBAPPS.md#live-room)
 
 1. Use HostNow 0.16.0 or later. On a fresh installation select **Live Room**. If v1, v2 or v3.0 is already installed, stop hosting, then use **My apps → Included apps → Live Room → Review update → Approve & Install**.
 2. Start hosting. Guests open the QR or link in a browser, choose a unique nickname and one of 24 SVG characters. The host saves chat locally. Members see the latest 150 messages. Scroll up and select **Load earlier messages** for pages of 50. Choose **Newer messages** or **Latest messages** to return.
@@ -264,7 +275,7 @@ Stop hosting and choose **Backup & restore** for one source app at a time.
 
 [ไทย](SUBAPPS.md#smart-cafe-4)
 
-A new HostNow 0.22.0 library includes Smart Cafe 4.0.0. Customer and staff views share one hosted app. The staff screen uses Thai labels. This guide pairs them with English meanings. [Illustrated guide](design/SMART-CAFE-4.md)
+A new HostNow 0.22.0 library includes Smart Cafe 4.0.0. Customer and staff views share one hosted app. The staff screen uses Thai labels. This guide pairs them with English meanings. [Pre-opening checklist](design/SMART-CAFE-4.md#gallery)
 
 <a id="upgrade"></a>
 
