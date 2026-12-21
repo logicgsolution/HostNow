@@ -4,6 +4,7 @@ function t(english, thai) {
   return uiLanguage === "th" ? thai : english;
 }
 
+const languageButtons = document.querySelectorAll("button[data-ui-lang]");
 const languageLabels = [];
 for (const [source, attribute] of [["data-th", null], ["data-th-title", "title"], ["data-th-label", "aria-label"], ["data-th-alt", "alt"]]) {
   for (const element of document.querySelectorAll(`[${source}]`)) {
@@ -17,7 +18,9 @@ for (const [source, attribute] of [["data-th", null], ["data-th-title", "title"]
 }
 
 function applyUILanguage(language) {
+  language = language === "th" ? "th" : "en";
   uiLanguage = language;
+  for (const button of languageButtons) button.setAttribute("aria-pressed", String(button.dataset.uiLang === language));
   document.documentElement.lang = language;
   document.title = t("HostNow — Instant Pop-up Host", "HostNow — เปิดโฮสต์ได้ทันที");
   document.getElementById("ui-language").value = language;

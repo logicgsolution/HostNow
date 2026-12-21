@@ -28,6 +28,7 @@ type HostServer struct {
 	localPort     int
 	static        *StaticHandler
 	realtime      *realtime.Hub
+	traffic       trafficCounters
 }
 
 // NewHostServer creates the file server and the site enabled Guest APIs.
@@ -126,11 +127,11 @@ func (s *HostServer) OpenGameMaster(publicDir, adminDir string, manager *auth.Ma
 // Start begins serving HTTP requests in a background goroutine.
 func (s *HostServer) Start() {
 	go func() {
-		_ = s.httpServer.Serve(s.listener)
+		_ = s.httpServer.Serve(meteredListener{s.listener, &s.traffic})
 	}()
 	if s.localListener != nil {
 		go func() {
-			_ = s.httpServer.Serve(s.localListener)
+			_ = s.httpServer.Serve(meteredListener{s.localListener, &s.traffic})
 		}()
 	}
 }
@@ -156,7 +157,7 @@ func (s *HostServer) AttachLAN(ip string, port int) (string, error) {
 		return "", err
 	}
 	s.lanListener = ln
-	go func() { _ = s.httpServer.Serve(ln) }()
+	go func() { _ = s.httpServer.Serve(meteredListener{ln, &s.traffic}) }()
 	return "http://" + ln.Addr().String(), nil
 }
 

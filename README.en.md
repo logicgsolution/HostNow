@@ -1,6 +1,6 @@
 <p align="center"><img src="core/internal/adminui/ui/logo.svg" width="80" height="80" alt="HostNow"></p>
 
-# HostNow 0.22.0
+# HostNow 0.23.3
 
 <a id="english"></a>
 <a id="ภาษาไทย"></a>
@@ -9,7 +9,7 @@
 
 HostNow turns a computer or Android phone into a host. Keep several Mini Apps on one device and run **one at a time**. Guests scan a QR code and join in their browser.
 
-**0.22.0 Pilot** · This branch contains source code and examples. Build the [desktop app or Android APK](#build) locally. The test EXE is unsigned and the APK uses the Pilot key. See [test coverage](docs/verification.md) and [release signing](docs/signing.md).
+**0.23.3 Pilot** · This branch contains source code and examples. Build the [desktop app or Android APK](#build) locally. The test EXE is unsigned and the APK uses the Pilot key. See [test coverage](docs/verification.md) and [release signing](docs/signing.md).
 
 ## Choose a Mini App
 
@@ -22,7 +22,7 @@ HostNow turns a computer or Android phone into a host. Keep several Mini Apps on
 
 **Bring your own app** · Open [App guide](SUBAPPS.en.md#builder) for the file layout, [English prompt](docs/mini-app/HostNow-Prompt-EN.md), [Thai prompt](docs/mini-app/HostNow-Prompt-TH.md) and [sample survey](docs/mini-app/my-event-survey.hnapp). Download the raw package and choose **Import** in HostNow.
 
-**New in 0.22.0** · [Review a package, revert an update or restore a copy](SUBAPPS.en.md#protection). [Reconnect guests](SUBAPPS.en.md#network) after an interruption and [host with the screen off](SUBAPPS.en.md#android).
+**New in 0.23.3** · Switch between English and Thai without losing your place in the [picture guide](SUBAPPS.en.md#import-demo). Review [seven checks](SUBAPPS.en.md#inspector) before installing a package.
 
 <a id="start"></a>
 
@@ -30,8 +30,8 @@ HostNow turns a computer or Android phone into a host. Keep several Mini Apps on
 
 ## Host your first session
 
-1. Open the Windows EXE or the Android app and select Thai or English. New installations include Smart Cafe, Live Room, Survey Studio and Moon Village. Find missing starters in **My apps → Included apps**.
-2. Select **Smart Cafe** in **Quick launch**. Choose **This device only**, confirm, then **Start hosting → Open as Guest**. Browse the menu. Submitting an order saves a real record.
+1. Open HostNow on Windows or Android. English is the default. Select **ไทย** to switch. The dashboard remembers your choice. [See the first screen](docs/import-example/english.png).
+2. Choose **Try an app → Smart Cafe → This device only → Start hosting → Open as Guest**. If you skipped the guide, open **Getting started** from the sidebar or **More** on mobile. Submitting an order saves a real record.
 3. Stop hosting before switching apps or connection modes. Choose **Same Wi-Fi**, start again and scan from another device. The network must allow devices to reach each other. LAN uses HTTP, so use a trusted network.
 4. For remote guests select **Internet** and confirm the public link each time. Desktop needs `cloudflared` on PATH. The APK bundles it. Keep dashboard and admin URLs private. Share only the latest guest QR or join link.
 5. Keep the host running. Enable auto backup for each app, verify a copy and save a password-protected `.hnbak` on another device before deleting or moving data. [Backup and recovery](SUBAPPS.en.md#backup)
@@ -44,6 +44,7 @@ HostNow turns a computer or Android phone into a host. Keep several Mini Apps on
 
 | Task | Guide |
 |---|---|
+| Learn the dashboard | [First launch](SUBAPPS.en.md#first-host) · [Import in pictures](SUBAPPS.en.md#import-demo) · [Host Monitor](SUBAPPS.en.md#monitor) |
 | Prepare a session | [Shortcuts](SUBAPPS.en.md#quick) · [Branding](SUBAPPS.en.md#brand) · [Device health](SUBAPPS.en.md#health) |
 | Run a café | [Smart Cafe 4](SUBAPPS.en.md#smart-cafe-4) · [Tables](SUBAPPS.en.md#tables) · [Payments and shifts](SUBAPPS.en.md#sales) |
 | Build a form, game or classroom app | [App guide](SUBAPPS.en.md#builder) · [Code example](SUBAPPS.en.md#developer) |
@@ -57,12 +58,12 @@ HostNow turns a computer or Android phone into a host. Keep several Mini Apps on
 
 ## Choose a build
 
-Local release builds go to `dist/0.22.0/`. Compare each file against the generated `SHA256SUMS.txt`. Open `.hnapp` packages inside HostNow.
+Local release builds go to `dist/0.23.3/`. Compare each file against the generated `SHA256SUMS.txt`. Open `.hnapp` packages inside HostNow.
 
 | Platform | File and test scope |
 |---|---|
-| Windows x64 | `hostnow-0.22.0-windows-amd64.exe` has no publisher signature. Tested on Windows with Chrome. |
-| Android 8.0+ | `hostnow-0.22.0-android.apk` for arm64-v8a and x86_64. Same Pilot key, versionCode 26. [Test scope](docs/verification.md). |
+| Windows x64 | `hostnow-0.23.3-windows-amd64.exe` has no publisher signature. Tested on Windows with Chrome. |
+| Android 8.0+ | `hostnow-0.23.3-android.apk` for arm64-v8a and x86_64. Same Pilot key, versionCode 30. [Test scope](docs/verification.md). |
 | macOS / Linux | `darwin-arm64`, `darwin-amd64` and `linux-amd64`. Build and checksum checks only. Run `./filename ui --port 0` and use the private URL printed in the terminal. |
 | Smart Cafe | `smart-cafe-4.0.0.hnapp` requires HostNow 0.12.0 or newer. [Upgrade an existing shop](SUBAPPS.en.md#upgrade). |
 | Moon Village | `moon-village-1.2.0.hnapp` requires HostNow 0.19.0 or newer. [Play a round](SUBAPPS.en.md#moon-village). |

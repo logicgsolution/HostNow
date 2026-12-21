@@ -41,3 +41,30 @@ func TestExampleInspection(t *testing.T) {
 		}
 	}
 }
+
+func TestInspectorPartialAndReferences(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "public"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, src := range map[string]string{
+		"index.html": `<meta name="viewport" content="height=device-width"><img src="/_hostnow/sdk.js"><a href="//example.invalid">check</a>`,
+		"app.js":     `import "https://example.invalid/file.js"; HostNow.session()`,
+		"big.js":     string(make([]byte, 512<<10+1)),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "public", name), []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := Inspect(&ImportPreview{TempDir: dir, DefaultManifest: true})
+	if report.SDK || !report.Partial || !report.DefaultManifest {
+		t.Fatal(report)
+	}
+	counts := map[string]int{}
+	for _, f := range report.Findings {
+		counts[f.Code]++
+	}
+	if counts["external"] != 2 || counts["viewport"] != 1 || counts["sdk"] != 1 || counts["skipped"] != 1 {
+		t.Fatal(counts)
+	}
+}

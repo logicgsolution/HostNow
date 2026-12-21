@@ -6,6 +6,8 @@
 
 | งาน / Task | แนวทาง / Design intent | เอกสารอ้างอิง / Reference |
 |---|---|---|
+| เปิดครั้งแรก / First launch | ผู้ใช้เลือกลอง สร้าง หรือนำเข้า สลับภาษาแล้วคงขั้นตอนเดิม / Try, create or import an app. Changing language keeps the current picture. | [ไทย](../SUBAPPS.md#first-host) · [English](../SUBAPPS.en.md#first-host) |
+| สถานะโฮสต์ / Host Monitor | แยกจำนวนคนออนไลน์จากเซสชันที่ใช้งานในนาทีล่าสุด / Distinguish online guests from sessions active in the past minute. | [ไทย](../SUBAPPS.md#monitor) · [English](../SUBAPPS.en.md#monitor) |
 | เกมหมาป่า / Secret roles | จัดสำรับ หยิบไพ่ และตัดสินใจลับ / Deck, private cards and timed ballots. | [Moon Village](MOON-VILLAGE.md) |
 | แบบสอบถาม / Surveys | สร้างแบบส่วนตัว เปิดรับและดูผล / Draft, publish and review responses. | [Survey Studio](SURVEY-STUDIO.md) |
 | จัดการห้อง / Manage room | แยกการหยุดโฮสต์ ยุติห้อง และล้างคะแนน / Separate hosting, closure and deletion. | [Live Room 3.1](../SUBAPPS.md#live-room) · [English](../SUBAPPS.en.md#live-room) |

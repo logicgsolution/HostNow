@@ -111,9 +111,17 @@ func TestAdminUI_TokenGuardAndLifecycleAPI(t *testing.T) {
 	}
 
 	for _, view := range []string{"?view=summary", ""} {
-		var state engine.State
+		var state struct {
+			engine.State
+			Process *struct {
+				RAM *uint64 `json:"ram_bytes"`
+			} `json:"process"`
+		}
 		headers := map[string]string{adminui.HeaderSystemToken: srv.SystemToken()}
 		readJSON(t, expectStatus(t, exchange(&http.Client{Timeout: 5 * time.Second}, http.MethodGet, srv.URL()+"/api/admin/state"+view, "", headers), http.StatusOK), &state)
+		if state.Process == nil || state.Active == nil || state.Active.ReceivedBytes != 0 || state.Active.SentBytes != 0 {
+			t.Fatal("control polling must not count as guest traffic")
+		}
 		if state.Active == nil || state.Active.RunID != startBody["run_id"] || (len(state.Logs) == 0) != (view != "") || (view != "" && state.Sessions != nil) {
 			t.Fatal("unexpected dashboard detail level", view)
 		}

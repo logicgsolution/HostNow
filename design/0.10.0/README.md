@@ -2,7 +2,7 @@
 
 [English](#en) · [งานออกแบบรุ่นปัจจุบัน](../README.md) · [ต้นแบบสำหรับตรวจระยะ](index.html)
 
-> ต้นแบบนี้บันทึกการออกแบบรุ่น 0.10.0 ในรุ่น 0.22.0 ใช้ **แชร์แอป** เพื่อส่งไฟล์ให้ผู้อื่น [คู่มือปัจจุบัน](../../SUBAPPS.md#transfer)
+> ต้นแบบนี้บันทึกการออกแบบรุ่น 0.10.0 ในรุ่น 0.23.3 ใช้ **แชร์แอป** เพื่อส่งไฟล์ให้ผู้อื่น [คู่มือปัจจุบัน](../../SUBAPPS.md#transfer)
 
 ภาพต้นแบบใช้ชื่อและค่าตัวอย่างเพื่อดูการจัดวางก่อนพัฒนา ปุ่มในต้นแบบใช้แสดงตำแหน่งเท่านั้น โปรแกรมจริงอ่านสถานะจากเครื่อง
 
@@ -35,7 +35,7 @@
 
 [Static prototype](index.html) · [Current design guide](../README.md)
 
-> This prototype records version 0.10.0. In 0.22.0 use **Share app** to exchange packages. [Current instructions](../../SUBAPPS.en.md#transfer)
+> This prototype records version 0.10.0. In 0.23.3 use **Share app** to exchange packages. [Current instructions](../../SUBAPPS.en.md#transfer)
 
 The prototype uses sample names and values to check layout before implementation. Buttons show placement. The live app reads state from the device.
 

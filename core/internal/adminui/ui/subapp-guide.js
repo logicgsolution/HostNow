@@ -29,7 +29,23 @@
     body.scrollTop = 0;
     ready();
   }
+  const example=$("guide-example");
+  function updateExample(){
+    example.hidden=drafts.some(value=>value?.trim());
+    example.textContent=tr("Fill in a sample event survey","ลองใส่โจทย์ตัวอย่างแบบประเมินงาน");
+  }
+  example.onclick=()=>{
+    if(!guide || drafts.some(value=>value?.trim())) return;
+    drafts.splice(0,drafts.length,
+      tr("Event feedback for workshop participants","แบบประเมินสำหรับผู้เข้าร่วมเวิร์กช็อป"),
+      tr("Guests give 1–5 stars and an optional comment. Show confirmation after saving.","ให้ผู้ร่วมงานให้คะแนน 1–5 ดาว เขียนความเห็นได้ และแสดงผลยืนยันเมื่อบันทึกสำเร็จ"),
+      tr("Only the host may read and export responses. Collect no names.","เฉพาะเจ้าของงานดูและส่งออกคำตอบได้ ไม่เก็บชื่อ"),
+      tr("Mobile first, Thai and English, with large tap targets.","รองรับมือถือ ภาษาไทยและอังกฤษ ปุ่มกดง่าย"));
+    render();
+    document.querySelector("#guide-fields textarea")?.focus();
+  };
   function render() {
+    updateExample();
     $("guide-start").textContent = tr("Describe the app you need","อยากได้แอปแบบไหน");
     $("guide-intro").textContent = tr("Fill in any fields now or leave them blank for a reusable template. The prompt includes HostNow’s file layout, permissions and an example manifest.",
       "กรอกเฉพาะที่ต้องการ หรือเว้นว่างเพื่อคัดลอกแม่แบบ พรอมป์ต์จะรวมโครงสร้างไฟล์ สิทธิ์ และตัวอย่าง manifest.json ให้ด้วย");
@@ -41,6 +57,7 @@
       input.value = drafts[i] || "";
       input.addEventListener("input", () => {
         drafts[i] = input.value;
+        updateExample();
         $("guide-output").textContent = promptText();
         ready();
       });

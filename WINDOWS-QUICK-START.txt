@@ -1,32 +1,37 @@
-﻿HostNow 0.22.0 · Windows x64
+﻿HostNow 0.23.3 · Windows x64
 อ่านภาษาไทยได้ทันที / Find “ENGLISH GUIDE” for English
 
 คู่มือภาษาไทย
 =============
 รุ่นทดสอบ EXE ยังไม่มีลายเซ็นผู้เผยแพร่ ตรวจ SHA-256 เทียบกับ SHA256SUMS.txt ก่อนเปิด
-   Get-FileHash -Algorithm SHA256 .\hostnow-0.22.0-windows-amd64.exe
-การทดสอบ 24 ชั่วโมงของรุ่น 0.13.0 หยุดที่ state หลังประมาณ 46 นาที รุ่น 0.22.0 ยังไม่ได้ทดสอบครบ 24 ชั่วโมง
+   Get-FileHash -Algorithm SHA256 .\hostnow-0.23.3-windows-amd64.exe
+การทดสอบ 24 ชั่วโมงของรุ่น 0.13.0 หยุดที่ state หลังประมาณ 46 นาที รุ่น 0.23.3 ยังไม่ได้ทดสอบครบ 24 ชั่วโมง
 กรุณาลองเชื่อมต่อและกู้ไฟล์สำรองก่อนใช้งานจริง เก็บ URL แดชบอร์ดและลิงก์แอดมินไว้เป็นส่วนตัว
 
 เริ่มใช้งานครั้งแรก
-1. ดับเบิลคลิก hostnow-0.22.0-windows-amd64.exe หรือ hostnow.exe ในโฟลเดอร์ bin หน้า Dashboard จะเปิดขึ้น อย่าปิดหน้าต่างโปรแกรมระหว่างงาน
-2. เลือก English หรือ ไทย โปรแกรมจะจำภาษากับ Mini App ที่เปิดสำเร็จล่าสุด
-3. การเปิดครั้งแรกในพื้นที่ว่างจะมี Smart Cafe, Live Room, Survey Studio และ Moon Village เท่านั้น การอัปเดตจะเก็บแอปเดิมและข้อมูลไว้
-4. ถ้ามีงานเก่าอยู่ ให้เลือก แอปของฉัน → แอปที่มากับ HostNow แล้วกด ติดตั้ง เพื่อเพิ่มตัวอย่างที่ต้องการ หรือกด นำเข้า เพื่อติดตั้งไฟล์ .zip / .hnapp ของคุณ ตรวจสิทธิ์และ ID ก่อนอนุมัติ
-5. ใช้เมนู ⋯ ท้ายแถวแอปเพื่อตั้งค่า จัดการข้อมูล สำรอง หรือลบแอป
-6. เลือก Wi-Fi เดียวกัน แล้วกด เปิดโฮสต์ เครื่องจะเลือก IP ภายในและพอร์ตให้ แชร์ QR ให้คนที่ใช้เครือข่ายเดียวกัน เมื่อต้องการสลับแอปให้กดหยุดโฮสต์ก่อน
+1. เปิด hostnow-0.23.3-windows-amd64.exe ให้โปรแกรมทำงานอยู่ตลอดเวลาที่มีผู้เข้าร่วม
+2. ครั้งแรกโปรแกรมใช้ภาษาอังกฤษ กด English หรือ ไทย จากหน้าหลักหรือภาพตัวอย่างนำเข้า ระบบจะจำภาษาที่เลือกไว้
+3. เลือก ลองใช้แอป → Smart Cafe → ทดลองในเครื่องนี้ → เปิดโฮสต์ → เปิดแบบคนทั่วไป หากส่งออเดอร์จะมีการบันทึกจริง
+4. หากต้องการชวนเพื่อน ให้หยุดโฮสต์ เลือก Wi-Fi เดียวกัน แล้วเริ่มใหม่ ใช้มือถืออีกเครื่องบนเครือข่ายเดียวกันที่ไว้ใจได้สแกน QR แชร์เฉพาะลิงก์ผู้เข้าร่วม
+5. ดูคำแนะนำซ้ำได้ที่ แนะนำการใช้งาน ในแถบด้านข้าง หากอัปเดตจากรุ่นเดิมแล้วมีแอปไม่ครบ ไปที่ แอปของฉัน → แอปที่มากับ HostNow
+
+สร้างหรือนำเข้า Mini App ของคุณ
+• สร้างแอป → เปิดคู่มือและเขียนพรอมป์ต์ กรอกโจทย์ 4 ช่องหรือลองใช้แบบประเมินตัวอย่าง คัดลอกพรอมป์ต์ก่อนปิดแดชบอร์ด อย่าใส่ข้อมูลส่วนตัวหรือรหัสผ่าน
+• หากยังไม่มีไฟล์ เลือก นำเข้าแอป → ยังไม่มีไฟล์? ดูตัวอย่าง เพื่อดูภาพประกอบ 3 ขั้นตอนแบบออฟไลน์โดยไม่ติดตั้งแอป
+• กด เลือกไฟล์ Mini App สำหรับไฟล์ .hnapp, .zip และ .hnf ที่เป็นแพ็กเกจ HostNow ตรวจ ID คำเตือน และสิทธิ์ข้อมูล หาก ID ตรงกันอาจเป็นการอัปเดตแอปเดิม หลังอนุมัติ หน้าแนะนำจะเลือก ทดลองในเครื่องนี้ และรอให้กดเปิดโฮสต์
+• ไฟล์ .hnbak มีข้อมูลสำรอง ให้ใช้ สำรองและกู้คืน แล้วกรอกรหัสผ่านเดิม
 
 เปิดด่วนและปรับแบรนด์
 • แตะชื่อแอปที่ต้องการ แล้วดูช่องทางเข้าร่วมใต้ชื่อในแผง เปิดด่วน กดปุ่มเล่นท้ายแถวเพื่อใช้ช่องทางที่จำไว้ของแอปนั้น หากเลือกอินเทอร์เน็ต ให้ตรวจและยืนยันลิงก์สาธารณะทุกครั้ง
 • กดดาวเพื่อปักหมุดแอปไว้บนสุด หรือกด ⋯ → เพิ่มทางลัดบนหน้าจอ เมื่อเปิดทางลัดจะมีหน้าตรวจความพร้อม ให้ยืนยันก่อนโฮสต์ หากย้ายไฟล์ EXE ให้ลบทางลัดเดิมแล้วสร้างใหม่
 • กด ออกแบบแบรนด์ เลือกแอป ใส่ชื่อ โลโก้ รูปปก สีและข้อความ ดูตัวอย่างหน้าต้อนรับและป้าย QR ก่อนบันทึก เลือกปิดหน้าต้อนรับได้ เมื่อต้องการเปลี่ยนให้หยุดโฮสต์ก่อน
 • การปักหมุด แบรนด์และช่องทางที่จำไว้เป็นของเครื่องนี้เท่านั้น การย้ายด้วย .hnapp หรือ .hnbak ต้องตั้งค่าเหล่านี้ใหม่ที่ปลายทาง
-• เมื่อเปิดโฮสต์แล้ว ดูจำนวนผู้เข้าร่วม ระยะเวลา พื้นที่ว่าง และเวลาสำรองล่าสุดได้จากหน้าจอเดียว แตะ รายละเอียดโฮสต์ เพื่อดูเหตุการณ์ล่าสุด
+• แตะ สถานะโฮสต์ เพื่อดูจำนวนคนออนไลน์ CPU และ RAM ข้อมูลรับส่ง เครือข่าย เวลาที่เปิด พื้นที่ว่างและเวลาสำรองล่าสุด แอปที่ไม่มีระบบเรียลไทม์จะแสดงเซสชันที่ใช้งานในนาทีล่าสุด
 
 ตรวจเครื่องและเตรียมสำเนา
 • เลือกแอปแล้วกด สถานะเครื่อง Smart Connection จะแนะนำ Wi-Fi ส่วนตัว อินเทอร์เน็ต หรือการทดลองในเครื่องตามสภาพเครือข่าย เจ้าของเลือกเองก่อนแชร์ผ่านอินเทอร์เน็ต
 • ดูแบตเตอรี่ พื้นที่ว่าง และโควตาข้อมูลแอปก่อนเริ่ม ถ้าเครื่องไม่รายงานแบตเตอรี่ ระบบจะแสดงว่าไม่มีข้อมูล ทดสอบสแกนจากอีกเครื่องก่อนรับผู้ร่วมงาน
-• กด สถานะเครื่อง หรือ รายละเอียดโฮสต์ แล้วเลือก ดูรายงานระบบ เพื่อดูเหตุการณ์ล่าสุดในโปรแกรมและคัดลอกรายงานโดยไม่รวมลิงก์ห้องหรือข้อมูลลูกค้า
+• กด สถานะเครื่อง หรือ สถานะโฮสต์ แล้วเลือก ดูรายงานระบบ เพื่อดูเหตุการณ์ล่าสุดในโปรแกรมและคัดลอกรายงานโดยไม่รวมลิงก์ห้องหรือข้อมูลลูกค้า
 • ในประวัติสำเนา กด ตรวจสอบ เพื่อทดสอบกู้ในพื้นที่ชั่วคราวได้แม้ยังเปิดร้านอยู่ ระบบตรวจสำเนาในเครื่องใหม่ก่อนตัดชุดเก่าทุกครั้ง
 • เมื่อวัดพื้นที่ได้ การตรวจสำเนาต้องเหลืออย่างน้อย 182 MiB บวกสองเท่าของขนาดไฟล์ที่เข้ารหัส หากตรวจไม่ผ่านให้เก็บต้นฉบับไว้ ตรวจพื้นที่ว่าง และลองสำเนาก่อนหน้า
 • กด สำรองล่าสุด เพื่อเปิดหน้าสำรองอัตโนมัติ เลือกเมื่อหยุดโฮสต์หรือทุก 5 นาที 15 นาที หรือ 1 ชั่วโมง กำหนดให้เก็บ 3, 5 หรือ 10 ชุดแล้วกด บันทึก ตั้งแยกแต่ละแอป ค่าเริ่มต้นปิดไว้
@@ -39,7 +44,7 @@
 • การกู้เครือข่ายทำงานเมื่อโปรแกรมและรอบโฮสต์ยังเปิดอยู่ หากปิดโปรแกรม ให้เปิดใหม่และเริ่มงานเอง
 
 การตรวจและย้อนรุ่น
-• หน้าตรวจสิทธิ์มีรายงานตรวจเบื้องต้น คัดลอกไปให้ AI ช่วยแก้ได้ ตรวจโค้ดและทดสอบก่อนใช้งานจริง
+• ตรวจ Mini App ครอบคลุมโครงสร้างไฟล์ manifest.json, JavaScript, SDK, ลิงก์ภายนอก สิทธิ์ และ viewport มือถือ ถ้าไม่แน่ใจ ให้กด คัดลอกรายงานปัญหาสำหรับ AI แล้วกดยกเลิก เมื่อแก้แล้วควรลองบนมือถือ
 • ก่อนอัปเดต ระบบบันทึกและตรวจสำเนาในเครื่องแยก 3 ชุดล่าสุดแม้ปิดตารางไว้ หยุดโฮสต์แล้วเปิด สำรองล่าสุด → ย้อนรุ่น เพื่อเปลี่ยนไฟล์และคงข้อมูลปัจจุบัน ตรวจสิทธิ์และรายการที่จะล้างก่อนยืนยัน เลือก กู้สำเนา หากต้องการข้อมูลเก่าด้วย
 • เมื่อเชื่อมต่อไม่ได้ ให้ลองอีกครั้งที่หน้าเดิม หากที่อยู่เปลี่ยน ให้เจ้าของแชร์ลิงก์หรือ QR ล่าสุด
 
@@ -71,7 +76,7 @@ Smart Cafe รุ่น 4 ใช้ ID smart-cafe แยกจาก hello-site 
   https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/#windows
 
 ดูและปรับข้อมูล Mini App
-• ใช้ Host details → Manage & Export Data เพื่อดูคำตอบและดาวน์โหลด CSV/JSON กด Freeze เพื่อพักการรับคำตอบใหม่ เจ้าของเครื่องยังอ่านและส่งออกตามสิทธิ์ได้
+• ใช้ Host Monitor → Manage & Export Data เพื่อดูคำตอบและดาวน์โหลด CSV/JSON กด Freeze เพื่อพักการรับคำตอบใหม่ เจ้าของเครื่องยังอ่านและส่งออกตามสิทธิ์ได้
 • กด Stop แล้วเลือกไซต์จากรายการ กด Mini App Settings เพื่อดูสรุปหรือแก้ manifest.json กด Review Changes อ่านโควต้าและสิทธิ์ที่แสดง แล้วกด Save Settings
 • กด Mini App Guide ที่แถบบนเพื่อดูโครงสร้าง ZIP และคัดลอกพรอมป์กับ manifest.json ตัวอย่างตามภาษาที่เลือก
 • หากเคยติดตั้งแบบสอบถามตัวอย่าง ให้เลือก ZIP รุ่นใหม่ผ่าน Import และตรวจผล Safe Update ก่อนกด Approve & Install ระบบเก็บคำตอบชุดเดิมไว้
@@ -109,39 +114,44 @@ Smart Cafe รุ่น 4 ใช้ ID smart-cafe แยกจาก hello-site 
 1. กด Stop และปิดโปรแกรม HostNow ให้เรียบร้อย
 2. พิมพ์ %LOCALAPPDATA%\HostNow ในแถบที่อยู่ของ File Explorer แล้วคัดลอกทั้งโฟลเดอร์ HostNow ไปยังที่เก็บสำรอง หากเปิดด้วย --data-dir ให้คัดลอกโฟลเดอร์ที่ระบุไว้ตอนเปิด
 3. คัดลอกไฟล์สำรองไปยังโฟลเดอร์ทดสอบแยก เปิด PowerShell ในโฟลเดอร์ที่มีไฟล์ EXE แล้วรันโดยเปลี่ยนพาธตัวอย่างเป็นพาธที่คัดลอกไว้
-   .\hostnow-0.22.0-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
+   .\hostnow-0.23.3-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
 4. ตรวจรายการไซต์และจำนวนคำตอบในเมนู Manage Data แล้วลองส่งออก CSV/JSON จากชุดกู้คืน
 
 ตรวจว่าไฟล์ที่กู้เปิดได้และจำนวนรายการตรงกันก่อนย้ายหรือลบข้อมูลต้นทาง
 
 ENGLISH GUIDE
 =============
-HostNow 0.22.0 · Windows x64
+HostNow 0.23.3 · Windows x64
 
 This Pilot EXE has no publisher signature. Check the SHA-256 against SHA256SUMS.txt before opening.
-   Get-FileHash -Algorithm SHA256 .\hostnow-0.22.0-windows-amd64.exe
-The 0.13.0 Windows soak test stopped in state after about 46 minutes. A full 24-hour run remains unverified on 0.22.0.
+   Get-FileHash -Algorithm SHA256 .\hostnow-0.23.3-windows-amd64.exe
+The 0.13.0 Windows soak test stopped in state after about 46 minutes. A full 24-hour run remains unverified on 0.23.3.
 Rehearse joining and restoring data before an event. Keep dashboard and admin links private.
 
 First launch
-1. Open hostnow-0.22.0-windows-amd64.exe or bin\hostnow.exe. The dashboard opens. Keep the host process running throughout the event.
-2. Select English or Thai. HostNow remembers your language and last successful app.
-3. A fresh library includes Smart Cafe, Live Room, Survey Studio and Moon Village. Updating keeps existing apps and their data.
-4. On an existing installation use My apps → Included apps to install missing apps. To install a .zip or .hnapp choose Import and check the ID and permissions before approving.
-5. Open ⋯ at the end of an app row for settings, data, backups or removal.
-6. Choose Same Wi-Fi and press Start hosting. HostNow selects the private address and port. Show the guest QR to people on the same network. Press Stop before switching apps.
+1. Open hostnow-0.23.3-windows-amd64.exe. Keep it running while guests are connected.
+2. English is the default. Select English or ไทย on the dashboard or inside the picture guide. HostNow remembers this choice.
+3. Choose Try an app → Smart Cafe → This device only → Start hosting → Open as Guest. Test orders are real records.
+4. To invite guests, stop hosting, choose Same Wi-Fi and start again. Scan the QR with another device on the same trusted network. Only share the guest link.
+5. To reopen the guide, select Getting started in the sidebar. After an upgrade, find missing apps in My apps → Included apps.
+
+Create or import your own Mini App
+• Create an app → Open the prompt guide. Fill in the four fields or try the event survey example. Copy the prompt before closing the dashboard. Do not include private data or passwords.
+• No file yet? Choose Import an app → No file yet? See an example. The three pictures are available offline and do not install an app.
+• Choose Mini App file accepts .hnapp, .zip and compatible .hnf packages. Inspect the app ID, warnings and data access. A matching ID may update an installed app. After approval, the guide selects This device only and waits for Start hosting.
+• A .hnbak file includes data. Use Backup & restore and enter the original password.
 
 Quick launch and branding
 • Select an app and check the connection in Quick launch. Use the play icon to reuse that app’s saved mode. Internet mode always asks you to confirm the public link.
 • Star an app to pin it or use ⋯ → Add device shortcut. Confirm readiness before hosting from a shortcut. Recreate the shortcut after moving the EXE.
 • Open Branding and select an app. Edit its name, logo, cover, color and message. Preview the QR poster and optional welcome page. Stop the host before editing.
 • Pins, branding and saved connection choices stay on this device. Set them again after a .hnapp or .hnbak transfer.
-• While hosting, check guest count, duration, free space and last backup. Open Host details for recent events.
+• Tap Host Monitor for online guests, CPU and RAM, guest traffic, connection, uptime, free space and the last local backup. Apps without realtime show sessions active in the last minute.
 
 Health and recovery
 • Select the app and open Device health. Smart Connection suggests private Wi-Fi, Internet or a local rehearsal. You decide when to share over the Internet.
 • Check battery, free space and data quota. Battery may be unavailable. Test the QR from a second device.
-• Open Device health or Host details → View diagnostics. Copy the report before closing. It omits room links and customer data.
+• Open Device health or Host Monitor → View diagnostics. Copy the report before closing. It omits room links and customer data.
 • Under Local history choose Verify to try a restore in temporary storage while the shop stays open. New local copies are tested before older copies are removed.
 • When measurable, verification requires at least 182 MiB plus twice the encrypted file size free. If it fails keep the original, check space and try an earlier copy.
 • Open Last backup. Select normal stop only, every 5 minutes, every 15 minutes or hourly. Keep 3, 5 or 10 copies and save. Scheduling starts off for each app.
@@ -154,7 +164,7 @@ If the network drops
 • Network recovery needs a running host process and active run. If the program closes, reopen it and resume or start the host yourself.
 
 Inspection and rollback
-• Review static checks before import. You can copy the findings for your AI. Review and test the app before use.
+• Mini App Inspector checks file structure, manifest.json, JavaScript, SDK use, external links, permissions and the mobile viewport. If unsure, choose Copy issue report for AI and cancel. Test the corrected app on a phone.
 • Three verified pre-update backups are kept separately, even with scheduled backups off. Stop hosting, then open Last backup → Revert app for code and settings with current data. Review permissions and any data clearing first. Use Restore copy for historical data.
 • Retry on the current page after a disconnection. If the address changes, ask the host for the new link or QR.
 
@@ -186,7 +196,7 @@ Choosing a connection
   https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/#windows
 
 Manage Mini App data
-• Host details → Manage & Export Data shows responses and offers CSV or JSON. Freeze pauses new Store writes. The owner can still read and export according to permissions.
+• Host Monitor → Manage & Export Data shows responses and offers CSV or JSON. Freeze pauses new Store writes. The owner can still read and export according to permissions.
 • Stop and select the app. Use Mini App Settings to inspect or edit manifest.json. Select Review Changes, check limits and permissions, then Save Settings.
 • The Mini App Guide includes ZIP structure, prompts and sample manifests in the selected language.
 • To update an existing sample survey, import its new ZIP. Review the safe update before approving installation with existing responses.
@@ -224,5 +234,5 @@ Test a complete Windows data directory copy
 1. Stop hosting and exit HostNow completely.
 2. In File Explorer open %LOCALAPPDATA%\HostNow and copy the whole directory to backup storage. If you set --data-dir, copy that directory instead.
 3. Make a separate test copy of the backup. In PowerShell beside the EXE, replace the sample directory with the test copy’s location.
-   .\hostnow-0.22.0-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
+   .\hostnow-0.23.3-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
 4. Check installed apps and record counts in Manage data. Try a CSV or JSON export. Confirm that restored files and counts match before moving or deleting the source.

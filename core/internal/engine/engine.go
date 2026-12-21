@@ -51,7 +51,10 @@ type ActiveHostInfo struct {
 	HasStore          bool            `json:"has_store,omitempty"`
 	StoreFull         bool            `json:"store_full,omitempty"`
 	TunnelDNSFallback bool            `json:"tunnel_dns_fallback,omitempty"`
+	RecentGuests      int             `json:"recent_guests"`
 	ActiveGuests      int             `json:"active_guests"`
+	ReceivedBytes     uint64          `json:"received_bytes"`
+	SentBytes         uint64          `json:"sent_bytes"`
 	OnlineGuests      *int            `json:"online_guests,omitempty"`
 	GameMaster        *GameMasterInfo `json:"game_master,omitempty"`
 	MaxSessions       int             `json:"max_sessions"`
@@ -380,13 +383,13 @@ func (e *Engine) snapshot(details bool) State {
 	}
 	if e.active != nil {
 		info := e.active.info
+		info.ActiveGuests, info.RecentGuests = e.active.authMgr.SessionCounts()
 		if details {
 			state.Sessions = e.active.authMgr.ListSessions()
 			info.ActiveGuests = len(state.Sessions)
-		} else {
-			info.ActiveGuests = e.active.authMgr.ActiveCount()
 		}
 		info.OnlineGuests = e.active.srv.OnlineGuests()
+		info.ReceivedBytes, info.SentBytes = e.active.srv.Traffic()
 		state.Active = &info
 	}
 	return state

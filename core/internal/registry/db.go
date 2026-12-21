@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS open_runs (
     site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
     run_id TEXT NOT NULL, started_at TEXT NOT NULL, frozen INTEGER NOT NULL, store_full INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS introduction (id INTEGER PRIMARY KEY CHECK(id=1));
 CREATE TABLE IF NOT EXISTS backup_plans (
     site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
     minutes INTEGER NOT NULL, keep INTEGER NOT NULL, secret TEXT NOT NULL,
@@ -143,6 +144,17 @@ CREATE TABLE IF NOT EXISTS backup_plans (
 	}
 
 	return &Registry{db: db}, nil
+}
+
+// Returning hosts never need to dismiss the introduction after upgrading.
+func (r *Registry) NeedsIntroduction(ctx context.Context) bool {
+	var first bool
+	err := r.db.QueryRowContext(ctx, "SELECT NOT EXISTS (SELECT 1 FROM introduction) AND NOT EXISTS (SELECT 1 FROM last_host)").Scan(&first)
+	return err == nil && first
+}
+func (r *Registry) DismissIntroduction(ctx context.Context) error {
+	_, err := r.db.ExecContext(ctx, "INSERT OR IGNORE INTO introduction(id) VALUES(1)")
+	return err
 }
 
 func (r *Registry) LastHost(ctx context.Context) string {

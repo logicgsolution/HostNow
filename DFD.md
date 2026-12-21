@@ -1,12 +1,12 @@
-# HostNow 0.22.0 · การไหลของข้อมูล / Data flow diagrams
+# HostNow 0.23.3 · การไหลของข้อมูล / Data flow diagrams
 
 [ข้อกำหนดภาษาไทย](SPEC.md) · [English specification](SPEC.en.md) · [คู่มือไทย](SUBAPPS.md) · [User guide](SUBAPPS.en.md)
 
 [ภาพรวม / Context](#context) · [การติดตั้ง / Install](#install) · [รอบงาน / Hosting](#run) · [สิทธิ์ / Access](#access) · [ข้อมูล / Store](#store) · [เหตุการณ์ / Live](#phase-3) · [Android](#android-pilot) · [สำรอง / Backup](#backup) · [แหล่งข้อมูล / Dictionary](#dictionary)
 
-แผนภาพอ้างอิงโค้ดรุ่น 0.22.0 สี่เหลี่ยมแทนผู้ใช้หรือส่วนประกอบนอกกระบวนการ มุมมนแทนขั้นตอน ทรงกระบอกแทนที่เก็บข้อมูล ลูกศรบอกทิศทางข้อมูลหรือคำสั่ง เลข D อ้างอิงตารางท้ายเอกสาร
+แผนภาพอ้างอิงโค้ดรุ่น 0.23.3 สี่เหลี่ยมแทนผู้ใช้หรือส่วนประกอบนอกกระบวนการ มุมมนแทนขั้นตอน ทรงกระบอกแทนที่เก็บข้อมูล ลูกศรบอกทิศทางข้อมูลหรือคำสั่ง เลข D อ้างอิงตารางท้ายเอกสาร
 
-These diagrams describe the 0.22.0 implementation. Rectangles represent users or external components, rounded nodes represent actions and cylinders represent stores. Arrows show commands or data direction. D numbers refer to the dictionary below.
+These diagrams describe the 0.23.3 implementation. Rectangles represent users or external components, rounded nodes represent actions and cylinders represent stores. Arrows show commands or data direction. D numbers refer to the dictionary below.
 
 <a id="context"></a>
 
@@ -31,6 +31,10 @@ flowchart TB
 **ไทย** เจ้าของติดตั้งได้หลาย Mini App เปิดทีละแอปในพื้นที่ข้อมูลเดียว ใช้เฉพาะเครื่อง LAN หรือ Tunnel ตามที่เลือก เส้นทาง LAN และ Tunnel เป็นทางเลือก ลิงก์เข้าร่วมพาไปยังหน้าแขกเท่านั้น
 
 **English** One data directory holds several Mini Apps and runs one at a time. Local only, LAN and tunnel are alternative modes. Join links lead to the guest surface. The control dashboard stays on the host.
+
+**ไทย** หน้าแนะนำบันทึกภาษาที่เลือกและสถานะการแนะนำไว้ในเครื่อง การดูตัวอย่างนำเข้าใช้ภาพประกอบ จึงไม่อ่านไฟล์ของผู้ใช้หรือติดตั้งแอป เมื่อเริ่มโฮสต์ [Host Monitor](SUBAPPS.md#monitor) จะแสดงปริมาณข้อมูลที่เซิร์ฟเวอร์ฝั่งแขกรับส่ง รวมถึง WebSocket โดยไม่นับการใช้งานหน้าแผงควบคุมของเจ้าของเครื่อง
+
+**English** HostNow stores the language choice and onboarding state locally. The illustrated import walkthrough reads no user files and installs nothing. During hosting, [Host Monitor](SUBAPPS.en.md#monitor) measures traffic on the guest server, including WebSocket traffic. The owner's local dashboard is excluded.
 
 <a id="phase-1"></a>
 <a id="install"></a>

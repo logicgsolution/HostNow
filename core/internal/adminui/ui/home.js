@@ -63,6 +63,7 @@ function renderQuickChoice(site,choice) {
 function selectApp(id,reveal=false) {
   state.selectedSiteId = id;
   if (reveal) {
+    document.dispatchEvent(new Event("hostnow:select"));
     setLibrary(false);
     toggleSearch(false);
   }
@@ -186,15 +187,36 @@ function renderMetrics(check) {
   $("auto-open").setAttribute("aria-label",t("Manage auto backup. Last backup ","จัดการสำรองอัตโนมัติ สำรองล่าสุด ")+backup);
   $("auto-open").title = check.site ? t("Manage auto backup","ตั้งค่าการสำรองอัตโนมัติ") + (state.latest[id]?" · "+localTimestamp(state.latest[id]):"") : t("Read-only app","แอปแบบอ่านอย่างเดียว");
   if(!state.active) return;
-  const elapsed = Math.max(0,Math.floor((Date.now()-Date.parse(state.active.started_at))/1000));
-  const time = [Math.floor(elapsed/3600),Math.floor(elapsed/60)%60,elapsed%60].map(n=>String(n).padStart(2,"0")).join(":");
-  const items = [[t("Uptime","เปิดมาแล้ว"),time],[t("Free space","พื้นที่ว่าง"),disk],
-    [t("Last backup","สำรองล่าสุด"),backupLabel(id)]];
-  if(!ANDROID_HOST && battery!=="—") items.splice(1,0,[t("Battery","แบตเตอรี่"),battery]);
-  $("live-metrics").style.gridTemplateColumns = "repeat("+items.length+",1fr)";
-  $("live-metrics").innerHTML = items.map(([label,val])=>`<span>${label}<b>${val}</b></span>`).join("");
+  const a=state.active, proc=state.process||{};
+  const seconds=Math.max(0,Math.floor((Date.now()-Date.parse(a.started_at))/1000));
+  const time=elapsedClock(seconds);
+  const cpu=proc.cpu_percent==null?"—":proc.cpu_percent.toFixed(1)+"%";
+  const ram=proc.ram_bytes==null?"—":displaySpace(proc.ram_bytes);
+  const ramLabel=proc.peak?t("Peak RAM","RAM สูงสุด"):"RAM";
+  const items=[[t("Uptime","เปิดมาแล้ว"),time],["CPU",cpu],[ramLabel,ram]];
+  $("live-metrics").innerHTML='<strong>'+art.icon("pulse")+t("Host Monitor","สถานะโฮสต์")+art.icon("right")+'</strong>'+
+    items.map(([label,val])=>'<span>'+label+'<b>'+val+'</b></span>').join("");
+  const connection=a.mode==="lan"?"LAN":"Cloudflare";
+  $("monitor-network").textContent=(a.local_only&&!a.auto_lan?"":connection+" · ")+hostLabel();
+  $("monitor-network").classList.toggle("attention",!state.connected || (!canShare() && (!a.local_only || !!a.auto_lan)));
+  const metrics=[
+    [a.online_guests==null?t("Active in last min","ใช้งานใน 1 นาที"):t("Online now","ออนไลน์ตอนนี้"),a.online_guests??a.recent_guests],
+    [t("Uptime","เปิดมาแล้ว"),time],["CPU",cpu],[ramLabel,ram],
+    [t("↓ Received","↓ รับข้อมูล"),displaySpace(a.received_bytes)],[t("↑ Sent","↑ ส่งข้อมูล"),displaySpace(a.sent_bytes)],
+    [t("Free space","พื้นที่ว่าง"),displaySpace(h.free_bytes),check.rows[2][3]],
+    [t("Battery","แบตเตอรี่"),battery,check.rows[1][3]]
+  ];
+  $("monitor-grid").innerHTML=metrics.map(([k,v,warn])=>'<div><dt>'+k+'</dt><dd class="'+(warn?'attention':'')+'">'+v+'</dd></div>').join("");
+  const failed=state.backups[id]?.failed;
+  $("monitor-copy").textContent=(failed?t("Last attempt failed · ","ครั้งล่าสุดไม่สำเร็จ · "):"")+
+    (state.latest[id]?localTimestamp(state.latest[id]):failed?t("No copy","ยังไม่มีสำเนา"):backupLabel(id));
+  $("monitor-copy").classList.toggle("attention",!!failed);
+  $("monitor-note").textContent=(!state.connected?t("Last known values. ","แสดงค่าก่อนขาดการเชื่อมต่อ "):"")+
+    (a.online_guests==null?t("Recent sessions are estimated from requests. ","นับเซสชันที่ส่งคำขอในนาทีล่าสุดแทนจำนวนออนไลน์ "):"")+
+    t("CPU and RAM cover the HostNow process. Guest traffic includes local previews since starting or resuming. A dash means no reading.",
+      "CPU และ RAM ของโปรเซส HostNow ยอดรับส่งรวมการทดลองในเครื่องตั้งแต่เปิดหรือกู้รอบนี้ ขีดหมายถึงยังไม่มีข้อมูล");
 }
-$("live-metrics").onclick = ()=>$("details-btn").click();
+
 
 function renderActivity() {
   const recent = state.sites.filter(s=>profile(s.site_id).last_used).sort((a,b)=>
@@ -238,6 +260,8 @@ function reviewShortcut() {
   if(!pendingShortcut || !state.connected || state.starting || state.importing || state.pendingPreviewId || document.querySelector("dialog[open]")) return;
   const id = pendingShortcut;
   pendingShortcut = null;
+  window.hostNowFirstLaunch=false;
+  document.dispatchEvent(new Event("hostnow:shortcut"));
   if(state.active) return showToast(t("A host is already running.","มีโฮสต์ทำงานอยู่แล้ว"));
   if(!state.sites.some(s=>s.site_id===id && s.status==="ready")) return showToast(t("App unavailable.","ไม่พบแอปที่พร้อมใช้งาน"));
   selectApp(id,true);

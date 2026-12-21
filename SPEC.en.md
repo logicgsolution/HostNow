@@ -1,10 +1,10 @@
-# HostNow 0.22.0 technical specification
+# HostNow 0.23.3 technical specification
 
 [ไทย](SPEC.md) · **English** · [Start here](README.en.md) · [Mini Apps](SUBAPPS.en.md) · [Data flows](DFD.md) · [Test evidence](docs/verification.md)
 
 [Platforms](#platform) · [Network](#network) · [Storage](#data) · [Install](#import) · [Permissions](#permissions) · [Quotas](#limits) · [Store](#store-api) · [WebSocket](#realtime) · [Control](#control) · [Recovery](#continuity) · [Test scope](#validation)
 
-This specification covers version 0.22.0 as of 21 December 2026. A **Mini App** maps to a Core `site` identified by `site_id`. A data directory can hold multiple apps, with one writer and one active host at a time. A `run_id` identifies a hosting round, a `session_id` identifies a session in that round and a `record_id` identifies a stored record.
+This specification covers version 0.23.3 as of 21 December 2026. A **Mini App** maps to a Core `site` identified by `site_id`. A data directory can hold multiple apps, with one writer and one active host at a time. A `run_id` identifies a hosting round, a `session_id` identifies a session in that round and a `record_id` identifies a stored record.
 
 <a id="windows-quick-start"></a>
 <a id="android-quick-start"></a>
@@ -19,7 +19,7 @@ This specification covers version 0.22.0 as of 21 December 2026. A **Mini App** 
 - **Windows x64** runs the [Go Core](core/cmd/hostnow/main.go) with an embedded dashboard in a local browser. Launch the EXE or follow the [Windows quick start](WINDOWS-QUICK-START.txt). Place `--data-dir` before the subcommand. `--port 0` requests an available port. The control and guest ports are separate.
 - **Android** opens a dashboard in the APK to select an app and connection. [HostActivity](android/src/app/hostnow/android/HostActivity.java) manages a WebView and file actions. [HostService](android/src/app/hostnow/android/HostService.java) runs a foreground service, bridges to Go via JNI and monitors power and networking. The UI and service have separate lifecycles. The OS may still terminate the service.
 - **macOS and Linux** builds provide a CLI. Run `ui` and open the private terminal URL. Only compilation and hashes were checked. [Flutter](flutter_app/README.md) is experimental. This release contains no iOS host.
-- **Language and layout**. The dashboard remembers Thai or English. Individual apps control their own translations. Mobile uses More and row menus. Desktop places health near Quick launch. The live view separates stopping from freezing writes. [Design notes](design/README.md).
+- **Language and layout**. A new data directory starts in English. [Language preferences](core/internal/registry/db.go) persist across launches. Switching languages updates the [import walkthrough](core/internal/adminui/ui/introduction.js) in place. The prompt guide has an independent language control. Mini Apps control their own translations. [Design notes](design/README.md).
 
 Use these PowerShell commands individually from the repository root after [building](README.en.md#build). Exit the process using the same directory between commands. Review permissions on import. Type `stop` during CLI hosting to end a round. These examples keep hosting local.
 
@@ -218,6 +218,9 @@ Every route below uses the `/api/admin` prefix and requires system authorization
 | Request | Contract |
 |---|---|
 | `GET /state?view=summary` | Read the summary. Check `active.run_id` and `host_status` before acting. |
+| `PUT /language` | Save `{"language":"en"}` or `{"language":"th"}` in the registry. Unsupported values return HTTP 400. The reply contains the saved language. |
+| `PUT /introduction` | Dismiss the guide for this data directory. Requires the system token. Successful hosting also suppresses automatic guidance. |
+| `GET /state` | While hosting, both views return `process.cpu_percent` (all cores), `process.ram_bytes` and `process.peak` (true for peak RAM). Null means unavailable. CPU requires two samples. The active host includes guest socket counters `received_bytes`, `sent_bytes` and `recent_guests` (sessions active in 60 seconds). Only realtime apps report `online_guests`. |
 | `POST /start` | Supply `site_id`, `mode`, `lan_ip` and `port` as applicable. Include `resume_id` to recover a selected round. |
 | `POST /stop` | Send `{"run_id":"…"}` for the intended round. Missing ID returns 400. A changed round returns 409 `run_changed`. Reload and confirm intent before retrying. |
 | `POST /recovery/dismiss` | Dismiss an offer with `site_id` and `run_id`. |
@@ -248,7 +251,7 @@ Every route below uses the `/api/admin` prefix and requires system authorization
 
 [ไทย](SPEC.md#validation)
 
-## Verification for 0.22.0
+## Verification for 0.23.3
 
 - [Package inspection](core/internal/importer/inspect.go) reads staged HTML, CSS and JS without executing app code or loading remote resources. Limits are 512 KiB per file, 4 MiB total and 32 findings. Partial reports are labelled. Findings are advisory. Existing manifest and permission checks remain mandatory.
 - [Pre-update snapshots](core/internal/engine/backup.go) are encrypted, read back and verified under the installation lock. Verification failure cancels the update. Three versions are retained separately. Rollback requires review and uses the current database with the original ID. Use Restore copy to retrieve older data separately.

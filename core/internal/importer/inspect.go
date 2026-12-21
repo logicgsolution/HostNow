@@ -25,15 +25,17 @@ type Finding struct {
 	Line int    `json:"line,omitempty"`
 }
 type Inspection struct {
-	Pages    int       `json:"pages"`
-	Scripts  int       `json:"scripts"`
-	SDK      bool      `json:"sdk"`
-	Findings []Finding `json:"findings"`
-	Partial  bool      `json:"partial"`
+	DefaultManifest bool      `json:"default_manifest,omitempty"`
+	Pages           int       `json:"pages"`
+	Scripts         int       `json:"scripts"`
+	SDK             bool      `json:"sdk"`
+	Findings        []Finding `json:"findings"`
+	Partial         bool      `json:"partial"`
 }
 
-var externalCall = regexp.MustCompile(`(?i)(?:fetch|import|WebSocket|EventSource|importScripts)\s*\(\s*["'` + "\x60" + `](?:https?:|wss?:)?//`)
+var externalCall = regexp.MustCompile(`(?i)(?:(?:fetch|import|WebSocket|EventSource|importScripts|sendBeacon)\s*\(|\b(?:from|import)\s+)\s*["'` + "\x60" + `](?:https?:|wss?:)?//`)
 var cssURL = regexp.MustCompile(`(?i)url\(\s*['"]?([^)'"]+)|@import\s+['"]([^'"]+)`)
+var viewportWidth = regexp.MustCompile(`(?i)(?:^|[,;\s])width\s*=\s*device-width(?:$|[,;\s])`)
 var sdkUse = regexp.MustCompile(`\bHostNow\s*\.\s*(?:rt|store|session|newKey)\b`)
 
 func (r *Inspection) add(file, code string, line int) {
@@ -68,7 +70,6 @@ func (r *Inspection) asset(tree fs.FS, file, ref string) {
 		return
 	}
 	if u.Path == "/_hostnow/sdk.js" {
-		r.SDK = true
 		return
 	}
 	base, _, _ := strings.Cut(file, "/")
@@ -111,11 +112,14 @@ func (r *Inspection) page(tree fs.FS, file string, b []byte) {
 				r.add(file, "inline", 0)
 			}
 		case markup.StartTagCloseToken, markup.StartTagVoidToken:
-			if tag == "meta" && strings.EqualFold(attrs["name"], "viewport") && strings.Contains(strings.ToLower(attrs["content"]), "device-width") {
+			if tag == "meta" && strings.EqualFold(attrs["name"], "viewport") && viewportWidth.MatchString(attrs["content"]) {
 				mobile = true
 			}
 			if tag == "script" {
 				typ := strings.ToLower(attrs["type"])
+				if src, err := url.Parse(strings.TrimSpace(attrs["src"])); err == nil && src.Scheme == "" && src.Host == "" && src.Path == "/_hostnow/sdk.js" && (typ == "" || typ == "module" || strings.Contains(typ, "javascript")) {
+					r.SDK = true
+				}
 				script = attrs["src"] == "" && (typ == "" || typ == "module" || strings.Contains(typ, "javascript"))
 			}
 			if tag == "link" && strings.Contains(strings.ToLower(attrs["rel"]), "stylesheet") {
@@ -123,6 +127,13 @@ func (r *Inspection) page(tree fs.FS, file string, b []byte) {
 			}
 			if v, ok := attrs["src"]; ok {
 				r.asset(tree, file, v)
+			}
+			for _, key := range []string{"href", "action", "formaction", "poster", "data"} {
+				if ref := strings.TrimSpace(attrs[key]); ref != "" {
+					if u, err := url.Parse(ref); err == nil && (u.Host != "" || strings.HasPrefix(ref, "//") || strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")) {
+						r.add(file, "external", 0)
+					}
+				}
 			}
 			if tag == "base" {
 				r.add(file, "invalid_path", 0)
@@ -162,7 +173,7 @@ func Inspect(preview *ImportPreview) *Inspection {
 	if preview == nil || preview.ConfigOnly {
 		return nil
 	}
-	r := &Inspection{Findings: []Finding{}}
+	r := &Inspection{DefaultManifest: preview.DefaultManifest, Findings: []Finding{}}
 	root, err := os.OpenRoot(preview.TempDir)
 	if err != nil {
 		r.Partial = true

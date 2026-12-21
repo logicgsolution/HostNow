@@ -185,3 +185,21 @@ func TestAuthManager_JoinRateLimitAndCSRF(t *testing.T) {
 		t.Errorf("expected 200 with valid CSRF header, got %d", rec2.Code)
 	}
 }
+
+func TestRecentGuests(t *testing.T) {
+	now := time.Now()
+	mgr := auth.NewManager("demo", "Demo", 2, 10*time.Minute)
+	mgr.SetClock(func() time.Time { return now })
+	if _, err := mgr.Join("192.168.1.12", mgr.RoomToken()); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		step          time.Duration
+		total, recent int
+	}{{time.Minute, 1, 1}, {time.Second, 1, 0}, {10 * time.Minute, 0, 0}} {
+		now = now.Add(tc.step)
+		if total, recent := mgr.SessionCounts(); total != tc.total || recent != tc.recent {
+			t.Fatalf("total %d recent %d", total, recent)
+		}
+	}
+}

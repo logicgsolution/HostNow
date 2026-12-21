@@ -54,6 +54,7 @@
             <button id="activity-open" class="" type="button" data-icon="clock"><span data-th="ประวัติการทำงาน">Activity</span></button>
           </div>
           <div class="foot">
+            <button type="button" id="intro-replay" data-icon="play"><span data-th="แนะนำการใช้งาน">Getting started</span></button>
             <button type="button" class="menu-action" data-forward="subapp-guide-open" data-icon="book"><span data-th="คู่มือสร้างแอป">Mini App guide</span></button>
             <button type="button" class="menu-action" data-forward="support-open" data-icon="heart"><span data-th="สนับสนุน HostNow">Support HostNow</span></button>
           </div>
@@ -63,9 +64,67 @@
             <h1 id="home-title" data-th="ภาพรวมโฮสต์">Host overview</h1>
             <div class="home-logo"><img src="/assets/logo.svg" alt="">HostNow</div>
             <em id="home-state" role="status"></em>
-            <div id="language-dock"></div>
+            <div id="language-dock" class="ui-languages" role="group" aria-label="Language" data-th-label="ภาษา">
+              <button type="button" data-ui-lang="en" lang="en">English</button>
+              <button type="button" data-ui-lang="th" lang="th">ไทย</button>
+            </div>
           </header>
           <div id="recovery-list" aria-live="polite"></div>
+          <section id="intro" hidden aria-labelledby="intro-heading">
+            <div class="intro-bar">
+              <span id="intro-progress"></span>
+              <button type="button" id="intro-skip" data-th="ข้ามคำแนะนำ">Skip guide</button>
+            </div>
+            <div id="intro-paths" role="group" aria-label="Get started" data-th-label="เลือกวิธีเริ่มต้น">
+              <button type="button" data-path="try" data-icon="grid"><span data-th="ลองใช้แอป">Try an app</span></button>
+              <button type="button" data-path="create" data-icon="plus"><span data-th="สร้างแอป">Create an app</span></button>
+              <button type="button" data-path="import" data-icon="upload"><span data-th="นำเข้าแอป">Import an app</span></button>
+            </div>
+            <div class="intro-grid">
+              <div class="intro-copy">
+                <h2 id="intro-heading" tabindex="-1"></h2>
+                <p id="intro-info"></p>
+                <div id="intro-art" aria-hidden="true"></div>
+              </div>
+              <div>
+                <h3 id="intro-question"></h3>
+                <div id="intro-create" class="intro-lesson" hidden>
+                  <ol>
+                    <li><b data-th="บอกว่าใครจะใช้และทำอะไร">Describe who will use it and why</b>
+                      <p data-th="เช่น ให้ผู้ร่วมงานให้คะแนน 1–5 ดาว และให้เจ้าของงานดูผลได้คนเดียว">For example, let guests rate an event from 1 to 5 stars. Only the host can read the results.</p></li>
+                    <li><b data-th="คัดลอกพรอมป์ต์ไปให้ AI">Copy the prompt into your AI chat</b>
+                      <p data-th="กรอกโจทย์ในคู่มือ กดคัดลอกพรอมป์ต์ แล้วนำไปวางใน AI ที่คุณใช้ อย่าใส่ข้อมูลส่วนตัวหรือรหัสผ่าน">Fill in the guide, choose Copy prompt and paste it into your preferred AI. Leave out personal data and passwords.</p></li>
+                    <li><b data-th="เตรียมไฟล์สำหรับนำเข้า">Prepare the app package</b>
+                      <p data-th="ขอไฟล์ .hnapp หรือ .zip ถ้าได้โค้ดแยก ให้บันทึกตามชื่อไฟล์แล้วบีบอัด manifest.json กับ public/ ไว้ด้วยกัน เพิ่ม admin/ ถ้ามี">Ask for a .hnapp or .zip. If you get code, save each file by name. ZIP manifest.json and public/ together, including admin/ if present.</p></li>
+                  </ol>
+                  <button type="button" class="intro-action" id="intro-prompt" data-icon="book" aria-haspopup="dialog"><span data-th="เปิดคู่มือและเขียนพรอมป์ต์">Open the prompt guide</span></button>
+                  <button type="button" id="intro-to-import" data-th="มีไฟล์แล้ว ไปขั้นตอนนำเข้า">I have a file. Show me how to import it</button>
+                </div>
+                <div id="intro-import" class="intro-lesson" hidden>
+                  <button type="button" id="intro-example" data-icon="book" aria-haspopup="dialog" aria-controls="import-example">
+                    <span><b data-th="ยังไม่มีไฟล์? ดูตัวอย่าง">No file yet? See an example</b>
+                    <small data-th="ดูภาพ 3 ขั้นตอน โดยไม่ต้องติดตั้งแอป">Three pictures, no installation needed</small></span>
+                    <span data-icon="right"></span>
+                  </button>
+                  <ol>
+                    <li><b data-th="เลือกไฟล์จากแหล่งที่ไว้ใจ">Choose a file from a trusted source</b>
+                      <p data-th="เลือก .hnapp หรือ .zip ได้เลยโดยไม่ต้องแตกไฟล์ รองรับ .hnf ที่เป็นแพ็กเกจ HostNow ด้วย">Select a .hnapp or .zip without unpacking it. A .hnf file must contain a HostNow package.</p></li>
+                    <li><b data-th="ตรวจแอปก่อนอนุมัติ">Check the app before approving</b>
+                      <p data-th="ดู ID แอป สิทธิ์ข้อมูล และลิงก์ภายนอกในหน้าตรวจ Mini App ถ้าไม่แน่ใจ ให้คัดลอกรายงานปัญหาสำหรับ AI แล้วกดยกเลิก">Review the app ID, data access and external links in Mini App Inspector. If unsure, copy the issue report for AI and cancel.</p></li>
+                    <li><b data-th="ติดตั้งแล้วลองในเครื่อง">Install and try it privately</b>
+                      <p data-th="ถ้า ID ซ้ำ ให้ตรวจว่าเป็นแอปที่ต้องการอัปเดต เมื่ออนุมัติแล้ว เลือกทดลองในเครื่องนี้ แล้วกดเปิดโฮสต์">If the ID matches an installed app, confirm you want to update it. After approval, choose This device only and press Start hosting.</p></li>
+                  </ol>
+                  <button type="button" class="intro-action" id="intro-pick" data-icon="upload"><span data-th="เลือกไฟล์ Mini App">Choose Mini App file</span></button>
+                  <p class="intro-backup" data-th="ไฟล์ .hnbak มีข้อมูลสำรอง ให้ใช้เมนูสำรองและกู้คืน">For a .hnbak backup, use Backup &amp; restore.</p>
+                </div>
+                <div id="intro-choices"></div>
+                <div id="intro-controls" hidden>
+                  <button type="button" id="intro-back" data-th="เปลี่ยนแอป">Change app</button>
+                  <button type="button" id="intro-start" data-icon="play"><span data-th="เปิดโฮสต์">Start hosting</span></button>
+                </div>
+              </div>
+            </div>
+          </section>
           <div class="panels">
             <article class="hero" id="quick-panel">
               <div class="quick-copy">
@@ -126,8 +185,67 @@
         </div>
     </section>
 
+    <dialog id="import-example" aria-labelledby="example-title">
+      <div class="example-head">
+        <h3 id="example-title" data-th="ตัวอย่างการนำเข้า">Import example</h3>
+        <div class="ui-languages" role="group" aria-label="Language" data-th-label="ภาษา">
+          <button type="button" data-ui-lang="en" lang="en">English</button>
+          <button type="button" data-ui-lang="th" lang="th">ไทย</button>
+        </div>
+        <button type="button" class="square" data-icon="close" data-close autofocus aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <div class="example-pages" aria-live="polite" aria-atomic="true" tabindex="0">
+        <figure>
+          <figcaption>
+            <h4 data-th="เลือกไฟล์แบบสอบถาม">Choose the survey file</h4>
+            <p data-th="สมมติว่าเพื่อนส่งแบบสอบถามหลังงานมาให้ บันทึกไฟล์ .hnapp ไว้ แล้วเลือกไฟล์นี้ใน HostNow ได้เลย ไม่ต้องแตกไฟล์">Imagine a friend sends you an event survey. Save the .hnapp file, then choose it in HostNow without unzipping it.</p>
+          </figcaption>
+          <div class="example-file">
+            <svg viewBox="0 0 160 132" width="156" height="129" aria-hidden="true">
+              <ellipse cx="80" cy="120" rx="60" ry="6" fill="#c2ded3"/>
+              <path fill="#8cc5ae" d="M14 60V39q0-7 7-7h35l12 12h62q7 0 7 7v56H14Z"/>
+              <g transform="rotate(9 87 56)">
+                <rect x="55" y="7" width="67" height="94" rx="8" fill="#fff"/>
+                <path d="M69 24h39M69 35h24" fill="none" stroke="#236153" stroke-width="5" stroke-linecap="round"/>
+                <path d="M69 48h39" stroke="#a2cbbb" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <path d="M14 59h134l-12 51q-2 8-10 8H33q-9 0-10-8Z" fill="#f2a24c"/>
+              <path d="M32 73h43" stroke="#ffebbf" stroke-width="9" stroke-linecap="round"/>
+              <circle cx="128" cy="100" r="22" fill="#0c6553"/>
+              <path d="m118 100 7 7 14-15" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <b>my-event-survey.hnapp</b>
+            <small>Example Event Survey · 2.6 KB</small>
+          </div>
+        </figure>
+        <figure hidden>
+          <figcaption>
+            <h4 data-th="อ่านคำเตือนเรื่องสิทธิ์">Read the data access warning</h4>
+            <p data-th="แถวสีเหลืองเตือนให้ดูสิทธิ์ก่อนอนุมัติ แบบสอบถามนี้ให้ผู้เข้าร่วมส่งคำตอบได้ครั้งเดียวต่อเซสชัน และเจ้าของโฮสต์ส่งออกคำตอบได้">The amber row asks you to check permissions. This survey lets each guest session submit once and lets the host export responses.</p>
+          </figcaption>
+          <div class="example-report">
+            <b>Mini App Inspector</b>
+            <img id="example-check" alt="Seven checks with a warning for data access" data-th-alt="ผลตรวจเจ็ดรายการ มีคำเตือนที่สิทธิ์เข้าถึงข้อมูล">
+          </div>
+        </figure>
+        <figure hidden>
+          <figcaption>
+            <h4 data-th="ดูหน้าที่ผู้เข้าร่วมจะเห็น">See the guest view</h4>
+            <p data-th="หลังติดตั้ง เลือกทดลองในเครื่องนี้ กดเปิดโฮสต์ แล้วเปิดแบบคนทั่วไป ภาพนี้แสดงการให้คะแนน 5 จาก 5 และช่องเขียนข้อเสนอแนะ">After installing, choose This device only, Start hosting and Open as Guest. This picture shows a 5 out of 5 rating and an optional comment field.</p>
+          </figcaption>
+          <img id="example-survey" alt="Event survey with five rating options and a comment box" data-th-alt="แบบสอบถามหลังงาน มีคะแนนให้เลือก 1 ถึง 5 และช่องข้อเสนอแนะ">
+        </figure>
+      </div>
+      <div class="example-foot">
+        <button type="button" id="example-prev" data-th="ย้อนกลับ">Back</button>
+        <span id="example-count" role="status"></span>
+        <button type="button" id="example-next"></button>
+      </div>
+    </dialog>
+
     <dialog id="extras" class="guide-dialog mobile-sheet" aria-labelledby="extras-title">
       <div class="sheet-head"><h3 id="extras-title" data-th="เพิ่มเติม">More</h3><button type="button" class="square" data-close data-icon="close" aria-label="Close" data-th-label="ปิด"></button></div>
+      <button type="button" class="menu-action" data-forward="intro-replay" data-icon="play"><span data-th="แนะนำการใช้งาน">Getting started</span></button>
       <button type="button" class="menu-action" data-forward="brand-open" data-icon="paint"><span data-th="ออกแบบแบรนด์">Branding</span></button>
       <button type="button" class="menu-action" data-forward="import-btn" data-icon="upload"><span data-th="นำเข้าแอป">Import app</span></button>
       <button type="button" class="menu-action" data-forward="transfer-open" data-icon="backup"><span data-th="สำรองและกู้คืน">Backup & restore</span></button>
@@ -355,6 +473,10 @@
           </aside>
           <!-- Hero QR Card (High Contrast + Quiet Zone — Tap to Expand Fullscreen) -->
           <div class="qr-hero-card">
+            <section id="intro-join" hidden>
+              <strong id="intro-tip"></strong>
+              <button type="button" id="intro-done" data-th="เข้าใจแล้ว">Got it</button>
+            </section>
             <div id="live-identity" class="qr-identity" hidden></div>
             <div id="live-wait" class="hidden"><div class="launch-art"></div><h3 id="waiting-title"></h3></div>
             <button id="qr-expand-btn" class="qr-frame qr-frame-btn" type="button" title="Tap to expand QR code" data-th-title="แตะเพื่อขยาย QR เต็มจอ">
@@ -392,7 +514,7 @@
             </button>
             <button id="details-btn" class="btn btn-ghost" type="button">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-              <span data-th="รายละเอียดโฮสต์">Host details</span>
+              <span data-th="รายละเอียดรอบ">Run details</span>
             </button>
           </div>
         </section>
@@ -497,14 +619,19 @@
     </dialog>
 
     <!-- Bottom Sheet: Details, Quotas, Export & Live Logs (Progressive Disclosure) -->
-    <div id="details-sheet" class="sheet-backdrop hidden">
+    <div id="details-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="monitor-title">
       <div class="sheet">
         <div class="sheet-handle"></div>
         <div class="sheet-head">
-          <h3 data-th="รายละเอียดโฮสต์และสถานะระบบ">Host Details</h3>
+          <h3 id="monitor-title" data-icon="pulse"><span data-th="สถานะโฮสต์">Host Monitor</span></h3>
           <button id="close-details-btn" class="text-btn" type="button" data-th="ปิด">Close</button>
         </div>
         <div class="sheet-body">
+          <div id="monitor-network"></div>
+          <dl id="monitor-grid"></dl>
+          <div class="monitor-copy"><span data-th="สำรองล่าสุด">Last backup</span><strong id="monitor-copy"></strong></div>
+          <p id="monitor-note"></p>
+          <details id="monitor-details"><summary data-th="รายละเอียดรอบและโควตา">Run details and limits</summary>
           <div class="kv-grid">
             <div class="kv"><span class="k" data-th="สถานะ">Status</span><strong id="det-status">ONLINE</strong></div>
             <div class="kv"><span class="k" data-th="เซสชันผู้เข้าร่วม">Guest Sessions</span><strong id="det-guests">0</strong></div>
@@ -512,6 +639,7 @@
             <div class="kv"><span class="k" data-th="ที่อยู่ในเครื่อง">Local Address</span><code id="det-local">-</code></div>
             <div class="kv"><span class="k" data-th="พื้นที่เก็บข้อมูล">Storage</span><strong id="det-store">–</strong></div>
           </div>
+          </details>
           <button id="live-auto" data-icon="backup" class="btn btn-secondary" type="button"><span data-th="สำรองอัตโนมัติ">Auto backup</span></button>
           <button id="live-report" class="btn btn-secondary" data-icon="pulse" type="button"><span data-th="ดูรายงานระบบ">View diagnostics</span></button>
           <button id="live-data-btn" class="btn btn-secondary hidden" type="button" data-th="จัดการข้อมูลและส่งออก">Manage &amp; Export Data</button>
@@ -718,9 +846,9 @@
     <dialog id="subapp-guide-dialog" class="guide-dialog" aria-labelledby="subapp-guide-title">
       <header class="manual-head">
         <h3 id="subapp-guide-title">Mini App Guide</h3>
-        <div class="manual-lang" role="group" aria-label="ภาษา / Language">
+        <div class="manual-lang" role="group" aria-label="Language / ภาษา">
+          <button type="button" data-guide-lang="en" lang="en">English</button>
           <button type="button" data-guide-lang="th" lang="th">ไทย</button>
-          <button type="button" data-guide-lang="en" lang="en">EN</button>
         </div>
         <button id="subapp-guide-close" class="square" type="button" autofocus aria-label="Close" data-icon="close"></button>
       </header>
@@ -733,6 +861,7 @@
         <div id="subapp-guide-content" hidden>
           <div id="guide-compose">
             <h4 id="guide-start"></h4><p id="guide-intro"></p>
+            <button id="guide-example" class="text-btn" type="button" hidden></button>
             <div id="guide-fields"></div>
             <details id="guide-preview"><summary id="guide-view"></summary><pre id="guide-output"></pre></details>
           </div>
@@ -756,6 +885,7 @@
   </div>
 
   <script>
+    window.hostNowFirstLaunch = __HOSTNOW_FIRST__;
     window.__HOSTNOW_TOKEN__ = "__HOSTNOW_SYSTEM_TOKEN__";
     window.__HOSTNOW_APP_MODE__ = "__HOSTNOW_APP_MODE__";
     window.__HOSTNOW_LANGUAGE__ = "__HOSTNOW_LANGUAGE__";
@@ -772,5 +902,6 @@
   <script src="/assets/subapp-guide.js"></script>
   <script src="/assets/identity.js"></script>
   <script src="/assets/home.js"></script>
+  <script src="/assets/introduction.js"></script>
 </body>
 </html>

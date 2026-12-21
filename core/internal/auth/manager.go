@@ -335,10 +335,17 @@ func ValidateCSRF(sess *Session, headerToken string) bool {
 
 // ActiveCount returns the number of non-expired guest sessions.
 func (m *Manager) ActiveCount() int {
+	total, _ := m.SessionCounts()
+	return total
+}
+
+// SessionCounts distinguishes valid sessions from guests active in the
+// last minute. Recent HTTP activity does not prove a browser is connected.
+func (m *Manager) SessionCounts() (total, recent int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.evictIdleLocked(m.nowFunc())
-	return len(m.sessions)
+	recent = m.evictIdleLocked(m.nowFunc())
+	return len(m.sessions), recent
 }
 
 // Reset wipes all active sessions and rate limits immediately (called on Stop Host).
@@ -353,12 +360,15 @@ func (m *Manager) Reset() {
 	m.joinLimiter.Reset()
 }
 
-func (m *Manager) evictIdleLocked(now time.Time) {
+func (m *Manager) evictIdleLocked(now time.Time) (recent int) {
 	for tok, sess := range m.sessions {
-		if now.Sub(sess.LastSeen) > m.idleTTL {
+		if age := now.Sub(sess.LastSeen); age > m.idleTTL {
 			m.removeSessionLocked(tok, sess)
+		} else if age <= time.Minute {
+			recent++
 		}
 	}
+	return recent
 }
 
 func (m *Manager) removeSessionLocked(token string, sess *Session) {

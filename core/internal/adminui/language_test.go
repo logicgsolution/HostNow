@@ -41,9 +41,21 @@ func TestDashboardLanguagePersistsAcrossServers(t *testing.T) {
 		if !strings.Contains(string(page.body), `window.__HOSTNOW_LANGUAGE__ = "`+expected+`"`) {
 			t.Fatalf("expected the dashboard to start in %s", expected)
 		}
+		first := "true"
+		if expected == "th" {
+			first = "false"
+		}
+		if !strings.Contains(string(page.body), "window.hostNowFirstLaunch = "+first+";") {
+			t.Fatal("unexpected introduction state", first)
+		}
 		check(admin)
 	}
 	withDashboard("en", func(admin *adminui.Server) {
+		intro := admin.URL() + "/api/admin/introduction"
+		expectStatus(t, exchange(client, http.MethodPut, intro, "", nil), http.StatusForbidden)
+		for range 2 {
+			expectStatus(t, exchange(client, http.MethodPut, intro, "", map[string]string{adminui.HeaderSystemToken: admin.SystemToken()}), http.StatusNoContent)
+		}
 		url := admin.URL() + "/api/admin/language"
 		expectStatus(t, exchange(client, http.MethodPut, url, `{"language":"th"}`, nil), http.StatusForbidden)
 		headers := map[string]string{adminui.HeaderSystemToken: admin.SystemToken()}

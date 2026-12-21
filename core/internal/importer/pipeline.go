@@ -38,6 +38,7 @@ var (
 
 // ImportPreview holds the staged package and permission summary for Step 5 Consent UI.
 type ImportPreview struct {
+	DefaultManifest       bool
 	TempDir               string
 	Manifest              *manifest.Manifest
 	FileCount             int
@@ -114,6 +115,7 @@ func (im *Importer) stage(sourcePath string, restore bool) (*ImportPreview, erro
 	}
 
 	defaultSiteID := slugify(strings.TrimSuffix(filepath.Base(sourcePath), filepath.Ext(sourcePath)))
+	_, manifestErr := os.Stat(filepath.Join(contentRoot, "manifest.json"))
 	m, publicSrc, adminSrc, err := resolveManifestAndDirs(contentRoot, defaultSiteID)
 	if err != nil {
 		return nil, err
@@ -161,11 +163,12 @@ func (im *Importer) stage(sourcePath string, restore bool) (*ImportPreview, erro
 	}
 
 	preview := &ImportPreview{
-		TempDir:        normDir,
-		Manifest:       m,
-		FileCount:      fileCount,
-		TotalBytes:     totalBytes,
-		PublishedFiles: listRelativeFiles(filepath.Join(normDir, "public"), MaxFileCount),
+		DefaultManifest: os.IsNotExist(manifestErr),
+		TempDir:         normDir,
+		Manifest:        m,
+		FileCount:       fileCount,
+		TotalBytes:      totalBytes,
+		PublishedFiles:  listRelativeFiles(filepath.Join(normDir, "public"), MaxFileCount),
 	}
 
 	// Check if this is an update to an existing site and compute Scope Widening diff

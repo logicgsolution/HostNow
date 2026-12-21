@@ -34,7 +34,7 @@ import (
 	"hostnow/core/internal/tunnel"
 )
 
-//go:embed ui/*.css ui/*.js ui/*.json ui/*.svg ui/*.woff2 ui/*.txt
+//go:embed ui/*.css ui/*.js ui/*.json ui/*.svg ui/lesson-*.png ui/*.woff2 ui/*.txt
 var uiFiles embed.FS
 
 //go:embed ui/index.html
@@ -67,6 +67,7 @@ type SiteSummary struct {
 // Server serves the Mobile-First HostNow Control UI exclusively on 127.0.0.1
 // protected by a per-launch 256-bit System Control Token (SPEC §3.3 & §6.1).
 type Server struct {
+	monitor     processMonitor
 	paths       *config.Paths
 	reg         *registry.Registry
 	eng         *engine.Engine
@@ -167,6 +168,13 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	mux.HandleFunc("POST /api/admin/transfer/{site}", s.requireToken(s.handleTransfer))
 	mux.HandleFunc("DELETE /api/admin/download/{ticket}", s.requireToken(s.handleDownload))
 	mux.HandleFunc("GET /api/admin/download/{ticket}", s.requireToken(s.handleDownload))
+	mux.HandleFunc("PUT /api/admin/introduction", s.requireToken(func(w http.ResponseWriter, r *http.Request) {
+		if err := s.reg.DismissIntroduction(r.Context()); err != nil {
+			writeJSONError(w, 500, "cannot save introduction preference")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
 	mux.HandleFunc("PUT /api/admin/language", s.requireToken(s.handleLanguage))
 	mux.HandleFunc("GET /api/admin/data/{site}", s.requireToken(s.handleDataCollections))
 	mux.HandleFunc("GET /api/admin/data/{site}/{collection}/export", s.requireToken(s.handleDataExport))
@@ -303,8 +311,12 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	first := "false"
 	language := locale.English
 	if s.reg != nil {
+		if s.reg.NeedsIntroduction(r.Context()) {
+			first = "true"
+		}
 		if saved, err := s.reg.UILanguage(r.Context()); err == nil && locale.Supported(saved) {
 			language = saved
 		}
@@ -324,6 +336,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, script)
 	_, _ = strings.NewReplacer(
 		"__HOSTNOW_SYSTEM_TOKEN__", s.systemToken,
+		"__HOSTNOW_FIRST__", first,
 		`"__HOSTNOW_APP_MODE__"`, `"`+mode+`"`,
 		`"__HOSTNOW_LANGUAGE__"`, `"`+language+`"`,
 	).WriteString(w, tail)
@@ -383,9 +396,14 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	for id := range plans {
 		latest[id] = s.eng.LastBackup(id)
 	}
+	var process *processUsage
+	if snap.Active != nil {
+		process = s.monitor.sample(snap.Active.RunID)
+	}
 	ips := tunnel.ListLocalIPv4()
 	writeJSON(w, http.StatusOK, struct {
 		engine.State
+		Process  *processUsage                  `json:"process,omitempty"`
 		Profiles map[string]registry.Profile    `json:"profiles"`
 		Platform string                         `json:"platform"`
 		Latest   map[string]*time.Time          `json:"latest_backup"`
@@ -396,7 +414,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		LastSite string                         `json:"last_site_id,omitempty"`
 		LANIPs   []string                       `json:"lan_ips"`
 	}{
-		State:    snap,
+		State: snap, Process: process,
 		Profiles: profiles, Platform: runtime.GOOS, Latest: latest,
 		Health: s.eng.Health(ips), Recovery: runs, Backups: plans,
 		Sites:    sites,

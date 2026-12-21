@@ -61,6 +61,24 @@ func TestLivePresenceRun(t *testing.T) {
 	expectHandshakeStatus(t, websocket.Dialer{HandshakeTimeout: 3 * time.Second}, socketURL, validOrigin, http.StatusForbidden)
 	firstSocket := dialPresence(t, dialer, socketURL, validOrigin)
 	readPresence(t, firstSocket, 1)
+	before := eng.Summary().Active
+	if before.ReceivedBytes == 0 || before.SentBytes == 0 || before.RecentGuests != 1 {
+		t.Fatal("missing guest traffic")
+	}
+	if err := firstSocket.WriteControl(websocket.PingMessage, []byte("traffic"), time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		current := eng.Summary().Active
+		if current.ReceivedBytes > before.ReceivedBytes && current.SentBytes > before.SentBytes {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("upgraded socket traffic did not increase")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 	for range 3 {
 		readPresence(t, dialPresence(t, dialer, socketURL, validOrigin), 1)
 	}

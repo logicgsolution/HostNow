@@ -1,10 +1,10 @@
-# Self-hosting with HostNow 0.22.0
+# Self-hosting with HostNow 0.23.3
 
 [ไทย](SUBAPPS.md) · [Home](README.en.md) · [Specification and API](SPEC.en.md) · [Test results](docs/verification.md)
 
-**Get started** · [Host](#start) · [Android](#android) · [Quick launch](#quick) · [Branding](#brand) · [App guide](#builder) · [Code example](#developer)
+**Get started** · [First launch](#first-host) · [Picture guide](#import-demo) · [Connections](#start) · [Android](#android) · [Quick launch](#quick) · [Branding](#brand) · [App guide](#builder) · [Code example](#developer)
 
-**Look after your data** · [Inspect and revert](#protection) · [Health](#health) · [Verify backups](#backup) · [Resume](#resume) · [Network](#network) · [Transfer](#transfer)
+**Monitor and recover** · [Inspector](#inspector) · [Host Monitor](#monitor) · [Health](#health) · [Backup](#backup) · [Revert](#protection) · [Resume](#resume) · [Network](#network) · [Transfer](#transfer)
 
 **Mini Apps** · [Smart Cafe](#smart-cafe-4) · [Live Room](#live-room) · [Survey Studio](#survey-studio) · [Moon Village](#moon-village)
 
@@ -12,15 +12,46 @@
 
 Guests use a browser. The owner uses HostNow to start and stop a session. Before a live event, keep a copy of important data on a second device and test restoring it.
 
-<a id="start"></a>
+<a id="first-host"></a>
+## Three ways to get started
 
+[ไทย](SUBAPPS.md#first-host) · [View the English screen](docs/import-example/english.png)
+
+A new installation opens in **English**. Select **ไทย** to switch. HostNow remembers the language for this data directory. In the picture guide you can switch languages without losing your place. Each Mini App controls the language of its own screens.
+
+| If you want to… | Choose | What happens next |
+|---|---|---|
+| Run an included app | **Try an app** | Pick Smart Cafe, Live Room, Survey Studio or Moon Village. |
+| Turn an idea into an app | **Create an app → Open the prompt guide** | Use the sample brief or describe your own app. Copy the prompt to your preferred AI. [Package the files](#builder) before importing. |
+| Explore without a file | **Import an app → No file yet? See an example** | [View three pictures](#import-demo) offline. The example installs nothing. |
+| Install a package | **Import an app → Choose Mini App file** | [Review the package](#inspector) and approve only if you trust it. |
+
+**Try it privately first.** Select **This device only → Start hosting → Open as Guest**. A private preview can still save real orders or responses. Stop hosting before switching apps or connection modes. To invite guests, choose **Same Wi-Fi**, start again and scan the QR from another device on that network.
+
+**Skip guide** opens the dashboard. Reopen **Getting started** in the sidebar or under **More** on mobile. Resolve interrupted runs first. A previous successful launch also hides the automatic introduction.
+
+<a id="import-demo"></a>
+
+## Follow an import without a file
+
+[ไทย](SUBAPPS.md#import-demo)
+
+| 1 · Select the survey | 2 · Read the warning | 3 · Preview the guest form |
+|---|---|---|
+| ![Survey file](docs/import-example/en-1.png) | ![Data access warning](docs/import-example/en-2.png) | ![Five-point survey](docs/import-example/en-3.png) |
+
+These are pictures. **Next** and **Back** only move between them. Close the example to return to the lesson. The sample allows a guest to submit once per session and lets the host export responses.
+
+To try a real import, download the raw [sample survey](docs/mini-app/my-event-survey.hnapp). Choose the file without extracting it, review the ID `my-event-survey` and check its permissions. After you approve, the guide selects **This device only** and waits for you to start hosting. A password-protected `.hnbak` belongs in [Backup & restore](#transfer).
+
+<a id="start"></a>
 ## Start on a phone or computer
 
 [ไทย](SUBAPPS.md#start)
 
 Select an app by name. In **Quick launch**, tap the connection below the name, select Same Wi-Fi, This device only or Internet, then confirm. Use search beside **My apps** to find a name, brand, category or ID. On a phone, open **More** for import, backup and restore, branding or activity.
 
-1. Open HostNow and choose Thai or English. A fresh library contains Smart Cafe, Live Room, Survey Studio and Moon Village. Use **My apps → Included apps** to add a missing example offline. For your own package, choose **Import** and check the ID and permissions before approving.
+1. A fresh library includes Smart Cafe, Live Room, Survey Studio and Moon Village. Use **My apps → Included apps** to add a missing app offline. For another package, [check the ID and permissions](#inspector).
 2. Select one app and press **Start hosting**. The host opens the app and its local database, selects a port and displays a QR when sharing is available. HostNow remembers the most recent successful app and waits for you to start it next time.
 3. Try **Open as Guest**. Apps that declare a control page also offer **App Admin**. Read the requested permissions before approval.
 4. **Freeze** temporarily pauses Store writes. Live game or room events can continue. Use **Manage data** or **Manage & Export Data** to export records.
@@ -57,7 +88,7 @@ Keep the host device running. Check power and test from a second phone before an
 - **Pinning**. Star the app on desktop or use **⋯ → Pin to top** on mobile. Pinned apps appear first. The last successful launch stays unchanged.
 - **Shortcuts**. Use **⋯ → Add device shortcut**. Confirm the desktop `.lnk` on Windows or the home screen prompt on supported Android launchers. The shortcut opens a readiness check. Confirm the app and press Start hosting. Stop any active run first.
 - A shortcut points to the app ID. Windows also remembers the executable path and original data directory. After moving the program or removing the app, remove the old shortcut and create a new one if needed.
-- **Activity** lists last launch times and recent events. While hosting, check the participant count, elapsed time, free space and last backup. Open **Host details** for events.
+- **Activity** lists last launch times and recent events. While hosting, check the participant count, elapsed time, free space and last backup. Open **Host Monitor** for events.
 
 <a id="brand"></a>
 
@@ -73,6 +104,22 @@ Keep the host device running. Check power and test from a second phone before an
 
 Branding affects the welcome page and QR poster. Each Mini App controls its own internal screens. Pins, connection preferences and branding stay on this device per app ID. Both `.hnapp` and `.hnbak` omit these host settings. Deleting the app also removes them.
 
+<a id="monitor"></a>
+
+## Read Host Monitor
+
+[ไทย](SUBAPPS.md#monitor)
+
+While hosting, tap the **Host Monitor** strip above the QR. The dashboard refreshes about every two seconds while visible. **Run details** opens the same panel at the limits and session information.
+
+| Reading | How to interpret it |
+|---|---|
+| Online now / Active in last min | Realtime apps count connected guests. Other apps count sessions that sent a request in the last 60 seconds. An idle browser may be absent from this estimate. |
+| CPU / RAM | The HostNow process uses a share of all logical CPUs. Wait for two readings for CPU. RAM shows resident memory, or peak RAM on macOS. A dash means no reading yet. |
+| Received / Sent | Guest HTTP and WebSocket traffic since starting or resuming, including local previews. Dashboard polling is excluded. |
+| Uptime / Network | A resumed round keeps the original start time. If the address changes, [share the new QR](#network). During a dashboard interruption, values can be stale. |
+| Free space / Last backup | Check disk space and the last local copy for this app. A failed attempt can appear beside the time of an older successful copy. [Verify a copy](#backup) before relying on it. |
+
 <a id="health"></a>
 
 ## Check device health and connectivity
@@ -84,7 +131,7 @@ Branding affects the welcome page and QR poster. Each Mini App controls its own 
 3. The host checks again before starting. Review warnings for an unplugged battery below 15%, less than 256 MiB free or an app at its data quota. Unavailable readings are marked accordingly. Select a new IP if the old one disappeared. If `cloudflared` is missing, choose Wi-Fi or install it before using Internet mode.
 4. For remote guests select Internet explicitly even if Wi-Fi is recommended. Test from a different phone and send the public link only to intended participants.
 
-Choose **View diagnostics** from **Device health** before starting or **Host details** during a run. Refresh to see device status, uptime, Go heap, goroutine count and up to 32 recent event codes. Copy before exiting. Core keeps this report in memory. For a support request, note the time, device and steps. Keep QR codes, control links and customer data private.
+Choose **View diagnostics** from **Device health** before starting or **Host Monitor** during a run. Refresh to see device status, uptime, Go heap, goroutine count and up to 32 recent event codes. Copy before exiting. Core keeps this report in memory. For a support request, note the time, device and steps. Keep QR codes, control links and customer data private.
 
 <a id="backup"></a>
 
@@ -92,7 +139,7 @@ Choose **View diagnostics** from **Device health** before starting or **Host det
 
 [ไทย](SUBAPPS.md#backup)
 
-- Select an app and open **Last backup**. You can also use **Backup & restore** or **Host details** during a run.
+- Select an app and open **Last backup**. You can also use **Backup & restore** or **Host Monitor** during a run.
 - Scheduling starts off. Choose normal stop only, every 5 minutes, every 15 minutes or hourly. Keep the latest 3, 5 or 10 copies and save. Each app has its own plan. Timed plans also run on normal stop.
 - Select **Back up now** even with scheduling off. The timer runs only while hosting. The dashboard can close if the program or service keeps running. Abrupt shutdown skips the final backup.
 - Copies include the package and saved HostNow data. HostNow reads the new copy back and tries restoring it in temporary storage before retiring older copies. A lower retention limit takes effect after the next successful backup.
@@ -124,6 +171,26 @@ When the dashboard temporarily loses state, it hides the QR and retries. Wait fo
 
 When the address changes, share the latest QR. Guests may get a new session. Check the host for an order or answer before resubmitting. Browser-only game progress can be lost. If the program closes or the operating system stops the service, the owner must restart hosting.
 
+<a id="inspector"></a>
+
+## Review a Mini App before installation
+
+[ไทย](SUBAPPS.md#inspector)
+
+Open **Import** or **More → Import app**. Select a trusted `.hnapp` or `.zip`. A `.hnf` file must contain a compatible HostNow package. Check the ID first. An existing ID means the package may update that app.
+
+| Check | What to look for |
+|---|---|
+| File structure | Fix missing files, incorrect paths or HTML problems. Check for `public/index.html`. |
+| manifest.json | Verify the requested ID and limits. A simple static site may receive default settings. |
+| JavaScript | Look for a file and line number. Move inline scripts to local JS files. |
+| HostNow SDK | If the app calls HostNow, load `/_hostnow/sdk.js` before the app script. A static page may have no SDK. |
+| External links | Ask why each remote resource is needed. Prefer local assets. |
+| Data access | Review who can read, write and export records. Check whether an update broadens access to existing data. |
+| Mobile layout | A viewport tag is a preliminary check. Try the app on a narrow screen. |
+
+A partial report leaves some files unchecked. Static inspection cannot guarantee safety. If anything is unclear, use **Copy issue report for AI**, check the filenames before sharing, cancel and inspect the corrected package again. A rejected package cannot be installed. For a compatible update, see [backups and rollback](#protection).
+
 <a id="protection"></a>
 
 ## Inspect files and revert a version
@@ -139,7 +206,8 @@ When the address changes, share the latest QR. Guests may get a new session. Che
 
 If an update stops at the backup check, leave the installed app in place. Check free space, run **Back up now** and **Verify**, then retry the update. [Space requirements](#backup)
 
-- Choose **Import → Mini App check**. Review JS syntax, SDK references, missing assets, external references, inline handlers and mobile viewport settings. Choose **Copy report for AI** to get a list without source or records. Check filenames before sharing. Static checks do not run the app. Review permissions and test it on devices.
+For package warnings and rejected files, see [Mini App Inspector](#inspector).
+
 - Updates and manifest changes require a verified local backup even with scheduling off. HostNow cancels the change if verification fails. The last three pre-update snapshots are kept separately from the normal retention limit. Deleting the app also deletes local snapshots.
 - Stop hosting, select the app and open **Last backup → Revert app**. Review the version change and permissions. This replaces files and settings and retains current records unless you explicitly elect to clear collections. Older versions may not support newer records. Use **Restore copy** for historical data in a separate app.
 - SDK pages check the current address after interruptions and offer a retry. When the host address changes, select **Share new link**. Guests may need the latest QR and a new session. Check existing records before resubmitting.
@@ -162,7 +230,7 @@ If an update stops at the backup check, leave the installed app in place. Check 
 
 ### App guide
 
-1. Open **App guide** on the dashboard. Switch between **ไทย** and **EN** independently of your HostNow language.
+1. Open **App guide** on the dashboard. Switch between **English** and **ไทย** independently of your HostNow language.
 2. Under **AI prompt**, describe your purpose and users, features, data permissions and design constraints. Leave any field blank for a reusable template. Select **Preview full prompt** and **Copy prompt**. Your draft stays on this page until reload. Switching languages keeps your original text.
 3. Paste the prompt into an AI chat of your choice. HostNow sends nothing to the AI automatically. Keep private data and credentials out of your request. To write the app yourself, open **Files & API** and copy the sample JSON.
 4. Review the generated code. If the AI returns text, save each file at its given path. ZIP `manifest.json` and `public/index.html` with all assets at the package root. Include `admin/` only for a controller. Choose a unique ID for a new app.
@@ -275,7 +343,7 @@ Stop hosting and choose **Backup & restore** for one source app at a time.
 
 [ไทย](SUBAPPS.md#smart-cafe-4)
 
-A new HostNow 0.22.0 library includes Smart Cafe 4.0.0. Customer and staff views share one hosted app. The staff screen uses Thai labels. This guide pairs them with English meanings. [Pre-opening checklist](design/SMART-CAFE-4.md#gallery)
+A new HostNow 0.23.3 library includes Smart Cafe 4.0.0. Customer and staff views share one hosted app. The staff screen uses Thai labels. This guide pairs them with English meanings. [Pre-opening checklist](design/SMART-CAFE-4.md#gallery)
 
 <a id="upgrade"></a>
 
