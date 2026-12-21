@@ -28,9 +28,13 @@ const (
 	hostStarting   = "starting"
 	hostStopping   = "stopping"
 	hostTunnelDown = "tunnel-down"
+	hostLANDown    = "lan-down"
 )
 
+var ErrRecoveryPending = errors.New("resume or dismiss the interrupted run before starting a new round or updating this app")
+
 var ErrSiteActive = errors.New("stop the site before modifying its package")
+var ErrRunChanged = errors.New("the active round has changed")
 
 type ActiveHostInfo struct {
 	SiteID            string          `json:"site_id"`
@@ -42,6 +46,7 @@ type ActiveHostInfo struct {
 	JoinURL           string          `json:"join_url"`
 	LocalJoinURL      string          `json:"local_join_url"`
 	LocalPort         int             `json:"local_port"`
+	AutoLAN           bool            `json:"auto_lan,omitempty"`
 	LocalOnly         bool            `json:"local_only"`
 	HasStore          bool            `json:"has_store,omitempty"`
 	StoreFull         bool            `json:"store_full,omitempty"`
@@ -70,6 +75,7 @@ type Engine struct {
 	active                *activeSession
 	status                string
 	logs                  []LogEntry
+	diagnostics           diagnosticLog // guarded by mu
 	cloudflaredExecutable string
 	tunnelFactory         func() managedTunnel
 }
@@ -91,13 +97,15 @@ type activeSession struct {
 	gm          *server.GameMasterServer
 	cancelWatch context.CancelFunc
 	watchDone   chan struct{}
+	backupTimer *time.Timer // accessed only under mutations
 }
 
 func New(paths *config.Paths, reg *registry.Registry) *Engine {
 	return &Engine{
-		paths:  paths,
-		reg:    reg,
-		status: hostOffline,
+		paths:       paths,
+		reg:         reg,
+		status:      hostOffline,
+		diagnostics: diagnosticLog{since: time.Now()},
 	}
 }
 
@@ -120,6 +128,12 @@ func (e *Engine) addLogLocked(english, thai string) {
 
 // StartSite starts hosting a single ready site and opens its optional private store.
 func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, lanIP ...string) (*ActiveHostInfo, error) {
+	return e.StartOrResume(ctx, siteID, mode, port, "", lanIP...)
+}
+
+// StartOrResume requires an exact pending run ID for recovery. An ordinary
+// start must never prune an interrupted per-run collection by accident.
+func (e *Engine) StartOrResume(ctx context.Context, siteID, mode string, port int, resumeID string, lanIP ...string) (*ActiveHostInfo, error) {
 	if err := config.ValidateSiteID(siteID); err != nil {
 		return nil, err
 	}
@@ -141,6 +155,7 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		e.mu.Lock()
 		if e.status == hostStarting {
 			e.status = hostOffline
+			e.noteLocked("start_failed")
 		}
 		e.mu.Unlock()
 	}()
@@ -150,40 +165,52 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		return nil, err
 	}
 
+	identity, err := e.reg.Brand(ctx, siteID)
+	if err != nil {
+		return nil, err
+	}
+	pending, err := e.reg.OpenRun(ctx, siteID)
+	if err != nil {
+		return nil, err
+	}
+	if pending != nil && resumeID == "" {
+		return nil, ErrRecoveryPending
+	}
+	if resumeID != "" && (pending == nil || pending.RunID != resumeID) {
+		return nil, errors.New("the interrupted run is no longer available")
+	}
 	overrideIP := ""
 	if len(lanIP) > 0 {
 		overrideIP = strings.TrimSpace(lanIP[0])
 	}
 
+	requestedIP := overrideIP
 	var bindHost string
 	var prov tunnel.Provider
 	var quickTunnel managedTunnel
 	switch mode {
-	case "", ModeTunnel:
+	case ModeTunnel:
 		mode = ModeTunnel
 		bindHost = "127.0.0.1"
 		quickTunnel = e.newQuickTunnel()
 		prov = quickTunnel
-	case ModeLAN:
-		lanIPs := tunnel.ListLocalIPv4()
-		switch {
-		case overrideIP == "127.0.0.1":
-			bindHost = "127.0.0.1"
-		case overrideIP != "":
-			bindHost = overrideIP
-		case len(lanIPs) > 0:
-			bindHost = lanIPs[0]
-			overrideIP = bindHost
-		default:
-			bindHost = "127.0.0.1"
-			overrideIP = bindHost
+	case "", ModeLAN:
+		mode = ModeLAN
+		if overrideIP == "" {
+			overrideIP = tunnel.DefaultLANIPv4()
 		}
+		bindHost = overrideIP
 		prov = tunnel.NewLANProvider(overrideIP)
 	default:
 		return nil, fmt.Errorf("unsupported mode %q (use %q or %q)", mode, ModeTunnel, ModeLAN)
 	}
 
-	authMgr := auth.NewManager(m.ID, m.Name, m.Limits.MaxSessions, auth.DefaultIdleTTL)
+	var authMgr *auth.Manager
+	if pending != nil {
+		authMgr = auth.ResumeManager(m.ID, m.Name, m.Limits.MaxSessions, auth.DefaultIdleTTL, pending.RunID)
+	} else {
+		authMgr = auth.NewManager(m.ID, m.Name, m.Limits.MaxSessions, auth.DefaultIdleTTL)
+	}
 	var dataStore *storage.Store
 	started := false
 	if len(m.Collections) > 0 {
@@ -197,7 +224,19 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 			}
 		}()
 	}
-	srv, err := server.NewHostServer(e.paths.SitePublicDir(siteID), authMgr, bindHost, port, dataStore, m.Realtime)
+	if pending != nil && dataStore != nil {
+		latest, err := dataStore.LatestRun(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if latest != pending.RunID && !pending.StoreFull {
+			return nil, errors.New("the interrupted round is not present in the current store")
+		}
+		if err := dataStore.SetFrozen(ctx, pending.Frozen); err != nil {
+			return nil, err
+		}
+	}
+	srv, err := server.NewHostServer(e.paths.SitePublicDir(siteID), authMgr, bindHost, port, dataStore, m.Realtime, identity)
 	if err != nil {
 		return nil, err
 	}
@@ -216,12 +255,30 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 	if err != nil {
 		return nil, err
 	}
-	storeFull := false
-	if dataStore != nil {
+	startedAt := time.Now()
+	if pending == nil {
+		if err := e.reg.MarkRunning(ctx, registry.OpenRun{SiteID: m.ID, RunID: authMgr.RunID(), StartedAt: startedAt}); err != nil {
+			return nil, err
+		}
+		defer func() {
+			if !started {
+				_ = e.reg.CloseRun(context.Background(), m.ID, authMgr.RunID())
+			}
+		}()
+	} else {
+		startedAt = pending.StartedAt
+	}
+	storeFull := pending != nil && pending.StoreFull
+	if dataStore != nil && pending == nil {
 		if err := dataStore.BeginRun(ctx, authMgr.RunID()); err != nil {
 			if errors.Is(err, storage.ErrFull) {
 				storeFull = true
-				_ = dataStore.SetFrozen(ctx, true)
+				if err := dataStore.SetFrozen(ctx, true); err != nil {
+					return nil, err
+				}
+				if err := e.reg.MarkStoreFull(ctx, siteID, authMgr.RunID()); err != nil {
+					return nil, err
+				}
 			} else {
 				return nil, fmt.Errorf("prepare site store: %w", err)
 			}
@@ -245,6 +302,7 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		JoinURL:           fmt.Sprintf("%s/join?t=%s", baseURL, token),
 		LocalJoinURL:      fmt.Sprintf("%s/join?t=%s", localURL, token),
 		LocalPort:         srv.LocalPort(),
+		AutoLAN:           mode == ModeLAN && requestedIP == "",
 		LocalOnly:         mode == ModeLAN && strings.HasPrefix(baseURL, "http://127.0.0.1:"),
 		HasStore:          dataStore != nil,
 		StoreFull:         storeFull,
@@ -253,9 +311,9 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		OnlineGuests:      srv.OnlineGuests(),
 		GameMaster:        DescribeGameMaster(m),
 		MaxSessions:       m.Limits.MaxSessions,
-		Frozen:            storeFull,
+		Frozen:            storeFull || (pending != nil && pending.Frozen),
 		QRRevision:        1,
-		StartedAt:         time.Now(),
+		StartedAt:         startedAt,
 	}
 
 	active := &activeSession{
@@ -270,6 +328,11 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 	e.mu.Lock()
 	e.active = active
 	e.status = HostOnline
+	if pending == nil {
+		e.noteLocked("started")
+	} else {
+		e.noteLocked("resumed")
+	}
 	e.addLogLocked(fmt.Sprintf("Started %s (%s mode) -> %s", m.ID, mode, baseURL),
 		fmt.Sprintf("เปิด %s โหมด %s ที่ %s", m.ID, mode, baseURL))
 	if storeFull {
@@ -279,26 +342,50 @@ func (e *Engine) StartSite(ctx context.Context, siteID, mode string, port int, l
 		)
 	}
 	e.mu.Unlock()
-	if quickTunnel != nil {
+	if quickTunnel != nil || requestedIP != "127.0.0.1" {
 		watchContext, cancel := context.WithCancel(context.Background())
 		active.cancelWatch = cancel
 		active.watchDone = make(chan struct{})
-		go e.watchTunnel(watchContext, active, quickTunnel)
+		if quickTunnel != nil {
+			go e.watchTunnel(watchContext, active, quickTunnel)
+		} else {
+			go e.watchLAN(watchContext, active, requestedIP, port)
+		}
 	}
 
+	e.scheduleBackup(active)
+	// The dashboard asks before reusing Internet mode, even from a shortcut.
+	_ = e.reg.RememberHost(ctx, m.ID)
+	_ = e.reg.RememberConnection(ctx, m.ID, mode, requestedIP)
 	cp := info
 	return &cp, nil
 }
 
 // Snapshot keeps the number of guests and the session list from the same run.
 func (e *Engine) Snapshot() State {
+	return e.snapshot(true)
+}
+
+// Summary reports live counts without copying logs or building a guest list.
+func (e *Engine) Summary() State {
+	return e.snapshot(false)
+}
+
+func (e *Engine) snapshot(details bool) State {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	state := State{HostStatus: e.status, Logs: append([]LogEntry(nil), e.logs...)}
+	state := State{HostStatus: e.status}
+	if details {
+		state.Logs = append([]LogEntry(nil), e.logs...)
+	}
 	if e.active != nil {
 		info := e.active.info
-		state.Sessions = e.active.authMgr.ListSessions()
-		info.ActiveGuests = len(state.Sessions)
+		if details {
+			state.Sessions = e.active.authMgr.ListSessions()
+			info.ActiveGuests = len(state.Sessions)
+		} else {
+			info.ActiveGuests = e.active.authMgr.ActiveCount()
+		}
 		info.OnlineGuests = e.active.srv.OnlineGuests()
 		state.Active = &info
 	}
@@ -307,15 +394,7 @@ func (e *Engine) Snapshot() State {
 
 // Status returns a live snapshot of the active host, or nil if stopped.
 func (e *Engine) Status() *ActiveHostInfo {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.active == nil {
-		return nil
-	}
-	cp := e.active.info
-	cp.ActiveGuests = e.active.authMgr.ActiveCount()
-	cp.OnlineGuests = e.active.srv.OnlineGuests()
-	return &cp
+	return e.Summary().Active
 }
 
 // RotateQR generates a new Room Token without kicking existing guests (SPEC §3.3).
@@ -342,10 +421,19 @@ func (e *Engine) SetFrozen(frozen bool) (bool, error) {
 	if e.active == nil || e.status == hostStopping {
 		return false, errors.New("no active host running")
 	}
+	if !frozen && e.active.info.StoreFull {
+		return true, storage.ErrFull
+	}
 	if e.active.store != nil {
 		if err := e.active.store.SetFrozen(context.Background(), frozen); err != nil {
 			return e.active.info.Frozen, err
 		}
+	}
+	if err := e.reg.SetRunFrozen(context.Background(), e.active.info.SiteID, e.active.info.RunID, frozen); err != nil {
+		if e.active.store != nil {
+			_ = e.active.store.SetFrozen(context.Background(), e.active.info.Frozen)
+		}
+		return e.active.info.Frozen, err
 	}
 	e.active.info.Frozen = frozen
 	if frozen {
@@ -380,23 +468,49 @@ func (e *Engine) KickSession(sessionID string) error {
 	return nil
 }
 
-// StopSite closes guest connections before stopping the tunnel and wiping sessions.
+// StopSite is for process shutdown. A dashboard stop must target its own run.
 func (e *Engine) StopSite(ctx context.Context) error {
+	return e.stop(ctx, "")
+}
+
+func (e *Engine) StopRun(ctx context.Context, runID string) error {
+	if runID == "" {
+		return ErrRunChanged
+	}
+	return e.stop(ctx, runID)
+}
+
+func (e *Engine) stop(ctx context.Context, expected string) error {
 	e.mutations.Lock()
 	defer e.mutations.Unlock()
 
 	e.mu.Lock()
 	act := e.active
+	if expected != "" && (act == nil || expected != act.info.RunID) {
+		e.mu.Unlock()
+		return ErrRunChanged
+	}
 	if act == nil {
 		e.mu.Unlock()
 		return nil
 	}
 	e.status = hostStopping
+	if act.backupTimer != nil {
+		act.backupTimer.Stop()
+		act.backupTimer = nil
+	}
 	if act.cancelWatch != nil {
 		act.cancelWatch()
 	}
 	e.mu.Unlock()
 
+	// A large in-progress backup can hold mutations for several seconds.
+	// Start the dashboard's shutdown budget after acquiring that lock.
+	if expected != "" {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+	}
 	var errs []error
 	if err := act.srv.Shutdown(ctx); err != nil {
 		errs = append(errs, err)
@@ -416,30 +530,40 @@ func (e *Engine) StopSite(ctx context.Context) error {
 	if err := act.provider.Stop(); err != nil {
 		errs = append(errs, err)
 	}
+	var storeErr error
 	if act.store != nil {
-		if err := act.store.Close(); err != nil {
-			errs = append(errs, err)
-		}
+		storeErr = act.store.Close()
 	}
 	act.authMgr.Reset()
+	// Keep the recovery marker when storage did not close cleanly. Starting
+	// a fresh round could otherwise prune the only copy of per-round data.
+	if storeErr != nil {
+		errs = append(errs, storeErr)
+	} else if err := e.reg.CloseRun(context.Background(), act.info.SiteID, act.info.RunID); err != nil {
+		errs = append(errs, err)
+	}
+	if storeErr == nil {
+		e.scheduledBackup(act.info.SiteID)
+	}
 	stopErr := errors.Join(errs...)
 	e.mu.Lock()
 	e.active = nil
 	e.status = hostOffline
 	if stopErr == nil {
+		e.noteLocked("stopped")
 		e.addLogLocked(fmt.Sprintf("Stopped %s (all sessions wiped)", act.info.SiteID),
 			fmt.Sprintf("ปิด %s และยกเลิกเซสชันทั้งหมด", act.info.SiteID))
 	} else {
-		e.addLogLocked(fmt.Sprintf("Stopped %s with an error: %v", act.info.SiteID, stopErr),
-			fmt.Sprintf("ปิด %s พบข้อผิดพลาด %v", act.info.SiteID, stopErr))
+		e.noteLocked("stop_failed")
+		e.addLogLocked("Shutdown incomplete. Check recovery and backups before restarting.",
+			"ปิดรอบไม่สมบูรณ์ ตรวจการกู้รอบและสำเนาก่อนเปิดใหม่")
 	}
 	e.mu.Unlock()
 	return stopErr
 }
 
 // InstallSite coordinates package updates with start, stop and delete.
-// If clearWidened is true and the update widens guest read access on existing collections,
-// those collections are cleared in store.db before the new manifest is committed (SPEC §4.1).
+// A requested clear is part of the update, before the new site becomes ready.
 func (e *Engine) InstallSite(ctx context.Context, im *importer.Importer, preview *importer.ImportPreview, acknowledgeScopeWidening bool, clearWidened ...bool) error {
 	e.mutations.Lock()
 	defer e.mutations.Unlock()
@@ -447,44 +571,36 @@ func (e *Engine) InstallSite(ctx context.Context, im *importer.Importer, preview
 		return err
 	}
 
-	if preview != nil && preview.Manifest != nil && e.siteIsActive(preview.Manifest.ID) {
-		return ErrSiteActive
-	}
-
-	shouldClear := len(clearWidened) > 0 && clearWidened[0]
-	if err := im.Commit(preview, acknowledgeScopeWidening || shouldClear); err != nil {
-		return err
-	}
-
-	if shouldClear && preview != nil && preview.Manifest != nil && len(preview.ScopeWideningWarnings) > 0 {
-		siteID := preview.Manifest.ID
-		if _, statErr := os.Lstat(e.paths.SiteStoreDB(siteID)); statErr == nil {
-			committedM, merr := e.storeManifest(siteID)
-			if merr != nil {
-				_ = e.reg.MarkNeedsRecovery(siteID)
-				return fmt.Errorf("load manifest to clear widened collections: %w", merr)
-			}
-			dataStore, oerr := storage.Open(ctx, e.paths, committedM)
-			if oerr != nil {
-				_ = e.reg.MarkNeedsRecovery(siteID)
-				return fmt.Errorf("open store to clear widened collections: %w", oerr)
-			}
-			var clearErr error
-			for _, w := range preview.ScopeWideningWarnings {
-				if _, cerr := dataStore.Clear(ctx, w.Collection, ""); cerr != nil && !errors.Is(cerr, storage.ErrNotFound) {
-					clearErr = fmt.Errorf("clear widened collection %q: %w", w.Collection, cerr)
-					break
-				}
-			}
-			_ = dataStore.Close()
-			if clearErr != nil {
-				_ = e.reg.MarkNeedsRecovery(siteID)
-				return clearErr
-			}
+	if preview != nil && preview.Manifest != nil {
+		if e.siteIsActive(preview.Manifest.ID) {
+			return ErrSiteActive
+		}
+		if run, err := e.reg.OpenRun(ctx, preview.Manifest.ID); err != nil {
+			return err
+		} else if run != nil {
+			return ErrRecoveryPending
 		}
 	}
 
-	return nil
+	if preview != nil && preview.Manifest != nil && preview.IsUpdate {
+		if len(preview.ScopeWideningWarnings) > 0 && !acknowledgeScopeWidening && !(len(clearWidened) > 0 && clearWidened[0]) {
+			return importer.ErrAcknowledgeScope
+		}
+		if err := im.CheckCurrent(preview); err != nil {
+			return err
+		}
+		// Hold the same mutation lock through snapshot, verification and commit.
+		if err := e.savePoint(ctx, preview.Manifest.ID, true); err != nil {
+			return fmt.Errorf("%w: %w", ErrUpdateBackup, err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
+	if len(clearWidened) > 0 && clearWidened[0] {
+		return im.CommitClearingWidened(ctx, preview)
+	}
+	return im.Commit(preview, acknowledgeScopeWidening)
 }
 
 func (e *Engine) siteIsActive(siteID string) bool {
@@ -507,6 +623,9 @@ func (e *Engine) DeleteSite(siteID string) error {
 
 	rec, err := e.reg.GetSite(siteID)
 	if err != nil || rec == nil {
+		return err
+	}
+	if err := e.removeBackupDirectory(siteID); err != nil {
 		return err
 	}
 	if err := e.reg.MarkNeedsRecovery(siteID); err != nil {

@@ -1,13 +1,38 @@
 {
   "id": "live-presence",
   "name": "Live Room",
-  "version": "1.0.0",
+  "version": "3.1.0",
   "type": "event",
   "realtime": {
-    "enabled": true
+    "enabled": true,
+    "live_room": true,
+    "live_game": true,
+    "persistent_room": true,
+    "admin": { "entry": "admin/index.html" }
   },
   "limits": {
-    "max_sessions": 100
+    "max_sessions": 100,
+    "rate_limit_per_sec": 20
   },
-  "collections": {}
+  "collections": {
+    "players": { "scope": "host_private", "retention": "persistent" },
+    "game_state": { "scope": "host_private", "retention": "persistent" },
+    "chat": { "scope": "host_private", "retention": "persistent" },
+    "game_sets": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true
+    },
+    "question_bank": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true
+    },
+    "scores": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "exportable": true
+    }
+  }
 }

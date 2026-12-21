@@ -1,0 +1,17 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #e9f1ed; color: #163d35; font: 1rem/1.5 system-ui,sans-serif }
+main { margin: 6vh auto; max-width: 29rem; padding: clamp(1rem,5vw,2rem); background: white; border-radius: 1.2rem }
+h1 { font-size: 1.45rem; margin: 0 }
+p { margin: .25rem 0 1.6rem; color: #49645b }
+fieldset { margin: 0 0 1.5rem; border: 0; padding: 0; min-width: 0 }
+legend { padding: 0 }
+#scores, .scale { display: flex; justify-content: space-between; gap: .4rem; margin-top: .4rem }
+#scores label { position: relative; flex: 1; cursor: pointer }
+input { position: absolute; opacity: 0 }
+span, button, textarea { display: block; width: 100%; border: 1px solid #98b4a9; border-radius: .65rem; font: inherit; padding: .7rem; text-align: center }
+input:focus-visible + span { outline: 3px solid #bf6b1c; outline-offset: 2px }
+input:checked + span, button { background: #12634f; color: white; border-color: transparent }
+textarea { text-align: left; margin: .5rem 0 1.2rem; resize: vertical }
+button { cursor: pointer; font-weight: 650 }
+button:disabled { opacity: .65 }
+[role=status] { margin: 1rem 0 0; font-size: .9rem }

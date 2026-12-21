@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"sort"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -37,17 +38,23 @@ var (
 // All write transactions and checkpoints use the same SQLite writer. The
 // read-only pool releases each snapshot before the caller renders a response.
 type Store struct {
-	path     string
-	writer   *sql.DB
-	reader   *sql.DB
-	gate     chan struct{}
-	frozen   bool // protected by gate
-	maxPages int
-	manifest *manifest.Manifest
-	catalog  map[string]manifest.CollectionPolicy
+	submission      *submissionRule // last compiled publication, protected by the writer gate
+	path            string
+	writer          *sql.DB
+	reader          *sql.DB
+	gate            chan struct{}
+	frozen          bool // protected by gate
+	maxPages        int
+	manifest        *manifest.Manifest
+	catalog         map[string]manifest.CollectionPolicy
+	ticketRevisions map[string]*atomic.Uint64
 }
 
 const storeSchema = `
+CREATE TABLE IF NOT EXISTS hostnow_ticket_counters (
+    collection TEXT PRIMARY KEY,
+    last_number INTEGER NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS hostnow_runs (
     sequence INTEGER PRIMARY KEY,
     id TEXT NOT NULL UNIQUE,
@@ -109,6 +116,16 @@ func Open(ctx context.Context, paths *config.Paths, m *manifest.Manifest) (*Stor
 		return nil, err
 	}
 	s := &Store{path: path, writer: writer, gate: make(chan struct{}, 1), manifest: m}
+	// Each active run owns its store. Only the authorized admin sees these
+	// per-collection revisions, never a guest watching another guest's writes.
+	s.ticketRevisions = make(map[string]*atomic.Uint64)
+	for name, policy := range m.Collections {
+		if policy.Ticket != nil {
+			v := new(atomic.Uint64)
+			v.Store(1)
+			s.ticketRevisions[name] = v
+		}
+	}
 	if err := s.initialize(ctx); err != nil {
 		_ = s.Close()
 		return nil, classifySQLite(err)

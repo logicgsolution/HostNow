@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -93,6 +94,14 @@ func NewManager(siteID, siteName string, maxSessions int, idleTTL time.Duration)
 		joinLimiter:   NewIPRateLimiter(DefaultJoinLimit, time.Minute),
 		nowFunc:       time.Now,
 	}
+}
+
+// ResumeManager keeps only the logical round ID. All credentials and sessions
+// are newly allocated, just as for a new host.
+func ResumeManager(siteID, siteName string, maxSessions int, idleTTL time.Duration, runID string) *Manager {
+	m := NewManager(siteID, siteName, maxSessions, idleTTL)
+	m.runID = runID
+	return m
 }
 
 // SetJoinRateLimit overrides the default IP join rate limiter (useful in tests).
@@ -256,7 +265,6 @@ func (m *Manager) HasGuest(id string) bool {
 // ListSessions returns all active non-expired sessions sorted oldest-first (without exposing secret tokens).
 func (m *Manager) ListSessions() []SessionSummary {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 
 	m.evictIdleLocked(m.nowFunc())
 	out := make([]SessionSummary, 0, len(m.sessions))
@@ -272,12 +280,13 @@ func (m *Manager) ListSessions() []SessionSummary {
 			CreatedAt: s.CreatedAt,
 		})
 	}
-	// Simple insertion sort by CreatedAt ascending
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j].CreatedAt.Before(out[j-1].CreatedAt); j-- {
-			out[j], out[j-1] = out[j-1], out[j]
+	m.mu.Unlock()
+	slices.SortFunc(out, func(a, b SessionSummary) int {
+		if order := a.CreatedAt.Compare(b.CreatedAt); order != 0 {
+			return order
 		}
-	}
+		return strings.Compare(a.ID, b.ID)
+	})
 	return out
 }
 

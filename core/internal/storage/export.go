@@ -140,6 +140,26 @@ func writeCSVRow(writer *csv.Writer, values []string) error {
 	return writer.Write(values)
 }
 
+// ClearForUpdate applies the approved list as one transaction while the
+// installer holds the offline site's writer lock.
+func (s *Store) ClearForUpdate(ctx context.Context, warnings []manifest.ScopeWideningWarning) error {
+	if err := s.lock(ctx); err != nil {
+		return err
+	}
+	defer s.unlock()
+	return s.transaction(ctx, false, func(tx *sql.Tx) error {
+		for _, warning := range warnings {
+			if p, ok := s.manifest.Collections[warning.Collection]; !ok || p.Scope != warning.NewScope {
+				return ErrBadRequest
+			}
+			if _, err := tx.ExecContext(ctx, "DELETE FROM hostnow_records WHERE collection=?", warning.Collection); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 type ClearResult struct {
 	Deleted            int64 `json:"deleted"`
 	QuotaStillExceeded bool  `json:"quota_still_exceeded,omitempty"`
@@ -166,6 +186,9 @@ func (s *Store) Clear(ctx context.Context, collection, runID string) (ClearResul
 	})
 	if err != nil {
 		return ClearResult{}, err
+	}
+	if revision := s.ticketRevisions[collection]; revision != nil && cleared.Deleted > 0 {
+		revision.Add(1)
 	}
 	var pages int
 	if s.writer.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pages) == nil && pages > s.maxPages {

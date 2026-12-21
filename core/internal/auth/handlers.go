@@ -23,6 +23,24 @@ func SessionFromContext(ctx context.Context) (*Session, bool) {
 
 // HandleJoin processes GET /join?t=<room_token>, sets hn_session + hn_csrf cookies, and redirects to /.
 func (m *Manager) HandleJoin(w http.ResponseWriter, r *http.Request) {
+	m.finishJoin(w, r, "/")
+}
+
+// HandleScreenJoin uses the normal room invitation without dashboard privileges.
+func (m *Manager) HandleScreenJoin(w http.ResponseWriter, r *http.Request) {
+	language := "th"
+	if r.URL.Query().Get("lang") == "en" {
+		language = "en"
+	}
+	m.finishJoin(w, r, "/?view=screen&lang="+language)
+}
+
+// HandleWelcomeJoin shares the exact same authentication and cookie checks.
+func (m *Manager) HandleWelcomeJoin(w http.ResponseWriter, r *http.Request) {
+	m.finishJoin(w, r, "/_hostnow/welcome")
+}
+
+func (m *Manager) finishJoin(w http.ResponseWriter, r *http.Request, destination string) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -69,7 +87,7 @@ func (m *Manager) HandleJoin(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 	})
 
-	http.Redirect(w, r, "/", http.StatusFound)
+	http.Redirect(w, r, destination, http.StatusFound)
 }
 
 // HandleSessionInfo returns verified session metadata at GET /_hostnow/api/session.

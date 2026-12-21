@@ -1,558 +1,244 @@
-# HostNow — Data Flow Diagrams (DFD Level 0 – Level 3)
-
-แผนภาพ Phase 1 อ้างอิง Go Core และเว็บแดชบอร์ดที่ใช้บน Windows ในโปรเจกต์นี้ แผนภาพ Level 0–3 อธิบายสถาปัตยกรรมเป้าหมายของ HostNow ตามแผนพัฒนาในสเปก
-
-วิธีเปิดโปรแกรมและเลือกลิงก์ LAN หรือ Tunnel อยู่ใน [Windows Quick Start](SPEC.md#windows-quick-start) และ [Android Quick Start](SPEC.md#android-quick-start)
-
-ดูส่วน [Android Pilot](#android-pilot) สำหรับขอบเขตหน้า Admin การทำงานในเซอร์วิส และการส่งออกไฟล์บน Android
-
-### สัญลักษณ์ที่ใช้ในแผนภาพ (Notation)
-- **External Entity (เอนทิตีภายนอก):** กล่องสี่เหลี่ยม `[Entity]`
-- **Process (กระบวนการทำงาน):** กล่องมุมโค้ง `(["Process"])`
-- **Data Store (แหล่งจัดเก็บข้อมูล):** รูปทรงกระบอก `[("Data Store")]`
-
----
-
-## Phase 1
-
-แดชบอร์ดควบคุมและ Guest Web Server ใช้คนละพอร์ต ด้านควบคุมใช้ `127.0.0.1` และ System Control Token สำหรับ Admin API ส่วนเบราว์เซอร์ของผู้เข้าร่วมส่ง Room Token ตอนเข้าห้องและใช้ Guest Session สำหรับคำขอหลังจากนั้น
-
-```mermaid
-flowchart LR
-    Owner["เจ้าของเครื่อง"]
-    Dashboard["Local Control UI บน localhost"]
-    CLI["HostNow CLI"]
-    Guest["เบราว์เซอร์ผู้เข้าร่วม"]
-    Tunnel["Cloudflare Quick Tunnel via cloudflared"]
-
-    subgraph Core["Go Core"]
-        Admin(["Admin API บนพอร์ตควบคุม localhost"])
-        Import(["นำเข้าและกู้คืนไซต์"])
-        Host(["เปิดและปิดโฮสต์ จัดการ QR และสถานะห้อง"])
-        Server(["Guest Web Server บนพอร์ตของไซต์"])
-        Auth(["ตรวจ Room Token และ Guest Session"])
-    end
-
-    D1[("D1 system/hostnow.db")]
-    D2[("D2 ไซต์ที่ติดตั้งแล้ว")]
-    D3[("D3 สถานะโฮสต์และ Session ใน RAM")]
-    D5[("D5 staging/ และ backups/")]
-
-    Owner --> Dashboard
-    Owner --> CLI
-    Dashboard <-->|"คำสั่ง สถานะ และภาพ QR ผ่าน Admin API พร้อม Token ใน Header"| Admin
-    Dashboard <-->|"Local Guest Preview ผ่าน localhost"| Server
-    Admin <-->|"นำเข้า ZIP หรือ HNAPP, สรุปแพ็กเกจ, อนุมัติหรือยกเลิก"| Import
-    CLI -->|"import และ Startup Reconciliation ของโปรเซสที่ได้สิทธิ์เขียน"| Import
-    CLI -->|"list อ่านทะเบียน"| D1
-    Admin <-->|"Start, Stop, Rotate QR, Freeze, รายชื่อ Session และ Kick"| Host
-    CLI <-->|"start, คำสั่งในเทอร์มินัล และ Join Link"| Host
-    Import <-->|"เตรียมและสำรองไฟล์"| D5
-    Import <-->|"ทะเบียนและสถานะติดตั้ง"| D1
-    Import -->|"ติดตั้ง สลับ หรือกู้คืนไฟล์ไซต์"| D2
-    Admin -->|"อ่านทะเบียนสำหรับรายการ SubApp"| D1
-    Host -->|"ตรวจสถานะ ready ในทะเบียน"| D1
-    Host -->|"อ่าน manifest ของไซต์"| D2
-    Host <-->|"run_id, Room Token และ Freeze flag"| D3
-    Host -->|"เปิดและปิด Guest Listener"| Server
-    Host <-->|"รับชื่อ DNS ตรวจ HTTPS แล้วเปิด QR"| Tunnel
-
-    Guest <-->|"LAN Direct บน HTTP"| Server
-    Guest <-->|"เข้าห้องและเปิดหน้าเว็บผ่าน HTTPS ที่ *.trycloudflare.com"| Tunnel
-    Tunnel <-->|"ส่งต่อไปยัง Guest Listener บน localhost"| Server
-    Server <-->|"ตรวจ /join และตรวจ Session ก่อนเสิร์ฟหน้าเว็บ"| Auth
-    Auth <-->|"ออกหรือใช้ Session ของรอบเดิม"| D3
-    Server -->|"อ่านไฟล์ใน public/ หลังตรวจ Session"| D2
-```
-
-- **เข้าห้องและอ่านข้อมูล** — `GET /join` ตรวจ Room Token และส่ง Cookie พร้อมเปลี่ยนเส้นทางไป `/` โดยใช้ `Cache-Control: no-store` ทั้งไฟล์ใน `public/` และ `GET /_hostnow/api/session` ต้องผ่าน Guest Session ในแดชบอร์ด ปุ่ม **เปิดหน้าเว็บ** ใช้เส้นทางเดียวกันผ่าน localhost
-- **ชื่อโดเมน Cloudflare** — Cloudflare ออกชื่อ DNS ชั่วคราวให้แต่ละรอบ HostNow ตรวจว่าคำขอ HTTPS ผ่านชื่อนั้นถึง Guest Web Server ก่อนส่ง Join Link และ QR ให้แดชบอร์ด การตรวจความพร้อมใช้ DNS ของเครื่อง และใช้ Cloudflare DNS over HTTPS เมื่อค้นหาชื่อไม่ได้ หากยังค้นหาชื่อแรกไม่พบ ระบบขอชื่อใหม่หนึ่งครั้งภายในเวลาเริ่ม Tunnel 60 วินาที หากครบเวลาแล้วยังไม่พร้อม แดชบอร์ดแสดงข้อผิดพลาดและคงสถานะ `OFFLINE`
-- **สถานะและข้อมูลบนเครื่อง** — แดชบอร์ดอ่านรายชื่อ Session และสถานะโฮสต์จาก Admin API ทุก 2 วินาที และอ่านภาพ QR ตามรอบและรุ่น QR Freeze เป็นสถานะของรอบใน RAM ส่วน SQLite ใน Phase 1 เก็บทะเบียนไซต์ใน `system/hostnow.db` และใช้ `system/writer-lock.db` ให้แต่ละโฟลเดอร์ข้อมูลมีโปรเซสที่กู้คืนหรือติดตั้งไซต์ได้ทีละตัว
-- **นำเข้าและกู้คืน** — รายการรออนุมัติบนแดชบอร์ดหมดอายุใน 10 นาที Admin API ตรวจว่ารับทราบคำเตือนการขยายสิทธิ์แล้ว และตรวจว่าทะเบียนยังตรงกับรอบที่เตรียมแพ็กเกจ ชุดสำรองยังถูกอ้างไว้เมื่อกู้คืนค้าง
-
-อ้างอิง [Admin API](core/internal/adminui/server.go), [Guest Web Server](core/internal/server/server.go) และ [Host Lifecycle](core/internal/engine/engine.go)
-
----
-
-## Phase 2
-
-```mermaid
-flowchart LR
-    Guest["ผู้เข้าร่วมเปิดแบบสอบถาม"]
-    Dashboard["เจ้าของเครื่องในแดชบอร์ด localhost"]
-    Auth(["ตรวจ Session และ CSRF"])
-    Store(["ตรวจสิทธิ์ คีย์ส่งซ้ำ Freeze และโควต้า"])
-    Export(["อ่านตามรอบและเตรียม CSV / JSON"])
-    Policy[("manifest.json ของไซต์")]
-    Database[("data/store.db ของไซต์")]
-
-    Guest -->|"ส่ง JSON และคีย์ส่งซ้ำ"| Auth
-    Auth --> Store
-    Policy --> Store
-    Store <-->|"บันทึกข้อมูล โควต้า และใบรับในธุรกรรมเดียว"| Database
-    Store -->|"record_id หรือข้อผิดพลาด"| Guest
-    Dashboard -->|"Freeze"| Store
-    Dashboard -->|"System Control Token และรอบที่เลือก"| Export
-    Policy --> Export
-    Database -->|"อ่านเป็นหน้า"| Export
-    Export -->|"ไฟล์ดาวน์โหลด"| Dashboard
-```
-
-สำหรับ `append_only` ผู้เข้าร่วมเพิ่มคำตอบได้ตามโควต้า เจ้าของเครื่องเปิดดูและส่งออกจากแดชบอร์ดตามสิทธิ์ `exportable` การปิดโฮสต์จะปิด Session และคืนการเชื่อมต่อ SQLite คำตอบแบบสอบถามคงอยู่ข้ามรอบ
-
-เจ้าของเครื่องเปิด **ตั้งค่า SubApp** เพื่ออ่าน `manifest.json` และตัวระบุฉบับที่ติดตั้ง แดชบอร์ดส่งการแก้ไขผ่าน Admin API ในเครื่อง ระบบตรวจฉบับเดิมและ Schema แล้วเก็บฉบับใหม่ใน staging เพื่อแสดงโควต้าและขอบเขตสิทธิ์ก่อนอนุมัติ เมื่อยืนยันแล้ว Safe Update สำรองแพ็กเกจและบันทึก manifest กับทะเบียนไซต์ ระบบตรวจฉบับเดิมและสถานะโฮสต์อีกครั้งก่อนบันทึก
+# HostNow 0.22.0 · การไหลของข้อมูล / Data flow diagrams
+
+[ข้อกำหนดภาษาไทย](SPEC.md) · [English specification](SPEC.en.md) · [คู่มือไทย](SUBAPPS.md) · [User guide](SUBAPPS.en.md)
+
+[ภาพรวม / Context](#context) · [การติดตั้ง / Install](#install) · [รอบงาน / Hosting](#run) · [สิทธิ์ / Access](#access) · [ข้อมูล / Store](#store) · [เหตุการณ์ / Live](#phase-3) · [Android](#android-pilot) · [สำรอง / Backup](#backup) · [แหล่งข้อมูล / Dictionary](#dictionary)
+
+แผนภาพอ้างอิงโค้ดรุ่น 0.22.0 สี่เหลี่ยมแทนผู้ใช้หรือส่วนประกอบนอกกระบวนการ มุมมนแทนขั้นตอน ทรงกระบอกแทนที่เก็บข้อมูล ลูกศรบอกทิศทางข้อมูลหรือคำสั่ง เลข D อ้างอิงตารางท้ายเอกสาร
+
+These diagrams describe the 0.22.0 implementation. Rectangles represent users or external components, rounded nodes represent actions and cylinders represent stores. Arrows show commands or data direction. D numbers refer to the dictionary below.
+
+<a id="context"></a>
+
+## 0 · ภาพรวม / Context
+
+~~~mermaid
+flowchart TB
+    O["เจ้าของ / Owner"] -->|ควบคุม / Control| C("แดชบอร์ดในเครื่อง / Local dashboard")
+    C --> H("Go Core")
+    M["ไฟล์ในเครื่อง / Local files"] -->|แพ็กเกจ / Package| H
+    H <-->|ทะเบียน / Registry| D1[("D1 · system")]
+    H <-->|แอปและข้อมูล / App and records| D2[("D2 + D3 · apps")]
+    H <-->|สำเนา / Backups| D5[("D5 · Local snapshots")]
+    G["แขก / Guest browser"] <-->|HTTP บน LAN / LAN HTTP| S("โฮสต์ที่เปิดอยู่ / Active host")
+    G <-->|HTTPS| T["ลิงก์สาธารณะ / Quick Tunnel"]
+    T <--> S
+    S <--> H
+    O -->|อนุมัติ / Approve| A("แอดมินแอป / App Admin")
+    A <-->|สิทธิ์เฉพาะแอป / App permissions| H
+~~~
+
+**ไทย** เจ้าของติดตั้งได้หลาย Mini App เปิดทีละแอปในพื้นที่ข้อมูลเดียว ใช้เฉพาะเครื่อง LAN หรือ Tunnel ตามที่เลือก เส้นทาง LAN และ Tunnel เป็นทางเลือก ลิงก์เข้าร่วมพาไปยังหน้าแขกเท่านั้น
+
+**English** One data directory holds several Mini Apps and runs one at a time. Local only, LAN and tunnel are alternative modes. Join links lead to the guest surface. The control dashboard stays on the host.
+
+<a id="phase-1"></a>
+<a id="install"></a>
+
+## 1 · การรับแพ็กเกจ / Package admission
+
+~~~mermaid
+flowchart TB
+    F["ไฟล์หรือตัวอย่าง / File or starter"] --> I("ตรวจแพ็กเกจ / Inspect package")
+    B("คู่มือสองภาษา / Bilingual guide") -->|คัดลอกเอง / Copy manually| U["ผู้สร้าง / Creator"]
+    U -.->|เลือกวางโจทย์เอง / Optional paste| A["AI ภายนอก / External AI"]
+    A -.->|ไฟล์หรือโค้ด / Files or source| U
+    U -->|ตรวจและนำเข้าไฟล์ / Review and import| I
+    M["ไฟล์จากชุมชน / Shared file"] -->|นำเข้า / Import| I
+    I --> D4[("D4 · staging")]
+    D4 --> P("ตรวจไฟล์ ขนาด และ manifest / Check files, sizes and manifest")
+    P --> V("ตรวจไฟล์โดยไม่รัน / Static inspection")
+    V --> R("แสดง ID สิทธิ์และโควตา / Review ID, permissions and quotas")
+    D1[("D1 · Registry")] -->|รุ่นเดิม / Existing version| R
+    R -->|ยกเลิก / Abort| X("ทิ้งตัวอย่าง / Discard preview")
+    R -->|ติดตั้งใหม่ / New install| C("ติดตั้งหรืออัปเดต / Install or update")
+    R -->|อัปเดตหรือย้อนรุ่น / Update or revert| K("สำรองและทดสอบกู้ / Save and verify")
+    K -->|ผ่าน / Verified| C
+    K -->|ผิดพลาด / Failed| X
+    C --> D2[("D2 · Package")]
+    C --> D1
+    C -->|เตรียมฐานข้อมูล / Prepare database| D3[("D3 · Store")]
+~~~
+
+**ไทย** แอปที่ ID ตรงกันเข้าสู่การตรวจอัปเดต ก่อนยอมรับให้ตรวจสิทธิ์ที่ขยายไปถึงข้อมูลเดิม กรณีกู้สำเนาเมื่อมี ID อยู่แล้วจะสร้าง ID ใหม่ โปรแกรมตรวจและจัดการการติดตั้งที่ค้างเมื่อเปิดครั้งต่อไป
+
+**English** A matching package ID triggers update review. Check for wider access to old data before approval. Restoring a backup with an existing ID creates a separate ID. Startup reconciliation handles interrupted installs and updates.
+
+[ตัวนำเข้า / Importer](core/internal/importer/pipeline.go) · [ตรวจตอนเปิด / Reconciliation](core/internal/registry/reconcile.go) · [การแชร์และกู้คืน / Share and restore](core/internal/adminui/workshop.go)
+
+<a id="run"></a>
+
+## 2 · เปิดงาน เปลี่ยนเครือข่าย และหยุด / Run lifecycle
+
+~~~mermaid
+flowchart TB
+    Q["เลือกแอปหรือทางลัด / Selection or shortcut"] --> H("ตรวจเครื่องและช่องทาง / Health and connection")
+    U[("D1 · รอบค้าง / Interrupted round")] -->|กู้ / Resume| H
+    U -->|ไม่กู้ / Dismiss| D("ปิดข้อเสนอ / Close offer")
+    H --> A("เจ้าของเริ่มหรือยืนยันกู้ / Owner starts or confirms resume")
+    A --> N("เปิดรอบและออกสิทธิ์ใหม่ / Open run, issue credentials")
+    N --> R[("D1 · open_runs")]
+    N --> S("กำลังโฮสต์ / Hosting")
+    S -->|ขาดเครือข่าย / Link lost| W("รอ LAN หรือเชื่อม Tunnel / Wait for LAN or retry tunnel")
+    W -->|รอบเดิม ลิงก์ล่าสุด / Same run, latest link| S
+    S -->|ปิดผิดปกติ / Unexpected exit| U
+    S -->|หยุดรอบตรง ID / Stop matching run| Z("ปิดงานและสำรองตามแผน / Close round and apply backup plan")
+    Z -->|ปิดรอบ / Close| R
+~~~
 
-## Android Pilot
+**ไทย** LAN อัตโนมัติตาม IP ภายในที่มีอยู่ การระบุ IP เองรอที่อยู่เดิม โหมดเฉพาะเครื่องอยู่บน loopback การเปลี่ยนเป็นสาธารณะต้องให้เจ้าของเลือก การกู้หลังปิดผิดปกติใช้รหัสรอบเดิมและออกสิทธิ์เข้าใหม่ หากปฏิเสธการกู้ให้ระวังข้อมูลที่ล้างเมื่อเริ่มรอบใหม่
 
-Android Pilot รัน Go Core ใน `HostService` ผู้จัดงานควบคุมจาก `HostActivity` ซึ่งแสดงแดชบอร์ดใน WebView ส่วนผู้เข้าร่วมใช้ Guest Web Server ของรอบที่กำลังเปิดอยู่ [ชุดติดตั้งและวิธีใช้ Android](SPEC.md#android-quick-start)
+**English** Automatic LAN follows an available private IP. Pinned LAN waits for the same address. Local-only stays on loopback. Public sharing requires an explicit choice. Resuming after an exit preserves the run ID and issues new credentials. After dismissal, starting a new round may clear per-run records.
 
-```mermaid
-flowchart LR
-    Owner["ผู้จัดงาน"] --> UI
-    Guest["เบราว์เซอร์ผู้เข้าร่วม"]
-    Relay["Cloudflare Quick Tunnel"]
-    Picker["ตัวเลือกไฟล์ Android"]
+[เครือข่าย / Network](core/internal/engine/recovery.go) · [ทะเบียนรอบ / Run registry](core/internal/registry/continuity.go) · [การควบคุม / Control](core/internal/adminui/server.go)
+
+<a id="access"></a>
 
-    subgraph Phone["แอป HostNow บน Android"]
-        UI["HostActivity และ WebView"]
-        Admin["แดชบอร์ดและ Admin API บน loopback"]
-        Core["HostService และ Go Core"]
-        Server["Guest Web Server"]
-        Tunnel["cloudflared ใน APK"]
-        Data[("ทะเบียนไซต์และ SQLite ในพื้นที่ส่วนตัวของแอป")]
+## 3 · สิทธิ์ของแต่ละหน้า / Access boundaries
 
-        UI <-->|"App Key สำหรับโหลดหน้า และ System Control Token สำหรับ API"| Admin
-        Admin -->|"เริ่มหรือหยุดรอบ ตั้งค่า และส่งออก"| Core
-        Core -->|"เปิดหรือปิดพอร์ตของรอบ"| Server
-        Core -->|"เริ่มหรือหยุด Tunnel"| Tunnel
-        Core <-->|"ทะเบียน ภาษาของโฮสต์ และส่งออกข้อมูล"| Data
-        Server <-->|"อ่านหรือเขียนตามสิทธิ์ Guest"| Data
-        Tunnel <-->|"HTTP ผ่าน loopback ของ Guest"| Server
-    end
+~~~mermaid
+flowchart TB
+    O["เจ้าของ / Owner"] --> C("แดชบอร์ด / Local control")
+    C -->|System token| API("Admin API")
+    API -->|อนุมัติ / Approve| A("แอดมินในเครื่อง / Local App Admin")
+    A -->|App capability| P("ตรวจสิทธิ์แอป / Check app policy")
+    G["แขก / Guest"] -->|QR| J("ตรวจลิงก์ / Validate join")
+    J --> D6[("D6 · Sessions")]
+    D6 -->|Session and CSRF| P
+    P -->|อ่านหรือเขียนตามสิทธิ์ / Allowed access| S[("D3 · Store")]
+    P -->|เหตุการณ์ที่อนุญาต / Allowed events| W("WebSocket hub")
+    API -->|การจัดการของเจ้าของ / Owner actions| S
+~~~
 
-    UI <-->|"เลือกแพ็กเกจ หรือเลือกตำแหน่งบันทึก CSV / JSON"| Picker
-    Guest <-->|"LAN Direct ผ่าน Wi-Fi หรือ LAN เดียวกัน"| Server
-    Guest <-->|"HTTPS ผ่านชื่อโดเมน trycloudflare.com"| Relay
-    Tunnel <-->|"การเชื่อมต่อ Tunnel แบบ HTTP/2"| Relay
-```
+**ไทย** QR เปิดทางเข้าห้อง สร้างเซสชันให้แขก การเปลี่ยน QR ป้องกันการเข้าครั้งใหม่จากลิงก์เก่า เซสชันเดิมยังคงอยู่ การสั่งหยุดใช้โทเคนระบบกับ `run_id` ที่กำลังเปิดอยู่ แอดมินแอปได้เฉพาะสิทธิ์ที่อนุมัติ
 
-เมื่อรอบหยุด ระบบปิด Guest Web Server และ Tunnel พร้อมยกเลิก Guest Session ข้อมูลยังอยู่ใน SQLite ของไซต์ การส่งออกใช้ Admin API ในเครื่องและให้ผู้จัดงานเลือกตำแหน่งบันทึกผ่าน Android [โค้ด HostService](android/src/app/hostnow/android/HostService.java) · [โค้ด HostActivity](android/src/app/hostnow/android/HostActivity.java) · [ตัวจัดการ Cloudflare](core/internal/tunnel/cloudflare.go)
+**English** A QR admits a guest session. Rotating it invalidates the old link for new joins. Existing sessions remain. Stop requires the system token and current `run_id`. App Admin receives only approved app permissions.
 
-เมื่อผู้จัดงานเลือกภาษา แดชบอร์ดส่งคำขอผ่าน Admin API ไปยังตาราง `ui_language` ใน `system/hostnow.db` และปรับข้อความในแอปทันที แบบสอบถามตัวอย่างบันทึกภาษาที่ผู้เข้าร่วมเลือกในเบราว์เซอร์ของผู้เข้าร่วมเอง [โค้ด Admin API](core/internal/adminui/server.go) · [โค้ดแบบสอบถาม](examples/event-survey/public/app.js)
+[เซสชัน / Sessions](core/internal/auth/manager.go) · [แอดมิน / App Admin](core/internal/adminui/gamemaster.go)
 
-## Phase 3
+<a id="phase-2"></a>
+<a id="store"></a>
 
-```mermaid
-flowchart LR
-    Owner["เจ้าของเครื่อง (Dashboard)"]
-    GM["หน้า Game Master (localhost พอร์ตแยก)"]
-    Guest["เบราว์เซอร์ผู้เล่น"]
-    Tunnel["Cloudflare Quick Tunnel"]
+## 4 · คำขอ Store และการส่งซ้ำ / Store writes and retries
 
-    subgraph Core["Go Core (Phase 3)"]
-        Admin(["Admin API"])
-        Engine(["Host Lifecycle & Tunnel Recovery"])
-        WS(["WebSocket Hub (Presence & Event Router)"])
-        Store(["Store API (5 Scopes + Idempotency)"])
-    end
-
-    Policy[("manifest.json (realtime, gm, scopes)")]
-    Runtime[("D3 Sessions, Presence, Origin Allowlist")]
-    DB[("D4 data/store.db")]
-
-    Owner -->|"อนุมัติสิทธิ์รอบ -> เปิด GM"| Admin
-    Admin -->|"เปิดพอร์ต GM + ออกคีย์ใน URL Fragment"| Engine
-    Engine -->|"URL + Fragment Key (ล้างหลังอ่าน)"| GM
-
-    Guest <-->|"LAN HTTP/WS หรือ HTTPS/WSS ผ่าน Tunnel"| Tunnel
-    Tunnel <-->|"Origin + hn_session Check -> /_hostnow/ws"| WS
-    GM <-->|"GM Key -> Store API & WS Hub"| WS
-    GM <-->|"GM Key -> Store API (host_only/host_private)"| Store
-    Guest <-->|"Guest Session + CSRF + Idempotency Key"| Store
-
-    Policy --> WS
-    Policy --> Store
-    WS <-->|"นับเซสชัน (หลายแท็บนับ 1), ส่ง 4001/1001"| Runtime
-    Store <-->|"คง run_id & ข้อมูลข้ามการกู้ Tunnel"| DB
-
-    Tunnel -.->|"Tunnel หยุด -> ปิดเซสชันโดเมนเดิม -> ออกโดเมน & QR ใหม่"| Engine
-    Engine -->|"อัปเดต Origin Allowlist & QR Revision"| Runtime
-    Engine -->|"แจ้ง QR ใหม่บนแดชบอร์ด"| Owner
-```
-
-เบราว์เซอร์เข้าร่วมจาก QR แล้วเปิด `/_hostnow/ws` กับ Guest Server ของรอบนั้น เฉพาะไซต์ที่เปิด `realtime.enabled` ระบบตรวจ Origin ให้ตรงกับทางเข้าปัจจุบันและตรวจ Guest Session ก่อนเชื่อมต่อ Hub จะนับเซสชันที่ยังมี WebSocket เปิดอยู่ แล้วส่งจำนวนกลับไปยังผู้เข้าร่วมทุกคน ผู้จัดงานอ่านจำนวนผ่าน Admin API ในแดชบอร์ดบน localhost เมื่อหมดอายุหรือนำเซสชันออก Hub ปิดการเชื่อมต่อของเซสชันนั้น เมื่อ Stop Hub ส่ง `1001` แล้วรอการตอบรับช่วงสั้น ๆ ก่อนปิด Tunnel [โค้ด Presence](core/internal/realtime/hub.go) · [วิธีทดลอง](SPEC.md#ทดลอง-live-room)
-
-หน้า Host ส่งคำขอเปิด GM หลังเจ้าของอนุมัติสิทธิ์ของรอบ Engine เปิดพอร์ต localhost แยกและส่ง URL ที่มีคีย์เฉพาะรอบให้แดชบอร์ด SDK ในหน้า GM ใช้คีย์นั้นกับ Store API และ WebSocket Hub เดียวกับ Guest การอ่านและเขียนใช้สิทธิ์ Collection ตาม manifest และตาราง §5 เหตุการณ์ใช้รายการอนุญาตตามผู้ส่งและปลายทาง [เส้นทางเปิด GM](core/internal/adminui/gamemaster.go) · [ทิศทางเหตุการณ์](core/internal/realtime/events.go)
-
-เมื่อ Tunnel หยุด Engine รักษารอบและ Store ปิดเซสชันโดเมนเดิมและรอเชื่อมต่อใหม่ เมื่อได้โดเมนที่พร้อมใช้งาน Engine ตรวจ Origin ใหม่และเพิ่มรุ่นของ QR ผู้เล่นเข้าผ่าน QR ใหม่ ส่วนแดชบอร์ดและ GM ในเครื่องใช้รอบเดิม [การกู้ Tunnel](core/internal/engine/recovery.go)
-
-## สถาปัตยกรรมเป้าหมาย
-
-Level 0–3 รวม Store API และ Export ใน Phase 2, WebSocket และ Scoped GM ใน Phase 3 และ Flutter UI ใน Phase 4
-
-### DFD Level 0 — Context Diagram (ภาพรวมระดับบริบท)
-
-แสดงขอบเขตทั้งหมดของระบบ **HostNow** และข้อมูลที่ไหลเข้า-ออกระหว่างบุคคล/ระบบภายนอก 3 กลุ่ม ได้แก่ เจ้าของเครื่องโฮสต์ (Host Owner), ผู้เข้าร่วมหน้างาน/ผู้เล่น (Guest / Player ทั้งผ่าน Public Tunnel และ LAN Direct), และผู้ให้บริการ Tunnel ภายนอก (External Tunnel Service)
-
-```mermaid
-flowchart LR
-    Host["Host Owner / Event Organizer (Local App UI)"]
-    Guest["Guest / Player Browser"]
-    Tunnel["External Tunnel Relay (Cloudflare / Tailscale)"]
-
-    System(["0.0 HostNow Hosting System"])
-
-    Host -->|"App Package (.zip), Start/Stop/Freeze/Rotate QR, In-App WebView Play/Scoped GM Actions, Export"| System
-    System -->|"QR Code, In-App Live Site View, Live Stats, Permission Consent, Exported CSV/JSON"| Host
-
-    Guest -->|"QR Join Request, Web/Game Actions, Survey Submissions (Public)"| Tunnel
-    Tunnel -->|"Encrypted Public HTTP/WS Traffic (Guest Only)"| System
-
-    System -->|"Outbound Tunnel Stream, HTTP/WS Responses"| Tunnel
-    Tunnel -->|"HTTPS Web Pages, Real-Time Game Events, Session Cookie"| Guest
-
-    Guest <-->|"LAN Direct HTTP/WS Traffic (Local Wi-Fi, Guest Only)"| System
-```
-
----
-
-### DFD Level 1 — System Overview (แตกองค์ประกอบหลักและ Trust Boundary)
-
-แตกกระบวนการ `0.0 HostNow Hosting System` ออกเป็น **6 กระบวนการหลัก (1.0 – 6.0)** และ **Data Stores 5 แหล่ง (`D1`–`D5`)** โดยแยกเส้นทาง **System Control Token (Flutter/Go เท่านั้น)**, **Site-Scoped GM Capability (`127.0.0.1`)**, และ **Guest Traffic (Public Tunnel / LAN Direct)** ออกจากกันอย่างชัดเจน โดยคำขอ API และ WebSocket ของ Guest ทั้งหมดต้องผ่านการตรวจ Session ที่ `3.0` ก่อนเข้าสู่ `5.0` และ `6.0`
-
-```mermaid
-flowchart TD
-    Host["Host Owner (Flutter UI / Local WebView)"]
-    Guest["Guest / Player Browser"]
-    Tunnel["External Tunnel Relay"]
-
-    P1(["1.0 App Safe Import, Reconciliation & Lifecycle Manager"])
-    P2(["2.0 Tunnel, LAN & QR Gateway (Guest Only)"])
-    P3(["3.0 Auth, Trust Boundary & Session Manager"])
-    P4(["4.0 Sandboxed Web Server"])
-    P5(["5.0 Secure Storage Engine"])
-    P6(["6.0 Real-Time WebSocket Hub"])
-
-    D1[("D1: system/hostnow.db")]
-    D2[("D2: apps/<site_id>/manifest.json & public/")]
-    D3[("D3: Active Sessions, Run State & Freeze Flag (Memory)")]
-    D4[("D4: apps/<site_id>/data/store.db (<= 50MiB) + -wal (16MiB budget)")]
-    D5[("D5: staging/ และ backups/")]
-
-    Host -->|"System Control Token: Import/Update .zip, Start/Stop/Freeze/Rotate QR, Export"| P1
-    Host -->|"In-App WebView: Scoped GM (127.0.0.1 + GM Capability) or Local Guest Play"| P3
-    Host <-->|"In-App WebView: Direct Local Web Assets (127.0.0.1, No Tunnel)"| P4
-    P1 -->|"Dashboard Status / Consent UI / Exported CSV & JSON"| Host
-    P1 <-->|"Read/Write Site Registry, Install State & Reconciliation"| D1
-    P1 <-->|"Quarantine Extract, 6-Step Audit & Cleanup"| D5
-    P1 -->|"Atomic Move / Swap Approved Site"| D2
-    P1 -->|"Trigger Export (System Control Only)"| P5
-
-    P1 -->|"Start/Stop/Rotate Command + Room Token + run_id"| P2
-    P2 -->|"QR Code + Public/LAN URL"| Host
-    P2 <-->|"Encrypted Reverse Tunnel"| Tunnel
-    Guest <-->|"HTTPS / WSS Requests & Responses (Public Tunnel)"| Tunnel
-    Guest <-->|"HTTP / WS Requests & Responses (LAN Direct Mode)"| P2
-
-    P2 -->|"Incoming /join?t=token (Guest Only)"| P3
-    P2 -->|"Verify Guest Session for static and HTTP API, CSRF for writes, Origin for WS"| P3
-    P3 -->|"Set Session Cookie + CSRF Token / Verified GUEST Session Context"| P2
-    P2 -->|"Static Asset Request + Verified GUEST Context"| P4
-    P2 -->|"Store API Request + Verified GUEST Context"| P5
-    P2 -->|"WS Upgrade/Frames + Verified GUEST Context"| P6
-
-    P3 <-->|"Create/Verify Room, Scoped GM & Session Tokens"| D3
-    P3 -->|"Read GM Capability Policy"| D2
-    P3 -->|"Verified Scoped GM Context (127.0.0.1 Only)"| P5
-    P3 -->|"Verified Scoped GM Context (127.0.0.1 Only)"| P6
-
-    P4 -->|"Read Static Files (Read-Only)"| D2
-    P4 -->|"Compressed Assets + Security Headers"| P2
-
-    P5 -->|"Read Freeze Flag & Active run_id"| D3
-    P5 -->|"Read Collection Policy, Exportable & Limits"| D2
-    P5 <-->|"Atomic Read/Write + Quota & Idempotency (BEGIN IMMEDIATE)"| D4
-    P5 -->|"JSON Response / HTTP Error (Public / LAN)"| P2
-    P5 -->|"Local JSON Response (127.0.0.1)"| Host
-    P5 -->|"Sanitized CSV / JSON Export"| P1
-
-    P6 <-->|"Track Presence & Active WS Connections"| D3
-    P6 -->|"Read WS Limits"| D2
-    P6 -->|"Broadcast / Emit Real-Time Events (Public / LAN)"| P2
-    P6 -->|"Local WS Events (127.0.0.1)"| Host
-```
-
----
-
-### DFD Level 2 — Decomposition of Core Processes (ขยายกระบวนการหลัก)
-
-#### 2A. ขยายกระบวนการ 1.0 — Safe Site Import, Update & Startup Reconciliation
-
-เพดานขนาดและจำนวนไฟล์อยู่ใน [ขั้นตอนนำเข้า SubApp](SPEC.md#ท่อตรวจสอบความปลอดภัย-6-ด่าน-6-step-safe-import-pipeline)
-
-```mermaid
-flowchart TD
-    Host["Host Owner (Flutter UI)"]
-    AppBoot["App Startup Trigger"]
-
-    P1_1(["1.1 Size & Count Guard"])
-    P1_2(["1.2 Path Sanitizer (Block .. / Abs / Symlink)"])
-    P1_3(["1.3 Strict Extension Allowlist"])
-    P1_4(["1.4 Structure, Manifest & Scope-Widening Diff Guard"])
-    P1_5(["1.5 Permission Consent, Crash-Safe Install & Swap"])
-    P1_6(["1.6 Startup Reconciliation (Preserve store.db by Default)"])
-
-    D5[("D5: staging/ และ backups/")]
-    D2[("D2: apps/<site_id>/")]
-    D1[("D1: system/hostnow.db")]
-
-    Host -->|"Select .zip / Folder / Template (New or Update)"| P1_1
-    P1_1 -->|"Within Limits"| P1_2
-    P1_1 -->|"Reject: File Too Large / Zip Bomb"| Host
-
-    P1_2 -->|"Safe Paths"| P1_3
-    P1_2 -->|"Reject: Zip Slip / Symlink Detected"| Host
-
-    P1_3 -->|"Extract Allowed Web Assets"| D5
-    P1_3 -->|"Reject: Blocked Executable File"| Host
-
-    D5 -->|"Inspect index.html & manifest.json"| P1_4
-    D2 -->|"Existing manifest.json (On Update)"| P1_4
-    P1_4 -->|"Normalized Package + Permissions & Scope-Widening Warnings"| P1_5
-
-    P1_5 -->|"Show Permission Consent / Scope-Widening Warning"| Host
-    Host -->|"Approve Install / Choose Data Policy"| P1_5
-    P1_5 -->|"1. Mark installing/updating"| D1
-    P1_5 -->|"2. Atomic Move / Backup-Swap public & manifest"| D2
-    P1_5 -->|"3. Mark ready + Site Metadata"| D1
-    P1_5 -->|"Cleanup Temp Files on Error/Cancel"| D5
-
-    AppBoot -->|"Run On App Launch"| P1_6
-    P1_6 -->|"Purge Leftover Temp Files"| D5
-    P1_6 <-->|"Check installing/updating & Mark needs_recovery"| D1
-    P1_6 -->|"Rollback Failed Updates (Keep store.db) / Delete Empty installing Only"| D2
-    P1_6 -->|"Quarantine Unregistered Site With store.db -> needs_recovery UI"| Host
-```
-
-#### 2B. ขยายกระบวนการ 3.0 — Auth, Trust Boundary & Session Manager
-
-```mermaid
-flowchart LR
-    P2["2.0 Tunnel & LAN Gateway (Guest Only)"]
-    HostLocal["Host Local WebView (127.0.0.1)"]
-    P1["1.0 Lifecycle Manager"]
-
-    P3_1(["3.1 Room Token & Scoped GM Capability Generator"])
-    P3_2(["3.2 IP Join Rate Limit & Token Verifier"])
-    P3_3(["3.3 Session Cookie & CSRF Issuer"])
-    P3_4A(["3.4a HTTP API Guard (Cookie + X-HostNow-CSRF + Idle TTL)"])
-    P3_4B(["3.4b WS Handshake Guard (Cookie + Origin Allowlist)"])
-    P3_5(["3.5 Local Scoped GM Verifier (Per-Command Policy)"])
-
-    D2[("D2: manifest.json (max_sessions & GM Permissions)")]
-    D3[("D3: Active Sessions, Active Origins & IP Rate Table")]
-
-    P1 -->|"Start / Rotate QR Trigger (System Control)"| P3_1
-    P3_1 -->|"Save Room Token, Active Origins & Scoped GM Capability"| D3
-    P3_1 -->|"Room Token for QR URL"| P2
-
-    P2 -->|"GET /join?t=room_token"| P3_2
-    D3 -->|"Current Room Token, IP Join Rate & Active Count"| P3_2
-    D2 -->|"max_sessions Limit"| P3_2
-    P3_2 -->|"Valid Join Approval"| P3_3
-    P3_2 -->|"403 Invalid / 429 Join Flood / Room Full"| P2
-
-    P3_3 -->|"Store session_id, Role=GUEST & CSRF Token"| D3
-    P3_3 -->|"Set-Cookie hn_session (HttpOnly) + hn_csrf (SameSite=Lax, Cond. Secure) + Redirect"| P2
-
-    P2 -->|"HTTP API Request + Cookie + X-HostNow-CSRF"| P3_4A
-    D3 <-->|"Verify Session, CSRF (on Write) & Evict Idle Sessions"| P3_4A
-    P3_4A -->|"Verified GUEST Session Context / 403 Bad CSRF"| P2
-
-    P2 -->|"WS Upgrade + Cookie + Origin Header"| P3_4B
-    D3 -->|"Verify Session & Origin (Tunnel / Active LAN / 127.0.0.1)"| P3_4B
-    P3_4B -->|"Verified GUEST WS Context / 403 Bad Origin"| P2
-
-    HostLocal -->|"GM WebView Request (127.0.0.1 + Scoped GM Capability)"| P3_5
-    HostLocal -->|"Local Guest Play (127.0.0.1, No GM Capability)"| P3_3
-    D3 -->|"Verify Scoped GM Capability"| P3_5
-    D2 -->|"Allowed GM Commands / Collections"| P3_5
-    P3_5 -->|"Verified Scoped GM Context (No System Control)"| HostLocal
-```
-
-#### 2C. ขยายกระบวนการ 5.0 — Secure Storage Engine (SQLite Sandbox & Safe Export)
-
-รหัสตอบกลับและข้อจำกัดคำขอใช้ตาราง [Store API ใน SPEC](SPEC.md#store-api)
-
-```mermaid
-flowchart TD
-    P2["2.0 Tunnel & LAN Gateway"]
-    P3["3.0 Auth & Session Manager (Scoped GM)"]
-    P1["1.0 Lifecycle Manager (System Control)"]
-
-    P5_1(["5.1 Rate Limit & Payload Size Guard"])
-    P5_2(["5.2 Role, Scope, Canonical JSON, Idempotent Replay & Freeze"])
-    P5_3(["5.3 Collection JSON Schema Validator"])
-    P5_4(["5.4 Atomic SQLite Executor (Single Writer + BEGIN IMMEDIATE)"])
-    P5_5(["5.5 Safe Data Exporter (Exportable Policy + CSV Sanitizer)"])
-
-    D2[("D2: manifest.json (Scopes, Exportable & Limits)")]
-    D3[("D3: Rate Counters, Active run_id & Freeze Flag")]
-    D4[("D4: store.db & WAL")]
-
-    P2 -->|"Store API Request + Verified GUEST Context"| P5_1
-    P3 -->|"Store API Request + Verified Scoped GM Context"| P5_1
-    D3 -->|"Current Request Rate"| P5_1
-    D2 -->|"max_payload_kb & rate_limit_per_sec"| P5_1
-    P5_1 -->|"Pass Guard"| P5_2
-    P5_1 -->|"Payload or Rate Limit Error"| P2
-
-    D2 -->|"Collection Scope, Retention & GM Policy"| P5_2
-    D3 -->|"Freeze Flag & Active run_id"| P5_2
-    D4 -->|"Read-Only Idempotency Lookup (Before Freeze/Cap)"| P5_2
-    P5_2 -->|"Authorized New Operation + Quota Policy"| P5_3
-    P5_2 -->|"Idempotent Replay or Request Error"| P2
-
-    P5_3 -->|"Validated JSON Object + Idempotency Key + Hash"| P5_4
-    P5_3 -->|"Schema Validation Error"| P2
-
-    P5_4 <-->|"Atomic Tx: Key + Quota + SQL"| D4
-    P5_4 -->|"Mutation Result, Replay or Store Error"| P2
-
-    P1 -->|"Export Request + run_id Filter (System Control Only)"| P5_5
-    D2 -->|"Check exportable Policy"| P5_5
-    D4 -->|"Collection Rows (Chunked Read, Filtered by run_id or All)"| P5_5
-    P5_5 -->|"Sanitized CSV, JSON or Export Denied"| P1
-```
-
-#### 2D. ขยายกระบวนการ 6.0 — Real-Time WebSocket Hub (เกมปาร์ตี้มัลติเพลเยอร์)
-
-```mermaid
-flowchart LR
-    P2["2.0 Tunnel & LAN Gateway (Guest)"]
-    P3["3.0 Auth & Session Manager (Scoped GM / TTL)"]
-    P1["1.0 Lifecycle Manager (Stop / Tunnel URL Change)"]
-    HostGM["Host Local GM WebView (127.0.0.1)"]
-
-    P6_1(["6.1 WS Connection, Lifecycle & Presence Manager"])
-    P6_2(["6.2 WS Frame Size & Rate Guard"])
-    P6_3(["6.3 Event Router & Broadcaster"])
-
-    D2[("D2: manifest.json (WS Limits & GM WS Perms)")]
-    D3[("D3: Active WS Connections & Presence")]
-
-    P2 -->|"WS Upgrade + Verified GUEST Context (Session & Origin Passed 3.4b)"| P6_1
-    P3 -->|"WS Upgrade + Verified Scoped GM Context (127.0.0.1)"| P6_1
-    P1 -->|"Stop Host Trigger (Close All 1001) / Tunnel URL Changed"| P6_1
-    P3 -->|"Session Expired / Revoked (Close Session 4001)"| P6_1
-    P6_1 <-->|"Register/Remove Connection"| D3
-    P6_1 -->|"Presence Count Update"| P6_3
-
-    P2 -->|"Incoming Guest WS Event Frame"| P6_2
-    HostGM -->|"Incoming Scoped GM WS Event Frame (127.0.0.1)"| P6_2
-    D2 -->|"max_ws_message_kb, msg_per_sec & GM WS Policy"| P6_2
-    P6_2 -->|"Validated Event + Sender Context (Guest / Scoped GM)"| P6_3
-    P6_2 -->|"Drop / Throttle Error Frame"| P2
-    P6_2 -->|"Drop / Throttle Error Frame (Local)"| HostGM
-
-    D3 -->|"Target Connections (GM / All / Session)"| P6_3
-    P6_3 -->|"Outbound WS Event Frames (Guest)"| P2
-    P6_3 -->|"Outbound WS Event Frames (Local GM 127.0.0.1)"| HostGM
-```
-
----
-
-### DFD Level 3 — Detailed Sub-Process Flows (ระดับละเอียดเชิงตรรกะ)
-
-#### 3A. ขยายกระบวนการ 5.2 — Role, Scope, Idempotent Replay & Freeze Evaluator
-
-ตรวจสิทธิ์จาก Role และ Scope ตาม [ตารางสิทธิ์ใน SPEC](SPEC.md#ตารางสิทธิ์มาตรฐาน-authoritative-permission-matrix) เมื่อคำขอเขียนผ่านการตรวจเบื้องต้น ระบบจัดรูปแบบ JSON คำนวณ hash และค้นหาใบรับเดิมก่อนตรวจ Freeze คำขอเดิมที่เคยบันทึกแล้วจึงได้ `record_id` เดิมแม้ห้องอยู่ในสถานะ Freeze
-
-```mermaid
-flowchart TD
-    In["Verified Request (Operation: READ/INSERT/UPDATE/DELETE, Collection, Session Context, Idempotency Key + Hash)"]
-
-    P5_2_1(["5.2.1 Load Collection Policy & Active run_id"])
-    P5_2_2(["5.2.2 Evaluate Role & 5 Scope Rules (2-Layer Check for GM)"])
-    P5_2_3(["5.2.3 Read-Only Idempotency Lookup (run_id, session_id, collection, key)"])
-    P5_2_4(["5.2.4 Check Freeze Flag (For New Writes Only)"])
-
-    D2[("D2: manifest.json (Scope, GM Approved Perms, Retention, max_writes)")]
-    D3[("D3: Freeze Flag & Active run_id")]
-    D4[("D4: store.db (hostnow_idempotency)")]
-
-    OutRead["Read Rows Allowed by the Scope"]
-    OutWrite["Forward New Write for Schema Validation"]
-    OutReplay["Return Existing Record ID"]
-    OutConflict["Reject: Same Key, Different Request Hash"]
-    OutFrozen["Reject: Room Frozen"]
-    OutDenied["Reject: Permission Denied"]
-
-    In --> P5_2_1
-    D2 -->|"Scope, GM Approved Perms, Retention, max_writes"| P5_2_1
-    D3 -->|"Active run_id"| P5_2_1
-    P5_2_1 --> P5_2_2
-
-    P5_2_2 -->|"Read Allowed by the Permission Matrix"| OutRead
-    P5_2_2 -->|"Write Allowed by the Permission Matrix"| P5_2_3
-    P5_2_2 -->|"Role or Collection Scope Denied"| OutDenied
-
-    P5_2_3 <-->|"Lookup (run_id, session_id, collection, key)"| D4
-    P5_2_3 -->|"Found & request_hash Matches"| OutReplay
-    P5_2_3 -->|"Found & request_hash Differs"| OutConflict
-    P5_2_3 -->|"Not Found (New Write)"| P5_2_4
-
-    D3 -->|"Is Frozen?"| P5_2_4
-    P5_2_4 -->|"Frozen = true"| OutFrozen
-    P5_2_4 -->|"Frozen = false"| OutWrite
-```
-
-#### 3B. ขยายกระบวนการ 5.3 & 5.4 — Schema Validation & Atomic SQLite Transaction
-
-Store ตรวจ Schema ของ Collection สำหรับการเขียนใหม่ แล้วใช้ธุรกรรมเดียวตรวจคีย์ซ้ำ โควต้า และบันทึกข้อมูล ดูค่าพื้นที่ใน [SPEC §6](SPEC.md#6-มาตรฐานความปลอดภัยและโควต้าทรัพยากร-security--quotas) และรหัสตอบกลับใน [Store API](SPEC.md#store-api)
-
-```mermaid
-flowchart TD
-    In["Authorized New Write Request (Collection, JSON Payload, session_id, run_id, Idempotency Key + Hash)"]
-
-    P5_3_1(["5.3 Validate Against the Declared Collection Schema"])
-    P5_4_1(["5.4.1 Check Storage and WAL Budget & Begin Single-Writer Transaction"])
-    P5_4_2(["5.4.2 Re-check Key and Hash, Check Quota, Apply Mutation, Save Receipt, Commit"])
-
-    D4[("D4: store.db & WAL")]
-
-    OutOK["Return Mutation Result"]
-    OutReplay["Return Existing Record ID"]
-    OutConflict["Reject: Key Hash Mismatch"]
-    OutQuota["Reject: Write Quota Exceeded"]
-    OutBusy["Reject: SQLite Busy or WAL Blocked"]
-    OutFull["Reject: Storage Limit or Disk Full"]
-    OutInvalid["Reject: Schema Validation Error"]
-
-    In --> P5_3_1
-    P5_3_1 -->|"Schema Rejected"| OutInvalid
-    P5_3_1 -->|"Schema Accepted or Omitted"| P5_4_1
-
-    P5_4_1 -->|"Busy / Checkpoint Blocked"| OutBusy
-    P5_4_1 -->|"Storage Limit Exceeded"| OutFull
-    P5_4_1 -->|"Writer Lock Acquired"| P5_4_2
-
-    P5_4_2 <-->|"Single Atomic Transaction"| D4
-    P5_4_2 -->|"Key Exists & Hash Matches"| OutReplay
-    P5_4_2 -->|"Key Exists & Hash Differs"| OutConflict
-    P5_4_2 -->|"Session Write Quota Exceeded"| OutQuota
-    P5_4_2 -->|"SQLITE_FULL / ENOSPC"| OutFull
-    P5_4_2 -->|"COMMIT Success"| OutOK
-```
-
----
-
-## สรุปตาราง Data Stores (Data Dictionary)
-
-| รหัส | ชื่อ Data Store | ที่ตั้งในระบบ | ขอบเขตการเข้าถึง |
-| :--- | :--- | :--- | :--- |
-| **D1** | `hostnow.db` & `writer-lock.db` | `<Private_Root>/system/hostnow.db`, `<Private_Root>/system/writer-lock.db` | เฉพาะระบบ HostNow (System Control) เท่านั้น `hostnow.db` เก็บทะเบียนไซต์, สถานะ `installing`/`updating`/`ready`/`needs_recovery`, และตาราง `ui_language`; `writer-lock.db` ล็อกสิทธิ์เขียนโปรเซสเดียวต่อโฟลเดอร์ข้อมูล |
-| **D2** | Site Package (`manifest.json`, `public/`, optional `admin/`) | `<Private_Root>/apps/<site_id>/` | Guest Web Server เสิร์ฟเฉพาะ `public/` หลังตรวจ Guest Session ส่วนโฟลเดอร์ `admin/` (ถ้ามี) เสิร์ฟเฉพาะพอร์ต localhost แยกของ App Admin / GM เท่านั้น (คนนอกเข้าถึงไม่ได้ 100%) นโยบาย Scope, Exportable และสิทธิ์ App Admin มาจาก `manifest.json` |
-| **D3** | Runtime Session, Origin, Freeze & Presence | In-Memory (RAM) | สร้างใหม่ทุกครั้งที่เปิดโฮสต์พร้อม `run_id`, Active Origin Allowlist และ Idle TTL ล้างเมื่อกด Stop Host และเก็บ Presence ตามเซสชันของไซต์ที่เปิด WebSocket |
-| **D4** | Site Data Store ใน Phase 2 (`store.db` + `-wal` + `-shm`) | `<Private_Root>/apps/<site_id>/data/store.db` | SQLite (WAL + Single Writer `BEGIN IMMEDIATE`) แยกต่อไซต์ บังคับเพดานไฟล์หลัก `50 MiB` (`PRAGMA max_page_count=12800` ที่ `page_size=4096`) + แยก WAL Soft Budget `16 MiB` (`journal_size_limit`) พร้อมตาราง Idempotency Keys (`request_hash`) และคอลัมน์ `run_id` |
-| **D5** | Import Quarantine & Update Backups (`staging/`, `backups/`) | `<Private_Root>/staging/`, `<Private_Root>/backups/` | `staging/` ใช้ตรวจ 6 ด่านก่อนย้ายเข้า `apps/` ส่วน `backups/` เก็บชุดสำรองของ Safe Update สำหรับ Rollback การกู้คืนจะเก็บชุดสำรองที่ทะเบียนยังอ้างถึง |
+~~~mermaid
+flowchart TB
+    S["SDK"] -->|ข้อมูลและ UUID / Data and UUID| G("ตรวจเซสชัน สิทธิ์ และอัตรา / Session, scope and rate checks")
+    G --> K("ตรวจคีย์และคำขอ / Check key and request")
+    DB[("D3 · SQLite")] -->|ใบตอบรับ / Receipt| K
+    K -->|คำขอเดิม / Same request| OLD("ส่งผลเดิม / Return receipt")
+    K -->|คีย์ซ้ำ ข้อมูลต่าง / Conflicting reuse| E("409")
+    K -->|คำขอใหม่ / New request| V("ตรวจสถานะ โควตา และข้อมูล / Validate state, quotas and data")
+    V --> T("ธุรกรรมเดียว / One transaction")
+    T -->|รายการ เลขคิว และใบตอบรับ / Record, queue number and receipt| DB
+    DB -->|ยืนยันบันทึก / Committed| OK("ตอบกลับ / Respond")
+    OK -->|คำตอบหาย ใช้คีย์เดิม / Lost reply, same key| S
+~~~
+
+**ไทย** การลองใหม่ใช้คีย์เดิมกับคำขอเดิมในบริบทเดิม การสั่งใหม่ต้องใช้คีย์ใหม่ หากเซสชันเปลี่ยนให้ตรวจข้อมูลก่อนสั่งซ้ำ บัตรคิวเก็บเลขและสถานะในฐานข้อมูล ส่วนงานทั่วไปไม่ต้องออกเลขคิว
+
+**English** Retry the same operation with its original key in the same context. Give each new action a new key. Check saved data before resubmitting from a new session. Queue numbers and states apply to tickets. Ordinary records do not allocate ticket numbers.
+
+[ธุรกรรม / Transactions](core/internal/storage/records.go) · [Store API ภาษาไทย](SPEC.md#store-api) · [Store API in English](SPEC.en.md#store-api)
+
+<a id="phase-3"></a>
+
+## 5 · ห้องสดและเกม / Live rooms and games
+
+~~~mermaid
+flowchart TB
+    G["เบราว์เซอร์แขก / Guest tabs"] -->|เชื่อมต่อ / Connect| H("WebSocket hub")
+    H <--> D6[("D6 · Peers and presence")]
+    H -->|guest_events| A["ผู้คุมเกม / Game controller"]
+    A -->|broadcast_events| H
+    A -->|session_events| H
+    H -->|ทุกคนหรือรายเซสชัน / Broadcast or direct| G
+    H -->|จำนวนเซสชัน / Presence count| C["แดชบอร์ด / Dashboard"]
+    H <--> R("Live Room 3.1 · เวลาและคะแนน / Timer and scoring")
+    R <--> M[("RAM · 150 ข้อความ / messages")]
+    R <-->|ประวัติแชทและคะแนน / Chat and scores| D[("Store · host_private")]
+    A <-->|คลังคำถาม / Question bank| D
+~~~
+
+**ไทย** หลายแท็บของเซสชันเดียวกันนับเป็นผู้เข้าร่วมคนเดียว ข้อความสดอยู่ในหน่วยความจำ ให้ใช้ Store กับข้อมูลที่ต้องการเก็บข้ามการปิดโปรแกรม SDK จะตัด handshake ที่ค้างและลองใหม่เมื่อยังต้องการเชื่อมต่อ
+
+**English** Multiple tabs of one session count as a single participant. Live traffic is transient. Persist records explicitly to Store if they must survive exit. The SDK abandons a stalled handshake and retries while the connection is wanted.
+
+**[Moon Village](examples/moon-village/manifest.json)** · ผู้เล่น → SDK WebSocket → [ห้องเกมในหน่วยความจำ](core/internal/realtime/moon_table.go) → มุมมองเฉพาะที่นั่ง แยกสถานะกองไพ่ออกจากรายชื่อ ผู้เล่นดูได้เฉพาะไพ่ตัวเองแม้จบรอบ ผู้จัดที่ไม่ได้ลงเล่นเปิดผังได้ ข้อมูลถาวรมีเฉพาะสำรับที่บันทึกใน `decks`
+
+Players send private actions to the in-memory host. It sends seat-specific views through the SDK. Anonymous card positions stay separate from public seat names. Only a non-playing organizer can open assignments. The recap keeps each player’s card private. Only deck recipes are stored persistently by the game.
+
+**[Survey Studio](examples/survey-studio/manifest.json)** · แอดมินเก็บร่างใน `forms` ส่วนตัว เมื่อเปิดรับจะคัดลอกคำถามกับกติกาไปยัง `publication` แขกส่งคำตอบให้ [Store](core/internal/storage/submission.go) ตรวจและเพิ่มลง `responses` เหตุการณ์ `survey_update` และ `response_saved` แจ้งให้โหลดข้อมูลใหม่โดยไม่ส่งคำตอบไปยังผู้เข้าร่วมคนอื่น
+
+The organizer stores drafts in private `forms`. Opening a survey publishes questions and their schema to `publication`. The Store validates guest submissions and appends them to `responses`. Realtime events trigger refreshes. The results view reads stored responses across runs with App Admin approval.
+
+**Live Room 3.1** · [โฮสต์ / Host](core/internal/realtime/live_room.go) บันทึกแชทและคะแนนในฐานข้อมูลส่วนตัว อ่าน 150 ข้อความล่าสุดและย้อนทีละ 50 ข้อความ ยุติห้องแล้วลบแชท เก็บคะแนนไว้จนแอดมินลบ / The host persists chat and scores privately. It serves the latest 150 messages plus pages of 50. Ending the room deletes chat. Points remain until the admin deletes them.
+
+[เกม / Game](core/internal/realtime/live_game.go) · ผู้จัดเปิดชุดเกมและหยุดเวลาได้ โฮสต์เก็บสถานะเกมกับแฮชรหัสแยกจากคะแนน จอฉายรับข้อมูลสำหรับผู้ชม ไม่รับประวัติแชทหรือรหัส / The organizer controls game sets and the clock. Private checkpoints and hashed return codes are separate from scores. The audience subscription omits chat and return codes.
+
+[Hub](core/internal/realtime/hub.go) · [SDK](core/internal/server/sdk.js) · [Party Quiz](examples/party-quiz/manifest.json)
+
+<a id="android-pilot"></a>
+
+## 6 · การทำงานบน Android / Android lifecycle
+
+~~~mermaid
+flowchart TB
+    O["เจ้าของ / Owner"] <--> W("HostActivity · WebView")
+    W <-->|ตัวควบคุมในเครื่อง / Local control| C("Go Core")
+    OS["ระบบ Android / Android OS"] -->|เครือข่ายและแบตเตอรี่ / Network and battery| F("HostService · Foreground")
+    F <-->|JNI| C
+    C <--> D[("D1–D5 · พื้นที่แอป / Private storage")]
+    W <-->|นำเข้าหรือส่งออก / Import or export| P["ตัวเลือกไฟล์ / File picker"]
+~~~
+
+**ไทย** การออกจากหน้าจอและการหยุดโฮสต์เป็นคนละเหตุการณ์ หากระบบหยุดบริการ ให้เปิดแอปและตรวจข้อเสนอกู้รอบ ข้อมูลในพื้นที่ส่วนตัวอาจหายเมื่อถอนการติดตั้ง ส่งออกสำรองก่อนเสมอ
+
+**English** Leaving the screen and stopping the host are separate events. If Android ends the service, reopen the app and check for a recovery offer. Export a backup before uninstalling because private data can be lost.
+
+[HostActivity](android/src/app/hostnow/android/HostActivity.java) · [HostService](android/src/app/hostnow/android/HostService.java)
+
+<a id="backup"></a>
+
+## 7 · สำรอง ตรวจ และย้ายเครื่อง / Backup, verification and transfer
+
+~~~mermaid
+flowchart TB
+    A[("D2 · Package")] -->|แชร์แอป / Share app| APP[".hnapp"]
+    A --> B("รวมแพ็กเกจกับข้อมูล / Package and data")
+    S[("D3 · Records")] --> B
+    S -->|ส่งออกรายงาน / Report export| E["CSV / JSON"]
+    B -->|รหัสผ่านเจ้าของ / Owner password| PORT[".hnbak"]
+    B -->|กุญแจในเครื่อง / Local key| NEW("สร้างสำเนา / Write copy")
+    NEW --> TRY("อ่านกลับและทดสอบกู้ / Read back and trial restore")
+    TRY <--> TMP[("D4 · staging")]
+    TRY -->|ผ่าน / Pass| KEEP("ใช้กฎจำนวนสำเนา / Apply retention")
+    KEEP --> HIS[("D5 · Local history")]
+    TRY -->|ไม่ผ่าน / Fail| FAIL("แจ้งเตือน รักษาชุดเดิม / Warn and keep previous copies")
+    HIS -->|เลือกกู้ / Restore| R("ตรวจสิทธิ์และอนุมัติ / Review and approve")
+    PORT -->|ป้อนรหัสผ่าน / Enter password| R
+    R --> COPY("ติดตั้งแยกเมื่อ ID ซ้ำ / Separate install if ID exists")
+~~~
+
+**ไทย** ตรวจสำเนาได้ขณะโฮสต์ การตรวจใช้พื้นที่ชั่วคราวและไม่เปลี่ยนข้อมูลจริง หยุดงานก่อนกู้เพื่อใช้งาน ตรวจข้อมูลทุกรอบก่อนเริ่มรอบใหม่ `.hnapp` มีค่าเริ่มต้นที่บรรจุในแพ็กเกจ ส่วนคำตอบและบิลที่บันทึกแล้วต้องย้ายด้วย `.hnbak`
+
+**English** Verification runs in scratch space while hosting and leaves live records intact. Stop before restoring for use. Inspect all runs before starting again. A `.hnapp` includes packaged defaults. Use `.hnbak` to transfer stored answers or orders.
+
+[สำรอง / Backup engine](core/internal/engine/backup.go) · [โอนข้อมูล / Transfer](core/internal/transfer/)
+
+<a id="dictionary"></a>
+
+## แหล่งข้อมูล / Data dictionary
+
+| ID | ที่เก็บ / Location | ข้อมูลและอายุ / Contents and lifetime |
+|---|---|---|
+| D1 | `system/hostnow.db` | ทะเบียนแอป โปรไฟล์ แผนสำรอง และรอบค้าง อยู่กับเครื่อง / Device-local registry, profiles, backup plans and interrupted runs |
+| D2 | `apps/<site_id>/` | manifest, `public/` และ `admin/` ถ้ามี อยู่จนเปลี่ยนแพ็กเกจหรือลบแอป / Package files until update or removal |
+| D3 | `apps/<site_id>/data/store.db` | ระเบียน เลขคิว และใบตอบรับ อายุขึ้นกับชนิดข้อมูลและรอบ / Records, ticket counters and receipts with scope and run rules |
+| D4 | `staging/` | งานนำเข้าและกู้ชั่วคราว ล้างเมื่อเปิดใหม่ / Temporary import and restore files, cleared on startup |
+| D5 | `system/snapshots-<site_id>/` | สำเนาในเครื่องตามแผน ลบพร้อมแอป / Local history subject to retention and app removal |
+| D5a | `backups/` | สำเนาชั่วคราวเพื่อย้อนอัปเดต / Temporary rollback material for package updates |
+| D6 | RAM | เซสชัน สิทธิ์ห้องและ WebSocket จบรอบแล้วออกใหม่ / Session, room credentials and WebSocket state are recreated each round |
+| D7 | RAM | รายงานสถานะและรหัสเหตุการณ์ 32 รายการล่าสุด หายเมื่อ Core ปิด / Diagnostics and up to 32 recent event codes, lost on Core exit |
+
+ดูภาพรายงานระบบ / Diagnostics screenshot (ในเครื่อง `audit/2026-12-17-0.13.0/report-1366.png`) · [ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md)

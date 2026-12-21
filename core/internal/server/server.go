@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"hostnow/core/internal/adminui/ui"
 	"hostnow/core/internal/auth"
+	"hostnow/core/internal/brand"
 	"hostnow/core/internal/manifest"
 	"hostnow/core/internal/realtime"
 	"hostnow/core/internal/storage"
@@ -20,6 +22,7 @@ type HostServer struct {
 	httpServer    *http.Server
 	listener      net.Listener
 	localListener net.Listener
+	lanListener   net.Listener // owned by the engine under its session lock
 	addr          string
 	port          int
 	localPort     int
@@ -28,7 +31,7 @@ type HostServer struct {
 }
 
 // NewHostServer creates the file server and the site enabled Guest APIs.
-func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, port int, dataStore *storage.Store, realtimeConfig manifest.RealtimeConfig) (*HostServer, error) {
+func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, port int, dataStore *storage.Store, realtimeConfig manifest.RealtimeConfig, identity ...*brand.Brand) (*HostServer, error) {
 	staticHandler, err := NewStaticHandler(publicDir)
 	if err != nil {
 		return nil, fmt.Errorf("init static handler: %w", err)
@@ -42,7 +45,15 @@ func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, por
 
 	mux := http.NewServeMux()
 	mux.HandleFunc(SDKPath, serveSDK)
-	mux.HandleFunc("/join", authMgr.HandleJoin)
+	ui.RegisterTypeface(mux)
+	if realtimeConfig.LiveGame {
+		mux.HandleFunc("/_hostnow/screen", authMgr.HandleScreenJoin)
+	}
+	if len(identity) > 0 && identity[0] != nil && identity[0].Welcome {
+		mountWelcome(mux, authMgr, identity[0])
+	} else {
+		mux.HandleFunc("/join", authMgr.HandleJoin)
+	}
 	mux.Handle("/_hostnow/api/session", authMgr.RequireGuestSession(http.HandlerFunc(authMgr.HandleSessionInfo)))
 	if dataStore != nil {
 		mux.Handle(storage.GuestPath, dataStore.GuestHandler(authMgr))
@@ -50,7 +61,7 @@ func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, por
 	var hub *realtime.Hub
 	var socketOrigin func(*http.Request) string
 	if realtimeConfig.Enabled {
-		hub = realtime.NewHub(authMgr, realtimeConfig)
+		hub = realtime.NewHub(authMgr, realtimeConfig, dataStore)
 		mux.Handle(realtime.GuestPath, hub.Handler())
 		socketOrigin = authMgr.ActiveRequestOrigin
 	}
@@ -77,7 +88,12 @@ func NewHostServer(publicDir string, authMgr *auth.Manager, bindHost string, por
 		IdleTimeout:       60 * time.Second,
 	}
 
+	var lan net.Listener
+	if localLn != nil {
+		lan = ln
+	}
 	return &HostServer{
+		lanListener:   lan,
 		httpServer:    srv,
 		listener:      ln,
 		localListener: localLn,
@@ -117,6 +133,31 @@ func (s *HostServer) Start() {
 			_ = s.httpServer.Serve(s.localListener)
 		}()
 	}
+}
+
+// DropLAN releases only the network-facing socket. Local previews, the hub,
+// the admin page and the store keep the same lifetime as the hosting run.
+func (s *HostServer) DropLAN() {
+	if s.lanListener != nil {
+		_ = s.lanListener.Close()
+		s.lanListener = nil
+	}
+}
+
+// AttachLAN binds one selected IP, never all interfaces. The caller updates
+// the room's origin list before distributing the new invite.
+func (s *HostServer) AttachLAN(ip string, port int) (string, error) {
+	addr := net.ParseIP(ip)
+	if addr == nil || addr.To4() == nil || addr.IsUnspecified() || s.lanListener != nil {
+		return "", errors.New("invalid LAN binding")
+	}
+	ln, err := net.Listen("tcp4", fmt.Sprintf("%s:%d", ip, port))
+	if err != nil {
+		return "", err
+	}
+	s.lanListener = ln
+	go func() { _ = s.httpServer.Serve(ln) }()
+	return "http://" + ln.Addr().String(), nil
 }
 
 const httpShutdownGrace = 1500 * time.Millisecond

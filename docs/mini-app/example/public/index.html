@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>แบบสอบถามหลังงาน · Event feedback</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script defer src="/_hostnow/sdk.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>งานวันนี้เป็นอย่างไรบ้าง</h1>
+    <p lang="en">How was the event?</p>
+    <form>
+      <fieldset>
+        <legend>ให้คะแนน · Rate the event</legend>
+        <div id="scores">
+          <label><input type="radio" name="rating" value="1" required><span>1</span></label>
+          <label><input type="radio" name="rating" value="2"><span>2</span></label>
+          <label><input type="radio" name="rating" value="3"><span>3</span></label>
+          <label><input type="radio" name="rating" value="4"><span>4</span></label>
+          <label><input type="radio" name="rating" value="5"><span>5</span></label>
+        </div>
+        <div class="scale"><small>แย่ · Poor</small><small>ดีมาก · Excellent</small></div>
+      </fieldset>
+      <label>ข้อเสนอแนะ · Comments (optional)
+        <textarea name="comment" maxlength="1000" rows="4"></textarea>
+      </label>
+      <button>ส่งคำตอบ · Submit</button>
+    </form>
+    <p role="status">ส่งได้ครั้งเดียวต่อเซสชัน · One response per session</p>
+  </main>
+</body>
+</html>

@@ -164,7 +164,7 @@ func TestPhase3GameMasterThroughControlAndGuestAPI(t *testing.T) {
 	writeQuizEvent(t, gm, `{"type":"event","name":"round_start","payload":{}}`)
 	readQuizFrame(t, first, "event", "round_start", "")
 	readQuizFrame(t, second, "event", "round_start", "")
-	expectStatus(t, host("/stop", ""), 200)
+	expectStatus(t, host("/stop", `{"run_id":"`+active.RunID+`"}`), 200)
 	for _, socket := range []*websocket.Conn{first, second, gm} {
 		_ = socket.SetReadDeadline(time.Now().Add(3 * time.Second))
 		if _, _, err := socket.ReadMessage(); !websocket.IsCloseError(err, websocket.CloseGoingAway) {

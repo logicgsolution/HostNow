@@ -1,255 +1,97 @@
-<p align="center">
-  <img src="core/internal/adminui/ui/logo.svg" alt="HostNow Logo" width="88" height="88" />
-</p>
+<p align="center"><img src="core/internal/adminui/ui/logo.svg" width="80" height="80" alt="HostNow"></p>
 
-<h1 align="center">HostNow</h1>
+# HostNow 0.22.0
 
-<p align="center">
-  <strong>Instant Pop-up Web &amp; Real-Time Host</strong><br />
-  เปลี่ยนคอมพิวเตอร์หรือมือถือ Android ให้เป็นเว็บโฮสต์เฉพาะกิจ พร้อมสแกน QR เข้าใช้งานได้ทันที
-</p>
+<a id="english"></a>
+<a id="ภาษาไทย"></a>
 
-<p align="center">
-  <a href="#english">English Guide</a> •
-  <a href="#ภาษาไทย">คู่มือภาษาไทย</a> •
-  <a href="SPEC.md">SPEC</a> •
-  <a href="DFD.md">DFD</a> •
-  <a href="LICENSE">Apache-2.0 License</a>
-</p>
+**ไทย** · [English](README.en.md) · [คู่มือใช้งาน](SUBAPPS.md) · [เริ่มบน Windows](WINDOWS-QUICK-START.txt) · [Android](SUBAPPS.md#android) · [ผลทดสอบ](docs/verification.md)
 
-<p align="center">
-  📺 Created by <a href="https://www.youtube.com/@LogicGsolution"><strong>Logic G solution</strong></a> on YouTube •
-  ⭐ <a href="https://github.com/logicgsolution/HostNow">Star on GitHub</a>
-</p>
+ใช้คอมพิวเตอร์หรือมือถือ Android เปิดร้าน รับลงทะเบียน หรือจัดเกมในห้องเรียนได้ เก็บ Mini App ได้หลายตัวในเครื่องเดียว แต่ละพื้นที่ข้อมูลเปิดโฮสต์ได้ **ครั้งละหนึ่งแอป** ผู้เข้าร่วมสแกน QR แล้วใช้เว็บเบราว์เซอร์ได้เลย
 
----
+**ใหม่ใน 0.22.0 รุ่นทดลอง** · ตรวจ Mini App ก่อนติดตั้ง สำรองก่อนอัปเดตและ[ย้อนรุ่น](SUBAPPS.md#protection) ช่วยเชื่อมต่อเมื่อเน็ตสะดุด และดูแลการเปิดโฮสต์ขณะดับจอ Android [การลงนามไฟล์เผยแพร่](docs/signing.md)
 
-## English
+เปิด **คู่มือสร้างแอป** เพื่อดูโครงสร้างไฟล์หรือคัดลอกพรอมป์ต์ไปใช้กับ AI ที่เลือก [ไทย](docs/mini-app/HostNow-Prompt-TH.md) · [English](docs/mini-app/HostNow-Prompt-EN.md) · [ดาวน์โหลดตัวอย่างแบบสอบถาม](docs/mini-app/my-event-survey.hnapp) ส่วน Moon Village 1.2 บันทึกสำรับได้ในคลิกเดียว
 
-**HostNow** turns any laptop (Windows / macOS / Linux) or Android phone into a secure, instant pop-up web host — no cloud server, hosting account, or domain setup required. Guests simply scan a **QR Code** over **LAN (Wi-Fi)** or **Cloudflare Quick Tunnel (4G/5G)** to join immediately.
+[Moon Village](SUBAPPS.md#moon-village) รองรับผู้เล่น 4–24 คน จัดสำรับได้ถึง 48 ใบ ผู้เล่นเห็นเฉพาะไพ่ตัวเองแม้จบเกม
 
-### Real-World Use Cases
-- **Events & Live Surveys:** Collect audience feedback or Q&A locally, freeze submissions on cue, and export clean CSV/JSON reports.
-- **Classrooms & Workshops:** Share interactive demos, handouts, or live check-in rooms over classroom Wi-Fi — works even without internet.
-- **Party Games & Quizzes:** Host multiplayer real-time games (such as the bundled `party-quiz`) where the organizer controls rounds via **App Admin** and players join from their phones.
-- **Pop-up Booths & Field Ops:** Run self-contained web forms on an Android phone with **Power Guard** (Keep Screen On, low-battery & network-switch alerts).
+[Survey Studio](SUBAPPS.md#survey-studio) สร้างแบบสอบถาม แชร์ QR และดูผลจากเครื่องโฮสต์ หากใช้คลังเดิมให้ติดตั้งจาก **แอปของฉัน → แอปที่มากับ HostNow** ผลตรวจ (ในเครื่อง `audit/2026-12-18-survey-studio/README.md`)
 
-### System Architecture Diagram (English)
+[Live Room 3.1](SUBAPPS.md#live-room) เก็บแชทและคะแนนสะสมเมื่อหยุดโฮสต์ เปิดย้อนหลังได้ แอดมินเลือกลบแชท ยุติห้อง หรือลบคะแนนแยกกัน ผลตรวจ (ในเครื่อง `audit/2026-12-18-live-history/README.md`)
 
-```mermaid
-flowchart TB
-    subgraph HOST["1. Host Device — Private Localhost (127.0.0.1)"]
-        direction LR
-        ADMIN["HostNow Dashboard\nStart / Stop / QR / Export\n(System Token Protected)"]
-        GM["App Admin / GM View\nIsolated Localhost Port\n(Optional admin/ folder)"]
-        CORE["Go Core Engine\nStatic Web + WebSocket Hub\nSandboxed SQLite store.db (50 MiB cap)"]
-        ADMIN --> CORE
-        GM --> CORE
-    end
+> **ผลรุ่นก่อนหน้า 0.13.0 · 17 ธันวาคม 2569** การทดสอบ Windows ที่ตั้งไว้ 24 ชั่วโมงหยุดที่ขั้น `state` หลังประมาณ 46 นาที ยังระบุสาเหตุไม่ได้ เครื่องจำลอง Android แบบ 1 คอร์ผ่าน 9 รอบ ส่วนแบบ 2 คอร์ปิดก่อนยืนยันผลหลังหยุดโฮสต์ ยังไม่ได้ทดสอบมือถือจริงหรือ Tunnel สาธารณะในรอบนี้ อ่านผลและข้อจำกัด (ในเครื่อง `audit/2026-12-17-0.13.0/README.md`)
 
-    subgraph NET["2. Network Transport (Choose Mode)"]
-        direction LR
-        LAN["LAN Direct (Wi-Fi)\nLocal IP — Zero Internet Needed"]
-        CF["Cloudflare Quick Tunnel (4G/5G)\nPublic HTTPS *.trycloudflare.com\nAuto-Reconnect + New QR"]
-    end
+<a id="start"></a>
 
-    subgraph GUEST["3. Guests (Phones / Browsers)"]
-        SCAN["Scan QR Code / Open Join Link\nRead-Only public/ + Session & CSRF"]
-    end
+[English](README.en.md#start)
 
-    CORE -->|"LAN Mode"| LAN
-    CORE -->|"Tunnel Mode"| CF
-    LAN --> SCAN
-    CF --> SCAN
-```
+## ลองเปิดงานแรก
 
-### Step-by-Step User Guide (English)
+1. เปิด EXE บน Windows หรือเปิดแอป HostNow บน Android เลือกภาษาไทยหรืออังกฤษ เครื่องใหม่มี Smart Cafe, Live Room, Survey Studio และ Moon Village หากไม่พบแอปให้เปิด **แอปของฉัน → แอปที่มากับ HostNow**
+2. เลือก **Smart Cafe** ในแผง **เปิดด่วน** เลือก **ทดลองในเครื่องนี้** ยืนยัน แล้วกด **เปิดโฮสต์ → เปิดแบบคนทั่วไป** ลองดูเมนูร้าน หากส่งออเดอร์ ระบบจะบันทึกข้อมูลจริง
+3. กด **หยุดโฮสต์** ก่อนเปลี่ยนช่องทางหรือแอป เลือก **Wi-Fi เดียวกัน** เปิดโฮสต์ใหม่ แล้วลองสแกนจากเครื่องอื่นในวงเดียวกัน เครือข่ายต้องอนุญาตให้เครื่องลูกข่ายคุยกัน LAN ใช้ HTTP ควรเลือกเครือข่ายที่ไว้ใจได้
+4. ถ้าอยู่คนละเครือข่าย เลือก **อินเทอร์เน็ต** และยืนยันการเปิดลิงก์สาธารณะทุกครั้ง เดสก์ท็อปต้องมี `cloudflared` ใน PATH ส่วน Android มีมาใน APK แล้ว เก็บลิงก์แดชบอร์ดและหน้าแอดมินไว้กับเจ้าของ แชร์เฉพาะ QR หรือลิงก์เข้าร่วมล่าสุด
+5. ให้เครื่องโฮสต์ทำงานตลอดงาน เปิดสำรองอัตโนมัติแยกแต่ละแอปและตรวจสำเนา ก่อนลบหรือย้ายข้อมูล ให้เก็บไฟล์ `.hnbak` ไว้อีกเครื่องและแยกรหัสผ่านออกจากไฟล์ [ดูขั้นตอนกู้คืน](SUBAPPS.md#backup)
 
-#### Option A: Desktop (Windows / macOS / Linux)
-1. **Download:** Get the latest binary for your OS from **GitHub Releases** (`v0.6.0`), or build from source below.
-2. **Launch:** Run `hostnow.exe` (Windows) or `./hostnow ui --open` (macOS/Linux). The HostNow Dashboard opens automatically in your browser on `127.0.0.1`.
-3. **Import a SubApp:** Click **+ Add SubApp**, pick a `.zip` / `.hnapp` package (e.g., `examples/event-survey.zip` or `examples/party-quiz.zip`), review the requested storage/WebSocket permissions, and click **Approve & Install**.
-4. **Choose Connection Mode:**
-   - **LAN (Wi-Fi):** Best when everyone is on the same Wi-Fi/hotspot.
-   - **Cloudflare (4G/5G):** Requires [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) in your PATH; creates an instant public HTTPS link.
-5. **Go Live:** Select your SubApp and click **HostNow**. Show the QR code (tap to expand fullscreen or open **Projector** mode).
-6. **Join or Control:**
-   - Click **App Admin** (if supported by the SubApp) to open the isolated organizer/GM panel.
-   - Click **Open as Guest** to test or participate just like a guest.
-7. **Manage & Export:** Use **Freeze** to pause submissions, **Rotate QR** to invalidate old links, **Details & Logs → Manage & Export Data** to download CSV/JSON, and **Stop** when finished.
+<a id="guides"></a>
 
-#### Option B: Android Phone
-1. Download `hostnow-0.6.3-android.apk` from **GitHub Releases** and install it on your Android device.
-2. Open **HostNow** (a sample SubApp is pre-installed, and `cloudflared` is bundled inside the APK).
-3. Choose **LAN (Wi-Fi)** or **Cloudflare (4G/5G)** and tap **HostNow**.
-4. **Power Guard** automatically keeps your screen awake while hosting (`Screen On: ON`), monitors battery & network even in the background via the foreground notification, and alerts you if battery drops below `15%` or if your network switches from Wi-Fi to 4G/5G during LAN mode.
+[English](README.en.md#guides)
 
-#### SubApp Market (Free Community Catalog)
-- **Install from Market:** Tap **Market** on the bottom bar to browse free community SubApps, search or filter by category, or load a **Custom Market Catalog URL** for private school/company catalogs.
-- **Zero-Trust Security:** Every Market download enforces `https://`, blocks private/loopback IPs (DNS-safe SSRF protection), verifies the exact **SHA-256 checksum**, and passes through HostNow's **6-Step Safe Import Pipeline** & **Permission Consent Sheet** before installation.
-- **Edit SubApp Config Easily:** Select any installed SubApp and click **SubApp Settings** to edit limits and options via **Form Mode** or **Advanced JSON**, with automatic revision & safety review before saving.
-- **Share Your Own SubApp for Free (4 Easy Steps):**
-  1. Package your SubApp `.zip` (`manifest.json` + `public/index.html`, plus optional `admin/index.html`) and test it locally in HostNow.
-  2. Upload your `.zip` to your own GitHub Releases and copy the direct `https://` download URL.
-  3. Generate its `SHA-256` checksum (PowerShell: `(Get-FileHash .\my-subapp.zip -Algorithm SHA256).Hash.ToLowerInvariant()`).
-  4. Submit via the [**Submit SubApp Issue Form**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) *(no Git required)* — or open a Pull Request to [`market/catalog.json`](market/catalog.json) (see [`market/README.md`](market/README.md)). GitHub Actions automatically verifies `SHA-256` and runs HostNow Safe Import, and once approved your SubApp appears live in every HostNow user's Market!
+## เลือกคู่มือตามงาน
 
-#### Creating Your Own SubApp (`.zip`)
-Package a folder containing:
-- `manifest.json` — Declares app name, version, max guests, optional SQLite storage scopes, and optional WebSocket/admin rules.
-- `public/index.html` — Guest-facing web app (HTML/CSS/JS; can use `/_hostnow/sdk.js`).
-- `admin/index.html` *(optional)* — Organizer/Admin interface served on a separate `127.0.0.1` port (unreachable by guests).
-- Click **SubApp Guide** inside the HostNow Dashboard to copy ready-to-use `manifest.json` templates and AI prompts.
+| งาน | เปิดอ่าน |
+|---|---|
+| จัดหน้าหลักและเตรียมงาน | [ทางลัด](SUBAPPS.md#quick) · [แบรนด์](SUBAPPS.md#brand) · [ตรวจเครื่อง](SUBAPPS.md#health) |
+| ขายอาหารและเครื่องดื่ม | [Smart Cafe 4](SUBAPPS.md#smart-cafe-4) · [เลขโต๊ะ](SUBAPPS.md#tables) · [รับเงินและปิดกะ](SUBAPPS.md#sales) |
+| ทำแบบฟอร์ม เกม หรือห้องเรียน | [คู่มือสร้างแอป](SUBAPPS.md#builder) · [ตัวอย่างเขียนโค้ด](SUBAPPS.md#developer) |
+| ส่งต่อแอปหรือย้ายเครื่อง | [เลือก .hnapp หรือ .hnbak](SUBAPPS.md#transfer) |
+| แก้ปัญหา | [ดูรายงานระบบ](SUBAPPS.md#health) · [กู้รอบเดิม](SUBAPPS.md#resume) · [เครือข่ายเปลี่ยน](SUBAPPS.md#network) |
+| พัฒนาและทดสอบ | [สเปก](SPEC.md) · [การไหลของข้อมูล](DFD.md) · [งานออกแบบ](design/README.md) · [ผลตรวจรุ่นปัจจุบัน / Current checks](docs/verification.md) |
 
----
+<a id="builds"></a>
 
-## ภาษาไทย
+[English](README.en.md#builds)
 
-**HostNow** คือเครื่องมือเปลี่ยนคอมพิวเตอร์ (Windows / macOS / Linux) หรือสมาร์ทโฟน Android ให้กลายเป็น **เว็บโฮสต์เฉพาะกิจแบบพกพา** โดยไม่ต้องเช่าเซิร์ฟเวอร์หรือตั้งค่าโดเมน ผู้เข้าร่วมเพียงแค่ **สแกน QR Code** ผ่านวง **LAN (Wi-Fi)** หรือ **Cloudflare Quick Tunnel (4G/5G)** ก็เข้าใช้งานได้ทันที
+## เลือกบิลด์
 
-### ตัวอย่างการนำไปใช้งานจริง
-- **งานอีเวนต์และแบบสอบถามสด:** เก็บคำตอบหรือคำถามจากผู้ร่วมงานในเครื่องตัวเอง กด **Freeze** ปิดรับคำตอบเมื่อจบช่วง และส่งออกเป็นไฟล์ **CSV/JSON** ที่ปลอดภัยต่อ Excel
-- **ห้องเรียนและเวิร์กช็อป:** แชร์หน้าเว็บสื่อการสอน แบบฝึกหัด หรือเช็กชื่อผ่าน Wi-Fi ห้องเรียน (ใช้งานได้แม้ไม่มีอินเทอร์เน็ต)
-- **เกมปาร์ตี้และควิซมัลติเพลเยอร์:** เปิดเกมอย่าง `party-quiz` ที่แถมมาให้ โดยผู้จัดกดคุมรอบเกมจากปุ่ม **App Admin** และผู้เล่นสแกน QR เข้าเล่นผ่านมือถือพร้อมกัน
-- **บูธหน้างานและงานภาคสนาม:** เปิดโฮสต์จากมือถือ Android พร้อมระบบ **Power Guard** (เปิดจอค้างไว้ขณะโชว์ QR, เตือนแบตต่ำ, และเตือนเมื่อสลับเครือข่าย)
+ตรวจไฟล์ใน `dist/0.22.0/` กับ `SHA256SUMS.txt` ที่ได้จากการบิวด์ในเครื่อง โฟลเดอร์นี้สร้างด้วยสคริปต์บิวด์ ไฟล์ `.hnapp` ใช้ติดตั้งภายใน HostNow
 
-### แผนภาพการทำงานของระบบ (ภาษาไทย)
+| แพลตฟอร์ม | ไฟล์และขอบเขตที่ตรวจ |
+|---|---|
+| Windows x64 | `hostnow-0.22.0-windows-amd64.exe` ยังไม่มีลายเซ็นผู้เผยแพร่ ทดสอบบน Windows และ Chrome |
+| Android 8.0+ | `hostnow-0.22.0-android.apk` สำหรับ arm64-v8a และ x86_64 ใช้กุญแจ Pilot เดิม รุ่นรหัส 26 [ขอบเขตทดสอบ](docs/verification.md) |
+| macOS / Linux | `darwin-arm64`, `darwin-amd64` และ `linux-amd64` ตรวจการบิวด์และแฮชเท่านั้น เปิดด้วย `./ชื่อไฟล์ ui --port 0` แล้วใช้ลิงก์ควบคุมในเทอร์มินัล |
+| Smart Cafe | `smart-cafe-4.0.0.hnapp` ต้องใช้ HostNow 0.12.0 ขึ้นไป [วิธีอัปเกรดร้านเดิม](SUBAPPS.md#upgrade) |
+| Moon Village | `moon-village-1.2.0.hnapp` ใช้กับ HostNow 0.19.0 ขึ้นไป [เล่นเกมหมาป่า](SUBAPPS.md#moon-village) |
+| Survey Studio | `survey-studio-1.0.0.hnapp` ใช้กับ HostNow 0.17.0 ขึ้นไป [สร้างแบบสอบถาม](SUBAPPS.md#survey-studio) |
+| Live Room | `live-room-3.1.0.hnapp` ใช้กับ HostNow 0.16.0 ขึ้นไป [เปิดห้องเกม](SUBAPPS.md#live-room) |
 
-```mermaid
-flowchart TB
-    subgraph HOST["1. เครื่องเจ้าของงาน — ทำงานเฉพาะ Localhost (127.0.0.1)"]
-        direction LR
-        ADMIN["หน้าควบคุม HostNow\nเปิด-ปิด / QR / ส่งออกข้อมูล\n(ป้องกันด้วย System Token)"]
-        GM["หน้า App Admin / คุมเกม\nพอร์ต Localhost แยกอิสระ\n(โฟลเดอร์ admin/ ถ้ามี)"]
-        CORE["Go Core Engine\nเว็บเซิร์ฟเวอร์ + WebSocket\nฐานข้อมูล SQLite store.db (สูงสุด 50 MiB)"]
-        ADMIN --> CORE
-        GM --> CORE
-    end
+<a id="build-from-source--คอมไพล์จากซอร์สโค้ด"></a>
 
-    subgraph NET["2. ช่องทางเชื่อมต่อ (เลือกโหมด)"]
-        direction LR
-        LAN["โหมด LAN (Wi-Fi)\nใช้ IP ในวงเดียวกัน ไม่ต้องต่อเน็ต"]
-        CF["โหมด Cloudflare (4G/5G)\nลิงก์ HTTPS *.trycloudflare.com\nต่อใหม่อัตโนมัติ + สร้าง QR ใหม่"]
-    end
+<a id="build"></a>
 
-    subgraph GUEST["3. ผู้เข้าร่วมงาน (มือถือ / เบราว์เซอร์)"]
-        SCAN["สแกน QR Code / เปิด Join Link\nเข้าได้เฉพาะ public/ + ป้องกัน CSRF"]
-    end
+[English](README.en.md#build)
 
-    CORE -->|"โหมด LAN"| LAN
-    CORE -->|"โหมด Tunnel"| CF
-    LAN --> SCAN
-    CF --> SCAN
-```
+## บิวด์จากซอร์สโค้ด
 
-### คู่มือการใช้งานทีละขั้นตอน (ภาษาไทย)
+รัน PowerShell ที่รากโครงการ [Go module](core/go.mod) ระบุ Go 1.25.0 และ toolchain go1.27.5 หากแก้ไฟล์ใน [examples](examples/) ให้รัน `.\scripts\package-examples.ps1` ก่อนทดสอบ เพื่ออัปเดตตัวอย่างที่ฝังใน Core
 
-#### แบบที่ 1: ใช้งานบนคอมพิวเตอร์ (Windows / macOS / Linux)
-1. **ดาวน์โหลด:** โหลดไฟล์ให้ตรงกับระบบปฏิบัติการจากหน้า **GitHub Releases** (`v0.6.0`) หรือคอมไพล์จากซอร์สโค้ดด้านล่าง
-2. **เปิดโปรแกรม:** ดับเบิลคลิก `hostnow.exe` (Windows) หรือรัน `./hostnow ui --open` (macOS/Linux) หน้าแดชบอร์ดจะเปิดขึ้นในเบราว์เซอร์อัตโนมัติบน `127.0.0.1` (สามารถสลับภาษา **English / ไทย** ได้ที่มุมบน)
-3. **นำเข้า SubApp:** กด **+ Add SubApp** เลือกไฟล์ `.zip` หรือ `.hnapp` (เช่น `examples/event-survey.zip` หรือ `examples/party-quiz.zip`) ตรวจสอบสิทธิ์และโควต้า แล้วกด **Approve & Install**
-4. **เลือกโหมดการเชื่อมต่อ:**
-   - **LAN (Wi-Fi):** แนะนำเมื่อทุกคนอยู่ใน Wi-Fi หรือ Hotspot เดียวกัน เร็วและเสถียรที่สุด
-   - **Cloudflare (4G/5G):** สำหรับให้คนจากเน็ตมือถือเข้าได้ (ต้องติดตั้ง [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) บนเครื่องก่อน)
-5. **เปิดโฮสต์:** เลือก SubApp ที่ต้องการแล้วกดปุ่ม **HostNow** แสดง QR Code ให้ผู้เข้าร่วมสแกน (แตะที่ QR เพื่อขยายเต็มจอ หรือกด **Projector** เพื่อขึ้นจอใหญ่)
-6. **เข้าใช้งานได้ 2 บทบาท:**
-   - กด **App Admin** (เมื่อ SubApp รองรับ) เพื่อเปิดหน้าควบคุมสำหรับผู้จัดงานบนพอร์ตแยกที่ปลอดภัย
-   - กด **Open as Guest** เพื่อร่วมเล่นหรือทดสอบในฐานะคนทั่วไป
-7. **จัดการและส่งออกข้อมูล:** ใช้ปุ่ม **Freeze** เพื่อล็อกการส่งคำตอบ, **Rotate QR** เพื่อเปลี่ยนลิงก์เข้าห้องใหม่, **Details & Logs → Manage & Export Data** เพื่อดูและดาวน์โหลด CSV/JSON และกด **Stop** เมื่อจบงาน
-
-#### แบบที่ 2: ใช้งานบนมือถือ Android
-1. ดาวน์โหลดไฟล์ `hostnow-0.6.3-android.apk` จากหน้า **GitHub Releases** แล้วติดตั้งลงเครื่อง
-2. เปิดแอป **HostNow** (มีแบบสอบถามตัวอย่างติดตั้งมาให้พร้อม และฝัง `cloudflared` ไว้ในตัวแอปแล้ว ไม่ต้องลงเพิ่ม)
-3. เลือกโหมด **LAN (Wi-Fi)** หรือ **Cloudflare (4G/5G)** แล้วกด **HostNow**
-4. ระบบ **Power Guard** จะเปิดหน้าจอค้างไว้ให้อัตโนมัติ (`เปิดจอค้างไว้: เปิด`), คอยแจ้งเตือนแบตต่ำ (`< 15%`) หรือสัญญาณหลุดผ่าน Notification แม้พับแอปไปเบื้องหลัง, และเตือนเมื่อสลับไปใช้เน็ต 4G/5G ระหว่างโหมด LAN
-
-#### ตลาด SubApp (SubApp Market — โหลดและแชร์ฟรี 100%)
-- **ดาวน์โหลด SubApp ฟรีในแอป:** กดปุ่ม **ตลาดแอป (Market)** ที่แถบด้านล่างเพื่อค้นหาและติดตั้ง SubApp ฟรีได้ใน 1 คลิก หรือใส่ **Custom Market Catalog URL** สำหรับคลังแอปเฉพาะของโรงเรียน/องค์กร
-- **ปลอดภัยทุกไฟล์ (Zero-Trust):** การติดตั้งจาก Market บังคับใช้ `https://`, ป้องกัน SSRF ระดับ DNS, **ตรวจค่า `SHA-256` ให้ตรงเป๊ะทุกไฟล์**, และผ่านขั้นตอน **6-Step Safe Import + หน้ายืนยันสิทธิ์** ก่อนติดตั้งเสมอ (SubApp ถูกขังใน Sandbox แตะไฟล์อื่นในเครื่องไม่ได้)
-- **แก้ไขและบันทึก Config ง่ายๆ:** เลือก SubApp แล้วกด **ตั้งค่า SubApp** สามารถแก้ชื่อ, จำนวนผู้เข้าร่วมสูงสุด, โควต้า DB, Rate Limit, และ WebSocket ได้ทันทีใน **โหมดฟอร์ม (Form)** หรือสลับไป **JSON ขั้นสูง**
-- **วิธีแจ้งส่ง SubApp ของคุณเข้า Market ฟรี (4 ขั้นตอนง่ายๆ):**
-  1. สร้างไฟล์ `.zip` ของ SubApp (`manifest.json` + `public/index.html` และ `admin/index.html` ถ้ามี) แล้วลองนำเข้าทดสอบใน HostNow ของตัวเองให้เรียบร้อย
-  2. อัปโหลดไฟล์ `.zip` ขึ้น **GitHub Releases** ของตัวเอง แล้วคัดลอกลิงก์ดาวน์โหลดตรง (`https://.../*.zip`)
-  3. หาค่า `SHA-256` ของไฟล์ `.zip` ด้วยคำสั่ง PowerShell:
-     ```powershell
-     (Get-FileHash .\my-subapp.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-     ```
-  4. เลือกส่งได้ 2 ช่องทาง:
-     - **แบบง่ายสุด (ไม่ต้องเป็น Git):** กดที่ [**แบบฟอร์มส่ง SubApp บน GitHub**](https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml) หรือกดปุ่ม **ตลาดแอป → ส่ง SubApp เข้า Market ↗** ในแอป แล้วกรอกรายละเอียดส่งได้เลย
-     - **แบบนักพัฒนา (Pull Request):** เพิ่มรายการลงใน [`market/catalog.json`](market/catalog.json) (ดูคู่มือใน [`market/README.md`](market/README.md)) แล้วเปิด PR — บอท GitHub Actions จะตรวจ `SHA-256` และ Safe Import ให้อัตโนมัติ เมื่ออนุมัติแล้วแอปจะขึ้นใน Market ของทุกคนทันที!
-
-#### การสร้าง SubApp ของตัวเอง (`.zip`)
-สร้างโฟลเดอร์แล้วบีบอัดเป็น `.zip` โดยมีโครงสร้างดังนี้:
-- `manifest.json` — ประกาศชื่อแอป เวอร์ชัน จำนวนผู้เข้าร่วมสูงสุด สิทธิ์เก็บข้อมูล SQLite และสิทธิ์ WebSocket
-- `public/index.html` — หน้าเว็บสำหรับผู้เข้าร่วม (HTML/CSS/JS สามารถเรียกใช้ `/_hostnow/sdk.js` ได้)
-- `admin/index.html` *(ไม่บังคับ)* — หน้าควบคุมสำหรับผู้จัดงาน/แอดมิน ซึ่งจะถูกเสิร์ฟบนพอร์ต `127.0.0.1` แยกต่างหาก (คนนอกเข้าไม่ได้ 100%)
-- สามารถกดปุ่ม **SubApp Guide** ในหน้าแดชบอร์ดของ HostNow เพื่อคัดลอกตัวอย่าง `manifest.json` และ Prompt สำหรับให้ AI ช่วยสร้าง SubApp ได้ทันที
-
----
-
-## Repository Structure / โครงสร้างโปรเจกต์
-
-```text
-HostNow/
-├── core/                   # Go Core Engine (HTTP, SQLite, WebSocket, Tunnel, Admin UI, Market API)
-├── android/                # Android Pilot app (WebView + Foreground Service + Power Guard + NDK build)
-├── flutter_app/            # Flutter cross-platform UI shell (Android, Windows, macOS, Linux, iOS)
-├── market/                 # Free Community SubApp Market catalog (catalog.json + submission guide)
-├── examples/               # Sample SubApps (event-survey, live-presence, party-quiz)
-├── .github/                # GitHub Actions Market PR validator, Issue submission form & FUNDING.yml
-├── scripts/release.ps1     # Cross-platform release builder + SHA256SUMS generator
-├── SPEC.md                 # Full System Architecture & Security Specification
-├── DFD.md                  # Data Flow Diagrams (Phases 1–3 + Android Pilot)
-└── WINDOWS-QUICK-START.txt # Quick-start guide for Windows users (Thai)
-```
-
----
-
-## Build from Source / คอมไพล์จากซอร์สโค้ด
-
-### 1. Go Core + Local Admin UI (Desktop)
-Requires **Go 1.25+**:
 ```powershell
-cd core
-go build -o ..\bin\hostnow.exe .\cmd\hostnow
-..\bin\hostnow.exe ui --open
+go -C core vet ./...
+go -C core test -count=1 ./...
+go -C core build -o ..\bin\hostnow.exe ./cmd/hostnow
+.\bin\hostnow.exe ui --port 0 --open
 ```
 
-### 2. Run Go Tests / รันชุดทดสอบ
-```powershell
-cd core
-go vet ./...
-go test ./...
-```
+[Android](android/build.ps1) ใช้ SDK Platform 35, Build Tools 35.0.0, NDK 28.2.13676358 และ JDK ปรับพาธตามเครื่อง เลือกคำสั่งแรกเพื่อสร้าง APK อย่างเดียว หรือคำสั่งที่สองเพื่อสร้างชุดแจกพร้อม Android ตาม [เลขรุ่น](scripts/version.json)
 
-### 3. Build Android APK
-Requires Android SDK, NDK, and JDK:
 ```powershell
 .\android\build.ps1 -SdkRoot D:\Android\Sdk -JdkRoot D:\Android\Studio\jbr
+.\scripts\release.ps1 -BuildAndroid
 ```
 
-### 4. Build Cross-Platform Release Artifacts (`dist/`)
-```powershell
-.\scripts\release.ps1 -Version 0.6.3 -VersionCode 8 -BuildAndroid
-```
+ถ้าไม่ระบุ `-BuildAndroid` [สคริปต์แจกจ่าย](scripts/release.ps1) จะไม่รวม APK ในรายการแฮชรอบนั้น ใช้ `-OutDir` แยกแต่ละรอบ สำหรับกุญแจ Android เฉพาะให้ตั้ง `HOSTNOW_KEYSTORE`, `HOSTNOW_KEY_ALIAS`, `HOSTNOW_STORE_PASSWORD` และ `HOSTNOW_KEY_PASSWORD` ในสภาพแวดล้อมบิวด์ เก็บข้อมูลลับนอก Git การเปลี่ยนกุญแจอาจทำให้ติดตั้งทับรุ่นเดิมไม่ได้
 
-### 5. Run Flutter UI Shell Tests
-```powershell
-cd flutter_app
-flutter test
-```
+[Core และ Dashboard](core/) · [Android](android/) · [Flutter รุ่นทดลอง](flutter_app/README.md) · [ไลบรารีภายนอก](THIRD_PARTY_NOTICES.md)
 
----
-
-## Documentation / เอกสารประกอบ
-- [SPEC.md](SPEC.md) — System architecture, security boundaries, storage matrix, and roadmap
-- [DFD.md](DFD.md) — Detailed data flow diagrams
-- [WINDOWS-QUICK-START.txt](WINDOWS-QUICK-START.txt) — คู่มือเริ่มต้นใช้งานบน Windows (ภาษาไทย)
-
----
-
-## Credits & License
-
-- **Created by:** YouTube Channel [**Logic G solution**](https://www.youtube.com/@LogicGsolution) (`logicgsolution`)
-- **Support:** Subscribe on [YouTube (@LogicGsolution)](https://www.youtube.com/@LogicGsolution) and give this repo a ⭐ on [GitHub](https://github.com/logicgsolution/HostNow)!
-- **License:** Copyright 2026 `logicgsolution`. Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (plus [`licenses/`](licenses/)).
+© 2026 logicgsolution · [Logic G solution](https://www.youtube.com/@LogicGsolution) · [GitHub](https://github.com/logicgsolution/HostNow) · [Apache-2.0](LICENSE) · [NOTICE](NOTICE)

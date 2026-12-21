@@ -21,6 +21,7 @@ import (
 	"hostnow/core/internal/importer"
 	"hostnow/core/internal/qr"
 	"hostnow/core/internal/registry"
+	"hostnow/core/internal/starter"
 	"hostnow/core/internal/tunnel"
 )
 
@@ -69,6 +70,10 @@ func run(args []string) error {
 		return err
 	}
 	release, err := registry.AcquireWriter(paths.WriterLockDB())
+	if errors.Is(err, registry.ErrDataDirInUse) && runtime.GOOS == "windows" && cmd == "ui" && len(cmdArgs) == 5 &&
+		cmdArgs[0] == "--open" && cmdArgs[1] == "--port" && cmdArgs[2] == "0" && cmdArgs[3] == "--quick" {
+		return sendSelection(paths, cmdArgs[4])
+	}
 	if err != nil {
 		return err
 	}
@@ -103,18 +108,93 @@ func run(args []string) error {
 	return nil
 }
 
+// Only app IDs cross the single-writer boundary. Never persist a dashboard URL,
+// an access key or an instruction to start serving.
+func sendSelection(paths *config.Paths, id string) error {
+	if err := config.ValidateSiteID(id); err != nil {
+		return err
+	}
+	dir, err := os.OpenRoot(paths.SystemDir())
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	f, err := dir.OpenFile("quick-request", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(id)
+	return errors.Join(err, f.Close())
+}
+
+func receiveSelections(ctx context.Context, paths *config.Paths, base string) {
+	dir, err := os.OpenRoot(paths.SystemDir())
+	if err != nil {
+		return
+	}
+	defer dir.Close()
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			info, err := dir.Lstat("quick-request")
+			if err != nil || !info.Mode().IsRegular() {
+				continue
+			}
+			if time.Since(info.ModTime()) > 15*time.Second || info.Size() > 64 {
+				_ = dir.Remove("quick-request")
+				continue
+			}
+			if info.Size() == 0 {
+				continue
+			}
+			file, err := dir.Open("quick-request")
+			if err != nil {
+				continue
+			}
+			var buf [64]byte
+			n, err := file.Read(buf[:])
+			file.Close()
+			if err != nil || int64(n) != info.Size() || dir.Remove("quick-request") != nil {
+				continue
+			}
+			id := string(buf[:n])
+			if config.ValidateSiteID(id) == nil {
+				go openDashboard(base + "#quick=" + id)
+			}
+		}
+	}
+}
+
+func openDashboard(url string) {
+	if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "Could not open the browser: %v\n", err)
+	}
+}
+
 func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 	fs := flag.NewFlagSet("ui", flag.ContinueOnError)
 	adminPort := fs.Int("port", 7070, "Localhost admin UI port (127.0.0.1 only)")
+	quick := fs.String("quick", "", "Select a Mini App for review")
 	openBrowser := fs.Bool("open", false, "Open the control UI in the default browser on Windows")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *quick != "" {
+		if err := config.ValidateSiteID(*quick); err != nil {
+			return err
+		}
 	}
 	if *openBrowser && runtime.GOOS != "windows" {
 		return errors.New("--open is supported on Windows")
 	}
 
-	seedBundledDemo(paths, reg)
+	if err := starter.Seed(paths, reg); err != nil {
+		fmt.Fprintf(os.Stderr, "Starter library: %v\n", err)
+	}
 	eng := engine.New(paths, reg)
 	uiSrv, err := adminui.NewServer(paths, reg, eng, *adminPort)
 	if err != nil {
@@ -124,7 +204,11 @@ func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 
 	fmt.Printf("\n==================================================\n")
 	fmt.Printf("HostNow Control UI (Mobile-First, 127.0.0.1 Only)\n")
-	fmt.Printf("Open in browser: %s\n", uiSrv.LaunchURL())
+	launch := uiSrv.LaunchURL()
+	if *quick != "" {
+		launch += "#quick=" + *quick
+	}
+	fmt.Printf("Open in browser: %s\n", launch)
 	fmt.Printf("Press Ctrl+C to shut down HostNow.\n")
 	fmt.Printf("==================================================\n")
 
@@ -132,11 +216,12 @@ func runUI(paths *config.Paths, reg *registry.Registry, args []string) error {
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(sigCh)
 	if *openBrowser {
-		go func() {
-			if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", uiSrv.LaunchURL()).Run(); err != nil {
-				fmt.Fprintf(os.Stderr, "Could not open the browser: %v\nOpen %s manually.\n", err, uiSrv.LaunchURL())
-			}
-		}()
+		go openDashboard(launch)
+	}
+	if runtime.GOOS == "windows" {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go receiveSelections(ctx, paths, uiSrv.LaunchURL())
 	}
 	<-sigCh
 
@@ -221,7 +306,7 @@ func runImport(paths *config.Paths, reg *registry.Registry, args []string) error
 		}
 	}
 
-	if err := im.Commit(preview, true); err != nil {
+	if err := engine.New(paths, reg).InstallSite(context.Background(), im, preview, true); err != nil {
 		im.Abort(preview)
 		return err
 	}
@@ -259,24 +344,38 @@ func runList(paths *config.Paths) error {
 
 func runStart(paths *config.Paths, reg *registry.Registry, args []string) error {
 	fs := flag.NewFlagSet("start", flag.ContinueOnError)
-	mode := fs.String("mode", engine.ModeTunnel, "Exposure mode: tunnel | lan")
+	resume := fs.Bool("resume", false, "Resume the interrupted round with fresh join credentials")
+	mode := fs.String("mode", engine.ModeLAN, "Exposure mode: tunnel | lan")
 	port := fs.Int("port", 0, "Local TCP port (0 = auto-assign)")
 	lanIP := fs.String("lan-ip", "", "Override LAN IPv4 address in lan mode (useful when VPN/WSL adapters exist)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() < 1 {
-		return fmt.Errorf("usage: hostnow start [--mode tunnel|lan] [--port 0] [--lan-ip <ip>] <site_id>")
+		return fmt.Errorf("usage: hostnow start [--resume] [--mode tunnel|lan] [--port 0] [--lan-ip <ip>] <site_id>")
 	}
 	siteID := fs.Arg(0)
 
-	seedBundledDemo(paths, reg)
+	if err := starter.Seed(paths, reg); err != nil {
+		fmt.Fprintf(os.Stderr, "Starter library: %v\n", err)
+	}
 	eng := engine.New(paths, reg)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	fmt.Printf("Starting site %q in %s mode...\n", siteID, *mode)
-	info, err := eng.StartSite(ctx, siteID, *mode, *port, *lanIP)
+	var resumeID string
+	if *resume {
+		run, err := reg.OpenRun(ctx, siteID)
+		if err != nil {
+			return err
+		}
+		if run == nil {
+			return errors.New("no interrupted round for this site")
+		}
+		resumeID = run.RunID
+	}
+	info, err := eng.StartOrResume(ctx, siteID, *mode, *port, resumeID, *lanIP)
 	if err != nil {
 		return err
 	}
@@ -289,6 +388,8 @@ func runStart(paths *config.Paths, reg *registry.Registry, args []string) error 
 	qrPNGPath := filepath.Join(paths.SystemDir(), "active-qr.png")
 	printActiveBanner(info, qrPNGPath)
 
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
 	cmdCh := make(chan string, 1)
 
 	go func() {
@@ -305,25 +406,38 @@ func runStart(paths *config.Paths, reg *registry.Registry, args []string) error 
 		case <-ctx.Done():
 			return stopCLIHost(eng)
 
+		case <-ticker.C:
+			snapshot := eng.Snapshot()
+			if current := snapshot.Active; current != nil {
+				if snapshot.HostStatus == engine.HostOnline && current.QRRevision != info.QRRevision {
+					printActiveBanner(current, qrPNGPath)
+				} else if current.JoinURL == "" && info.JoinURL != "" {
+					fmt.Println("Disconnected. Keeping this run open. Wait for the next QR code.")
+					_ = os.Remove(qrPNGPath)
+				}
+				info = current
+			}
 		case input := <-cmdCh:
 			switch input {
 			case "c", "copy":
-				if eng.Snapshot().HostStatus != engine.HostOnline {
-					fmt.Println("The share link is unavailable. The tunnel is disconnected.")
+				snapshot := eng.Snapshot()
+				if snapshot.HostStatus != engine.HostOnline || snapshot.Active == nil {
+					fmt.Println("Waiting for a network connection. The room is still open locally.")
 					continue
 				}
+				info := snapshot.Active
 				if err := copyToClipboard(info.JoinURL); err != nil {
 					fmt.Printf("Copy failed: %v\nJoin URL: %s\n", err, info.JoinURL)
 				} else {
 					fmt.Printf("[Copied Join URL to clipboard] %s\n", info.JoinURL)
 				}
 			case "r", "rotate":
-				newURL, err := eng.RotateQR()
+				_, err := eng.RotateQR()
 				if err != nil {
 					fmt.Printf("Rotate error: %v\n", err)
 					continue
 				}
-				info.JoinURL = newURL
+				info = eng.Snapshot().Active
 				fmt.Println("\n[Rotated Room Token — Active guests remain connected]")
 				printActiveBanner(info, qrPNGPath)
 			case "i", "info":
@@ -390,5 +504,5 @@ func printUsage() {
 	fmt.Println("  hostnow [--data-dir <dir>] ui [--port 7070] [--open]")
 	fmt.Println("  hostnow [--data-dir <dir>] import [--yes] <zip-or-folder>")
 	fmt.Println("  hostnow [--data-dir <dir>] list")
-	fmt.Println("  hostnow [--data-dir <dir>] start [--mode tunnel|lan] [--port 0] [--lan-ip <ip>] <site_id>")
+	fmt.Println("  hostnow [--data-dir <dir>] start [--resume] [--mode tunnel|lan] [--port 0] [--lan-ip <ip>] <site_id>")
 }

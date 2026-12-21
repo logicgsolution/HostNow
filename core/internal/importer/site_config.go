@@ -43,7 +43,7 @@ func (im *Importer) StageConfig(siteID, revision string, data []byte) (*ImportPr
 		return nil, err
 	}
 	if m.ID != siteID {
-		return nil, fmt.Errorf("manifest ID must match the installed SubApp %q", siteID)
+		return nil, fmt.Errorf("manifest ID must match the installed Mini App %q", siteID)
 	}
 	if err := m.Realtime.CheckGameMasterEntry(im.paths.SitePublicDir(siteID), im.paths.SiteAdminDir(siteID)); err != nil {
 		return nil, err
@@ -75,7 +75,7 @@ func (im *Importer) siteForConfig(siteID string) (*registry.SiteRecord, error) {
 		return nil, err
 	}
 	if rec == nil {
-		return nil, fmt.Errorf("SubApp %q: %w", siteID, os.ErrNotExist)
+		return nil, fmt.Errorf("Mini App %q: %w", siteID, os.ErrNotExist)
 	}
 	if rec.Status != registry.StatusReady {
 		return nil, fmt.Errorf("%w: site %q is %s", ErrPreviewStale, siteID, rec.Status)
@@ -90,7 +90,7 @@ func (im *Importer) readSiteConfig(siteID string) (*SiteConfig, error) {
 		return nil, err
 	}
 	if !info.IsDir() {
-		return nil, fmt.Errorf("installed SubApp directory is invalid")
+		return nil, fmt.Errorf("installed Mini App directory is invalid")
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -113,7 +113,7 @@ func (im *Importer) readSiteConfig(siteID string) (*SiteConfig, error) {
 		return nil, err
 	}
 	if m.ID != siteID {
-		return nil, fmt.Errorf("manifest ID must match the installed SubApp %q", siteID)
+		return nil, fmt.Errorf("manifest ID must match the installed Mini App %q", siteID)
 	}
 	return &SiteConfig{Manifest: m, Revision: fmt.Sprintf(`"%x"`, sha256.Sum256(data))}, nil
 }

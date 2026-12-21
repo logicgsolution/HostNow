@@ -165,3 +165,84 @@ func waitForHost(t *testing.T, engine *Engine, matches func(State) bool) *Active
 	t.Fatal("host did not reach the expected recovery state")
 	return nil
 }
+
+func TestLANRecoveryRebindsWithoutRestarting(t *testing.T) {
+	paths, err := config.NewPaths(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := registry.Open(paths.RegistryDB())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reg.Close()
+	im := importer.New(paths, reg)
+	p, err := im.Stage(filepath.Join("..", "..", "..", "examples", "event-survey"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := im.Commit(p, false); err != nil {
+		t.Fatal(err)
+	}
+	e := New(paths, reg)
+	initial, err := e.StartSite(t.Context(), "event-survey", ModeLAN, 0, "127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.StopSite(context.Background())
+	a := e.active
+	if initial.AutoLAN || a.cancelWatch != nil {
+		t.Fatal("explicit preview must never follow a network")
+	}
+	// Exercise the listener changes on two loopback aliases instead of a real NIC.
+	cl := &http.Client{Transport: &http.Transport{}, Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	defer cl.CloseIdleConnections()
+	join := func(link string) {
+		resp, err := cl.Get(link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != 302 {
+			t.Fatal(resp.StatusCode)
+		}
+	}
+	join(initial.LocalJoinURL)
+	e.refreshLAN(a, "127.0.0.2", 0)
+	first := e.Status()
+	if first.LocalOnly || first.QRRevision != 2 {
+		t.Fatalf("could not bind first address")
+	}
+	join(first.JoinURL)
+	if e.ActiveGuests() != 2 {
+		t.Fatal("guest counts")
+	}
+	if _, err = e.SetFrozen(true); err != nil {
+		t.Fatal(err)
+	}
+	e.refreshLAN(a, "", 0)
+	lost := e.Snapshot()
+	if lost.HostStatus != hostLANDown || lost.Active.JoinURL != "" || lost.Active.ActiveGuests != 1 {
+		t.Fatal("failed to retire disconnected origin")
+	}
+	if _, err = e.RotateQR(); err == nil {
+		t.Fatal("rotated while offline")
+	}
+	e.refreshLAN(a, "127.0.0.3", 0)
+	next := e.Status()
+	if next.QRRevision != 3 || next.RunID != initial.RunID || next.LocalURL != initial.LocalURL || !next.Frozen || next.LocalJoinURL == initial.LocalJoinURL || next.LocalOnly {
+		t.Fatal("room or QR state lost")
+	}
+	join(next.JoinURL)
+	e.refreshLAN(a, "127.0.0.3", 0)
+	if e.Status().QRRevision != 3 {
+		t.Fatal("unnecessary QR change")
+	}
+	if err = e.StopSite(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	e.refreshLAN(a, "127.0.0.2", 0)
+	if e.Status() != nil {
+		t.Fatal("stopped room resurrected")
+	}
+}

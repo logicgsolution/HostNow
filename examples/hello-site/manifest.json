@@ -1,13 +1,13 @@
 {
-  "id": "hello-site",
+  "id": "smart-cafe",
   "name": "HostNow Smart Cafe & Queue",
-  "version": "2.5.0",
+  "version": "4.0.0",
   "type": "event",
   "limits": {
     "max_db_size_mb": 50,
-    "max_payload_kb": 32,
+    "max_payload_kb": 64,
     "max_sessions": 200,
-    "rate_limit_per_sec": 20
+    "rate_limit_per_sec": 48
   },
   "realtime": {
     "enabled": true,
@@ -15,9 +15,19 @@
     "max_ws_msg_per_sec": 15,
     "admin": {
       "entry": "admin/index.html",
-      "guest_events": ["order_placed", "call_staff"],
-      "broadcast_events": ["queue_called", "menu_updated"],
-      "session_events": ["order_status", "staff_reply"]
+      "guest_events": [
+        "order_placed",
+        "call_staff"
+      ],
+      "broadcast_events": [
+        "queue_called",
+        "menu_updated",
+        "queue_updated"
+      ],
+      "session_events": [
+        "order_status",
+        "staff_reply"
+      ]
     }
   },
   "collections": {
@@ -25,33 +35,399 @@
       "scope": "host_only",
       "admin_can_read": true,
       "admin_can_write": true,
-      "exportable": true
+      "exportable": true,
+      "initial_record": {
+        "shop_name": "HostNow Cafe",
+        "shop_notice": "วันนี้รับอะไรดี",
+        "paused": false,
+        "items": [
+          {
+            "id": "latte",
+            "name": "Iced Latte",
+            "name_th": "ลาเต้เย็น",
+            "desc": "Arabica espresso & fresh milk",
+            "desc_th": "เอสเปรสโซอาราบิก้าและนมสด",
+            "price": 65,
+            "sold_out": false,
+            "label": "ลาเต้เย็น",
+            "category": "กาแฟ",
+            "drink": true
+          },
+          {
+            "id": "americano",
+            "name": "Iced Americano",
+            "name_th": "อเมริกาโน่เย็น",
+            "desc": "Medium roast, crisp finish",
+            "desc_th": "คั่วกลาง หอมเข้มสดชื่น",
+            "price": 55,
+            "sold_out": false,
+            "label": "อเมริกาโน่เย็น",
+            "category": "กาแฟ",
+            "drink": true
+          },
+          {
+            "id": "matcha",
+            "name": "Uji Matcha Latte",
+            "name_th": "มัทฉะลาเต้",
+            "desc": "Ceremonial grade matcha",
+            "desc_th": "มัทฉะแท้จากอุจิ",
+            "price": 75,
+            "sold_out": false,
+            "label": "มัทฉะลาเต้",
+            "category": "ชา",
+            "drink": true
+          },
+          {
+            "id": "yuzu",
+            "name": "Yuzu Espresso",
+            "name_th": "ยูซุเอสเปรสโซ",
+            "desc": "Sparkling yuzu & espresso shot",
+            "desc_th": "ส้มยูซุโซดาและช็อตกาแฟ",
+            "price": 80,
+            "sold_out": false,
+            "label": "ยูซุเอสเปรสโซ",
+            "category": "กาแฟ",
+            "drink": true
+          },
+          {
+            "id": "croissant",
+            "name": "Butter Croissant",
+            "name_th": "ครัวซองต์เนยสด",
+            "desc": "Baked warm every morning",
+            "desc_th": "อบร้อนกรอบนอกนุ่มใน",
+            "price": 60,
+            "sold_out": false,
+            "label": "ครัวซองต์เนยสด",
+            "category": "เบเกอรี",
+            "drink": false
+          },
+          {
+            "id": "brownie",
+            "name": "Fudge Brownie",
+            "name_th": "บราวนี่ช็อกโกแลต",
+            "desc": "Rich dark Belgian chocolate",
+            "desc_th": "ดาร์กช็อกโกแลตเข้มข้น",
+            "price": 55,
+            "sold_out": false,
+            "label": "บราวนี่ช็อกโกแลต",
+            "category": "เบเกอรี",
+            "drink": false
+          }
+        ],
+        "table_mode": "optional",
+        "tables": [],
+        "size_extra": 10,
+        "topping_extra": 10,
+        "stock_version": 0
+      },
+      "schema": {
+        "type": "object",
+        "required": [
+          "shop_name",
+          "shop_notice",
+          "paused",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "shop_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "shop_notice": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 120,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "name_th",
+                "label",
+                "price",
+                "sold_out"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name_th": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "price": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                "sold_out": {
+                  "type": "boolean"
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                },
+                "drink": {
+                  "type": "boolean"
+                },
+                "stock": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "low": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "photo": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 36
+                }
+              }
+            }
+          },
+          "table_mode": {
+            "enum": [
+              "optional",
+              "hidden",
+              "required"
+            ]
+          },
+          "tables": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "stock_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 281474976710656
+          },
+          "size_extra": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "topping_extra": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "prompt_photo": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 36
+          },
+          "payee": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 60
+          }
+        }
+      }
     },
     "orders": {
-      "scope": "append_only",
+      "scope": "ticket",
       "max_writes_per_session": 20,
       "admin_can_read": true,
       "exportable": true,
       "schema": {
         "type": "object",
-        "required": ["queue_no", "customer_name", "table_no", "items_summary", "total_baht"],
+        "required": [
+          "customer_name",
+          "table_no",
+          "items",
+          "items_summary",
+          "total",
+          "queue_no",
+          "status"
+        ],
         "additionalProperties": false,
         "properties": {
-          "queue_no": { "type": "string", "minLength": 1, "maxLength": 16 },
-          "customer_name": { "type": "string", "minLength": 1, "maxLength": 40 },
-          "table_no": { "type": "string", "minLength": 1, "maxLength": 24 },
-          "items_summary": { "type": "string", "minLength": 1, "maxLength": 400 },
-          "total_baht": { "type": "integer", "minimum": 1, "maximum": 100000 },
-          "note": { "type": "string", "maxLength": 160 }
+          "queue_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "customer_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "table_no": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 24
+          },
+          "items_summary": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 12000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 80
+                },
+                "unit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 120000
+                },
+                "reserved": {
+                  "type": "boolean"
+                },
+                "memo": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 80
+                },
+                "size": {
+                  "enum": [
+                    "",
+                    "ใหญ่"
+                  ]
+                },
+                "sweet": {
+                  "enum": [
+                    "",
+                    "ไม่หวาน",
+                    "หวานน้อย",
+                    "หวานปกติ",
+                    "หวานมาก"
+                  ]
+                },
+                "ice": {
+                  "enum": [
+                    "",
+                    "ไม่ใส่น้ำแข็ง",
+                    "น้ำแข็งน้อย",
+                    "แยกน้ำแข็ง"
+                  ]
+                },
+                "topping": {
+                  "enum": [
+                    "",
+                    "เพิ่มช็อต",
+                    "ไข่มุก"
+                  ]
+                }
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "preparing",
+              "ready",
+              "done",
+              "cancelled"
+            ]
+          },
+          "service": {
+            "enum": [
+              "dine",
+              "takeaway"
+            ]
+          },
+          "paid_at": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 40
+          },
+          "payment": {
+            "enum": [
+              "cash",
+              "promptpay"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483648
+          },
+          "cancel_reason": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 150
+          }
         }
-      }
-    },
-    "my_orders": {
-      "scope": "session_scoped",
-      "max_writes_per_session": 30,
-      "admin_can_read": true,
-      "admin_can_write": true,
-      "exportable": false
+      },
+      "ticket": {
+        "prefix": "#A",
+        "states": [
+          "waiting",
+          "preparing",
+          "ready",
+          "done",
+          "cancelled"
+        ],
+        "closed": [
+          "done",
+          "cancelled"
+        ],
+        "catalog": "store_config",
+        "retail": true
+      },
+      "admin_can_write": true
     },
     "kitchen_notes": {
       "scope": "host_private",
@@ -59,11 +435,130 @@
       "admin_can_write": true,
       "exportable": true
     },
-    "sales_log": {
+    "service_calls": {
+      "scope": "ticket",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "max_writes_per_session": 35,
+      "exportable": true,
+      "ticket": {
+        "prefix": "S",
+        "states": [
+          "waiting",
+          "accepted",
+          "done"
+        ],
+        "closed": [
+          "done"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name",
+          "table_no",
+          "queue_no",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "staff",
+              "bill"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "table_no": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 24
+          },
+          "ticket": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 16
+          },
+          "queue_no": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 16
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "accepted",
+              "done"
+            ]
+          }
+        }
+      }
+    },
+    "shop_log": {
       "scope": "host_private",
       "admin_can_read": true,
       "admin_can_write": true,
-      "exportable": true
+      "exportable": true,
+      "schema": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "cost",
+              "open",
+              "close"
+            ]
+          },
+          "item": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 48
+          },
+          "cost": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "cash": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "shift": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 36
+          }
+        }
+      }
+    },
+    "menu_photos": {
+      "scope": "host_only",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "exportable": false,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jpeg"
+        ],
+        "properties": {
+          "jpeg": {
+            "type": "string",
+            "maxLength": 62000,
+            "pattern": "^[A-Za-z0-9+/]+=*$"
+          }
+        }
+      }
     }
   }
 }

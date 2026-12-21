@@ -20,7 +20,7 @@
   const frozen = () => !!state.active?.frozen && state.active.site_id === siteID;
   const editable = () => {
     const item = collection();
-    return item && !item.archived && item.scope !== "append_only";
+    return item && !item.archived && !["append_only", "submission", "ticket"].includes(item.scope);
   };
 
   function renderControls() {
@@ -60,7 +60,25 @@
       label.textContent = `${new Date(record.created_at).toLocaleString(t("en-US", "th-TH"))} · ${record.run_id}`;
       const body = document.createElement("pre");
       body.textContent = JSON.stringify(record.data, null, 2);
-      row.append(label, body);
+      const pairs = record.data && typeof record.data === "object" && !Array.isArray(record.data)
+        ? Object.entries(record.data) : [];
+      if (pairs.length && pairs.length <= 40 && pairs.every(([,v]) => v === null || typeof v !== "object")) {
+        const answers = document.createElement("dl");
+        for (const [key,v] of pairs) {
+          const term = document.createElement("dt");
+          term.textContent = key;
+          const content = document.createElement("dd");
+          content.textContent = v == null ? "—" : String(v);
+          answers.append(term,content);
+        }
+        const raw = document.createElement("details");
+        const caption = document.createElement("summary");
+        caption.textContent = t("Show JSON","ดู JSON");
+        raw.append(caption,body);
+        row.append(label,answers,raw);
+      } else {
+        row.append(label,body);
+      }
       if (editable()) {
         const edit = document.createElement("button");
         edit.type = "button";
@@ -113,14 +131,15 @@
     }
   }
 
-  async function openPanel(site) {
+  async function openPanel(site, preferred) {
     if (!site?.has_store || !state.connected || dialog.open) return;
+    $("store-clear").classList.toggle("hidden", !!preferred);
     siteID = site.site_id;
     collections = [];
     collectionSelect.replaceChildren();
     runSelect.value = "latest";
     status.textContent = t("Loading collections…", "กำลังอ่านชุดข้อมูล…");
-    $("store-title").textContent = `${t("Site Data", "ข้อมูลไซต์")} · ${siteDisplayName(site)}`;
+    $("store-title").textContent = `${t("Data", "ข้อมูล")} · ${siteDisplayName(site)}`;
     showPage([]);
     selectRecord();
     dialog.showModal();
@@ -134,6 +153,10 @@
       latestRunID = result.latest_run_id;
       collectionSelect.replaceChildren(...collections.map((item) =>
         new Option(item.archived ? `${item.name} ${t("(archived)", "(เก็บถาวร)")}` : item.name, item.name)));
+      if (preferred && collections.some((c) => c.name === preferred && c.exportable)) {
+        collectionSelect.value = preferred;
+        runSelect.value = "all";
+      }
       await loadPage();
     } catch (error) {
       if (loading === request) status.textContent = t(`Could not load collections. ${error.message}`, `อ่านชุดข้อมูลไม่สำเร็จ · ${error.message}`);
@@ -196,6 +219,18 @@
       renderControls();
     }
   }
+
+  // A GM can only request the trusted panel. The host chooses whether to save.
+  window.addEventListener("message", (event) => {
+    const frame = $("gm-frame");
+    if (!ANDROID_HOST || event.source !== frame.contentWindow || !state.active ||
+        frame.dataset.run !== state.active.run_id || $("gm-view").classList.contains("hidden") ||
+        event.origin !== new URL(frame.src).origin || event.data?.type !== "hostnow:open-export") return;
+    const site = state.sites.find((s) => s.site_id === state.active.site_id);
+    if (state.active.game_master?.collections?.[event.data.collection]?.read) {
+      void openPanel(site, event.data.collection);
+    }
+  });
 
   $("site-data-btn").addEventListener("click", () => openPanel(state.sites.find((site) => site.site_id === state.selectedSiteId)));
   $("live-data-btn").addEventListener("click", () => {

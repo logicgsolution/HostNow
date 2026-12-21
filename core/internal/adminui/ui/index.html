@@ -2,99 +2,308 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>HostNow — Instant Pop-up Host</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/home.css">
+  <link rel="stylesheet" href="/assets/identity.css">
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- Top App Bar -->
+  <div id="app" class="app-shell booting">
+    <div id="startup" role="status">
+      <img src="/assets/logo.svg" width="64" height="64" alt="">
+      <span class="brand-title">HostNow</span>
+      <span id="startup-label" data-th="กำลังโหลดแอปในเครื่อง…">Loading your apps…</span>
+      <button id="startup-retry" class="btn btn-secondary hidden" type="button" data-th="ลองอีกครั้ง">Retry</button>
+    </div>
+    <button type="button" id="control-retry" class="hidden" aria-live="polite" data-th="ติดต่อโฮสต์ไม่ได้ชั่วคราว · แตะเพื่อลองอีกครั้ง">Host status unavailable · Tap to retry</button>
     <header class="topbar">
       <div class="brand">
-        <img src="/assets/logo.svg" class="brand-logo" alt="HostNow" width="34" height="34">
-        <div>
-          <div class="brand-title">HostNow</div>
-          <div class="brand-sub" id="topbar-sub" data-th="เลือก SubApp เพื่อเริ่มเปิดโฮสต์">Choose a SubApp to host</div>
-        </div>
+        <img src="/assets/logo.svg" class="brand-logo" alt="" width="38" height="38">
+        <div class="brand-title">HostNow</div>
+        <span id="global-badge" class="status-pill offline" role="status"></span>
       </div>
       <div class="topbar-actions">
-        <select id="ui-language" class="icon-pill language-select" aria-label="Language" data-th-label="ภาษา">
-          <option value="en" lang="en">English</option>
-          <option value="th" lang="th">ไทย</option>
-        </select>
-        <button id="subapp-guide-open" class="icon-pill guide-trigger" type="button" aria-haspopup="dialog" data-th="คู่มือสร้าง SubApp">SubApp Guide</button>
-        <button id="support-open" class="icon-pill support-pill" type="button" aria-haspopup="dialog" title="Support Logic G solution" data-th-title="สนับสนุน Logic G solution">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <span data-th="สนับสนุน">Support</span>
-        </button>
-        <button id="projector-btn" class="icon-pill hidden" type="button" title="Projector Mode" data-th-title="โหมดจอใหญ่">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          <span data-th="จอใหญ่">Projector</span>
-        </button>
-        <span id="global-badge" class="status-pill offline">OFFLINE</span>
+        <button id="subapp-guide-open" class="nav-link" type="button" aria-haspopup="dialog" data-icon="book" aria-label="Mini App guide" data-th-label="คู่มือสร้างแอป"><span data-th="คู่มือ">Guide</span></button>
+        <button id="support-open" class="nav-link" type="button" aria-haspopup="dialog" data-icon="heart" aria-label="Support HostNow" data-th-label="สนับสนุน HostNow"><span data-th="สนับสนุน">Support</span></button>
+        <button id="projector-btn" class="nav-link hidden" type="button" data-icon="local" title="Projector" data-th-title="จอใหญ่" aria-label="Projector" data-th-label="จอใหญ่"><span data-th="จอใหญ่">Projector</span></button>
+        <label class="language" data-icon="globe">
+          <select id="ui-language" aria-label="Language" data-th-label="ภาษา">
+            <option value="en" lang="en">EN</option><option value="th" lang="th">ไทย</option>
+          </select>
+          <span data-icon="down"></span>
+        </label>
       </div>
     </header>
-
     <main class="main-content">
-    <!-- VIEW 1: My Sites (Select SubApp) -->
     <section id="view-sites" class="view">
-      <!-- Tunnel / LAN Mode Selector -->
-      <section class="panel mode-panel">
-        <div class="section-label" data-th="โหมดการเชื่อมต่อ">Connection Mode</div>
-        <div class="segmented" role="tablist">
-          <button type="button" class="seg-btn active" data-mode="lan">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
-            <span data-th="LAN (Wi-Fi)">LAN (Wi-Fi)</span>
-          </button>
-          <button type="button" class="seg-btn" data-mode="tunnel">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            <span data-th="Cloudflare (4G/5G)">Cloudflare (4G/5G)</span>
-          </button>
-        </div>
-        <div id="lan-ip-row" class="lan-ip-row hidden">
-          <label for="lan-ip-select" data-th="เลือก IP บน LAN">LAN IP address</label>
-          <select id="lan-ip-select"></select>
-        </div>
-      </section>
-
-      <!-- SubApp List -->
-      <section class="sites-section">
-        <div class="section-head">
-          <span class="section-label"><span data-th="SubApp ที่ติดตั้งไว้">Installed SubApps</span> (<span id="site-count">0</span>)</span>
-          <div class="site-section-actions">
-            <button id="site-config-btn" class="action-chip hidden" type="button" aria-haspopup="dialog" data-th="ตั้งค่า SubApp">SubApp Settings</button>
-            <button id="site-data-btn" class="action-chip hidden" type="button" data-th="จัดการข้อมูล">Manage Data</button>
-            <button id="refresh-sites-btn" class="action-chip" type="button" data-th="รีเฟรช">Refresh</button>
+      <div id="home-page">
+        <aside class="sidebar">
+          <div class="home-logo"><img src="/assets/logo.svg" alt="">HostNow</div>
+          <nav aria-label="Main" data-th-label="เมนูหลัก">
+            <button id="home-link" class="on" type="button" data-icon="grid"><span data-th="ภาพรวม">Overview</span></button>
+            <button id="apps-link" class="" type="button" data-icon="box"><span data-th="แอปของฉัน">My apps</span></button>
+            <button id="share-app" type="button" data-icon="share"><span data-th="แชร์แอป">Share app</span></button>
+            <button id="extras-link" class="" type="button" data-icon="more"><span data-th="เพิ่มเติม">More</span></button>
+          </nav>
+          <div class="extra">
+            <small data-th="จัดการ">Manage</small>
+            <button id="brand-open" class="" type="button" data-icon="paint"><span data-th="ออกแบบแบรนด์">Branding</span></button>
+            <button id="transfer-open" class="" type="button" data-icon="backup"><span data-th="สำรองและกู้คืน">Backup & restore</span></button>
+            <button id="activity-open" class="" type="button" data-icon="clock"><span data-th="ประวัติการทำงาน">Activity</span></button>
           </div>
+          <div class="foot">
+            <button type="button" class="menu-action" data-forward="subapp-guide-open" data-icon="book"><span data-th="คู่มือสร้างแอป">Mini App guide</span></button>
+            <button type="button" class="menu-action" data-forward="support-open" data-icon="heart"><span data-th="สนับสนุน HostNow">Support HostNow</span></button>
+          </div>
+        </aside>
+        <div class="workspace">
+          <header>
+            <h1 id="home-title" data-th="ภาพรวมโฮสต์">Host overview</h1>
+            <div class="home-logo"><img src="/assets/logo.svg" alt="">HostNow</div>
+            <em id="home-state" role="status"></em>
+            <div id="language-dock"></div>
+          </header>
+          <div id="recovery-list" aria-live="polite"></div>
+          <div class="panels">
+            <article class="hero" id="quick-panel">
+              <div class="quick-copy">
+                <small data-icon="bolt"><span id="topbar-sub"></span></small>
+                <h2 id="host-choice" dir="auto"></h2>
+                <button id="connection-open" type="button" aria-haspopup="dialog"><span id="network-icon"></span><span id="network-name"></span><span data-icon="down"></span></button>
+                <button id="hostnow-btn" data-icon="play" type="button" disabled><span id="hostnow-btn-label"></span></button>
+              </div>
+            </article>
+            <section class="device">
+              <button id="health-open" type="button" aria-haspopup="dialog"><span data-th="สถานะเครื่อง">Device health</span><small id="health-badge"></small><span data-icon="right"></span></button>
+              <button class="metric" type="button" data-forward="health-open" data-icon="battery"><span data-th="แบตเตอรี่">Battery</span><strong id="home-power"></strong></button>
+              <button class="metric" type="button" data-forward="health-open" data-icon="data"><span data-th="พื้นที่ว่าง">Free space</span><strong id="home-space"></strong></button>
+              <button class="metric" type="button" id="auto-open" data-icon="backup" aria-haspopup="dialog"><span data-th="สำรองล่าสุด">Last backup</span><strong id="auto-badge"></strong></button>
+            </section>
+          </div>
+          <section class="library">
+            <div class="apps">
+              <h3><span data-th="Mini App ของฉัน">Mini Apps</span> <small id="site-count">0</small></h3>
+              <button id="toggle-search" data-icon="search" type="button" aria-label="Search" data-th-label="ค้นหา" aria-controls="library-tools" aria-expanded="false"></button>
+              <input id="zip-input" type="file" accept=".zip,.hnapp,.hnf" class="hidden">
+              <button id="import-btn" aria-label="Import app" data-th-label="นำเข้าแอป" type="button" data-icon="upload"><span data-th="นำเข้า">Import</span></button>
+              <button id="open-app-guide" type="button" data-forward="subapp-guide-open" aria-haspopup="dialog" data-icon="book"><span data-th="คู่มือสร้างแอป">App guide</span></button>
+            </div>
+        <div id="library-tools" class="library-tools">
+          <label class="search-box" data-icon="search"><input type="search" id="search-sites" aria-label="Search apps" data-th-label="ค้นหาแอป" autocomplete="off"></label>
+          <button id="refresh-sites-btn" class="square" data-icon="refresh" type="button" aria-label="Refresh" data-th-label="รีเฟรช" title="Refresh" data-th-title="รีเฟรช"></button>
         </div>
+        <div id="no-results" class="empty-state hidden"><h3 data-th="ไม่พบแอปที่ค้นหา">No matching apps</h3><button type="button" class="text-btn" id="clear-search" data-th="แสดงทุกแอป">Show all apps</button></div>
         <div id="sites-list" class="sites-grid"></div>
         <div id="sites-empty" class="empty-state hidden">
-          <div class="empty-icon" aria-hidden="true">
-            <svg class="ic ic-xl" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          </div>
-          <h3 data-th="ยังไม่มี SubApp">No SubApps yet</h3>
-          <p data-th="กด เพิ่ม SubApp เพื่อเลือกแพ็กเกจ .zip หรือ .hnapp">Select Add SubApp to import a .zip or .hnapp package.</p>
+          <div class="empty-icon" data-icon="box"></div>
+          <h3 data-th="ยังไม่มีแอปในเครื่อง">No apps on this device</h3>
+          <p data-th="เปิดคู่มือสร้างแอป หรือนำเข้าไฟล์ .hnapp หรือ .zip ที่ได้รับจากผู้สร้าง">Open the app guide or import a .hnapp or .zip from its creator.</p>
+          <button id="empty-import" class="btn btn-secondary" type="button" data-th="นำเข้าแอป">Import app</button>
         </div>
-      </section>
-
-      <!-- Thumb-Zone Bottom Action Bar (View 1: Market + Add + Primary HostNow) -->
-      <footer class="thumb-bar thumb-grid-3">
-        <input id="zip-input" type="file" accept=".zip,.hnapp" class="hidden">
-        <button id="market-open-btn" class="btn btn-secondary" type="button" aria-haspopup="dialog">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>
-          <span data-th="ตลาดแอป">Market</span>
-        </button>
-        <button id="import-btn" class="btn btn-secondary" type="button">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span data-th="เพิ่ม">Add</span>
-        </button>
-        <button id="hostnow-btn" class="btn btn-primary" type="button" disabled>
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-          <span id="hostnow-btn-label">HostNow</span>
-        </button>
-      </footer>
+        <details id="bundled-tools" hidden>
+          <summary data-th="แอปที่มากับ HostNow">Included apps</summary>
+          <div id="bundled-actions"></div>
+        </details>
+          </section>
+        </div>
+      </div>
+        <div id="connection-slot" hidden>
+          <section id="connection-options">
+            <div class="connection-title" data-th="ช่องทางเข้าร่วม">Connection</div>
+            <div class="segmented" role="group" aria-label="Connection mode" data-th-label="ช่องทางเข้าร่วม">
+              <button type="button" class="seg-btn active" data-mode="lan" data-icon="wifi"><span data-th="Wi-Fi เดียวกัน">Local Wi-Fi</span></button>
+              <button type="button" class="seg-btn" data-mode="tunnel" data-icon="globe"><span data-th="อินเทอร์เน็ต">Internet</span></button>
+            </div>
+            <p class="mode-hint" id="mode-hint" aria-live="polite"></p>
+            <button class="smart-tip" id="smart-choice" type="button" data-icon="pulse"><span></span></button>
+            <div id="lan-ip-row" class="lan-ip-row">
+              <label for="lan-ip-select" data-th="ที่อยู่ IP">IP address</label>
+              <select id="lan-ip-select"></select>
+            </div>
+          </section>
+        </div>
     </section>
+
+    <dialog id="extras" class="guide-dialog mobile-sheet" aria-labelledby="extras-title">
+      <div class="sheet-head"><h3 id="extras-title" data-th="เพิ่มเติม">More</h3><button type="button" class="square" data-close data-icon="close" aria-label="Close" data-th-label="ปิด"></button></div>
+      <button type="button" class="menu-action" data-forward="brand-open" data-icon="paint"><span data-th="ออกแบบแบรนด์">Branding</span></button>
+      <button type="button" class="menu-action" data-forward="import-btn" data-icon="upload"><span data-th="นำเข้าแอป">Import app</span></button>
+      <button type="button" class="menu-action" data-forward="transfer-open" data-icon="backup"><span data-th="สำรองและกู้คืน">Backup & restore</span></button>
+      <button type="button" class="menu-action" data-forward="activity-open" data-icon="clock"><span data-th="ประวัติการทำงาน">Activity</span></button>
+      <button type="button" class="menu-action" data-forward="subapp-guide-open" data-icon="book"><span data-th="คู่มือสร้างแอป">Mini App guide</span></button>
+      <button type="button" class="menu-action" data-forward="support-open" data-icon="heart"><span data-th="สนับสนุน HostNow">Support HostNow</span></button>
+    </dialog>
+    <dialog id="activity" class="guide-dialog mobile-sheet" aria-labelledby="activity-title">
+      <div class="sheet-head"><h3 id="activity-title" data-th="ประวัติการทำงาน">Activity</h3><button type="button" class="square" data-close data-icon="close" aria-label="Close" data-th-label="ปิด"></button></div>
+      <h4 data-th="เปิดโฮสต์ครั้งล่าสุดของแต่ละแอป">Last launch by app</h4>
+      <ul id="recent-launches"></ul>
+      <h4 data-th="เหตุการณ์ตั้งแต่เปิด HostNow">Since HostNow started</h4>
+      <ul id="recent-events"></ul>
+    </dialog>
+
+    <dialog id="identity" aria-labelledby="identity-heading">
+      <form id="identity-form">
+        <div class="identity-head">
+          <h2 id="identity-heading" data-icon="paint"><span data-th="ออกแบบแบรนด์">Branding</span></h2>
+          <button type="button" id="preview-jump" data-th="ดูตัวอย่าง">Preview</button>
+          <button type="button" class="square" id="brand-close" data-icon="close" aria-label="Close" data-th-label="ปิด"></button>
+        </div>
+        <div class="identity-body">
+          <div class="identity-edit">
+            <label><span data-th="แอปที่จะปรับ">Choose an app</span><select id="brand-site"></select></label>
+            <fieldset id="identity-fields">
+              <label><span data-th="ชื่อที่ผู้เข้าร่วมเห็น">Display name</span><input id="brand-name" type="text" maxlength="64" required autocomplete="off"></label>
+              <div class="image-inputs">
+                <div>
+                  <input type="file" accept="image/png,image/jpeg" id="upload-logo" hidden>
+                  <button type="button" data-icon="upload" data-pick="logo"><span data-th="โลโก้">Logo</span></button>
+                  <button type="button" data-clear="logo" data-th="ลบโลโก้" hidden>Remove logo</button>
+                </div>
+                <div>
+                  <input type="file" accept="image/png,image/jpeg" id="upload-cover" hidden>
+                  <button type="button" data-icon="upload" data-pick="cover"><span data-th="รูปปก">Cover</span></button>
+                  <button type="button" data-clear="cover" data-th="ลบรูปปก" hidden>Remove cover</button>
+                </div>
+              </div>
+              <small data-th="JPG หรือ PNG ไม่เกิน 12 MB · ใช้ภาพแนวนอนสำหรับปก">JPG or PNG up to 12 MB · Landscape cover recommended</small>
+              <div class="appearance">
+                <div><span data-th="สีประจำแบรนด์">Brand color</span>
+                  <div id="swatches"><input type="color" id="brand-accent" aria-label="Custom color" data-th-label="เลือกสีเอง"></div>
+                </div>
+                <label><span data-th="จัดวาง">Layout</span><select id="brand-layout">
+                  <option value="center" data-th="กึ่งกลาง">Centered</option>
+                  <option value="banner" data-th="ชิดซ้าย">Left aligned</option>
+                </select></label>
+              </div>
+              <label class="welcome-toggle"><input type="checkbox" id="brand-welcome"><span data-th="แสดงหน้าต้อนรับหลังสแกน QR">Show a welcome page after joining</span></label>
+              <div id="welcome-fields">
+                <label><span data-th="ข้อความต้อนรับ">Welcome message</span><textarea id="brand-message" rows="2" maxlength="180"></textarea></label>
+                <label><span data-th="ข้อความบนปุ่ม">Button label</span><input id="brand-button" type="text" required maxlength="36"></label>
+              </div>
+              <p class="brand-note" data-th="แบรนด์เก็บในเครื่องนี้ ไฟล์สำรองสำหรับย้ายเครื่องจะมีเฉพาะแอปและข้อมูล">Branding stays on this device. Transfer files contain the app and its data.</p>
+            </fieldset>
+          </div>
+          <div class="identity-proof">
+            <div class="proof-tabs">
+              <button type="button" id="see-welcome" data-th="หน้าต้อนรับ">Welcome</button>
+              <button type="button" id="see-qr" data-th="ป้าย QR">QR sign</button>
+            </div>
+            <article id="guest-preview">
+              <div class="brand-cover"></div>
+              <section><div class="brand-mark"></div><h3 dir="auto"></h3><p dir="auto"></p><div class="example-cta"></div></section>
+            </article>
+            <article id="sign-preview" hidden>
+              <div class="qr-identity"></div>
+              <div class="sample-qr" aria-hidden="true"><svg viewBox="0 0 21 21" fill="currentColor"><path fill-rule="evenodd" d="M0 0h7v7H0ZM1 1v5h5V1ZM2 2h3v3H2ZM14 0h7v7h-7ZM15 1v5h5V1ZM16 2h3v3h-3ZM0 14h7v7H0ZM1 15v5h5v-5ZM2 16h3v3H2Z"/><path d="M8 0h3v2h2v2h-2v2H9V4H8ZM0 9h2V8h2v2h2V8h2v5H4v-1H0Zm9-2h3v2h2V8h3v2h-2v2h-3v2H9Zm9 1h3v3h-3Zm-4 5h3v4h-4v-2h1Zm4-1h3v3h-2v3h2v3h-3Zm-9 3h3v4h5v2h-7v-3H8Z"/></svg></div>
+              <p data-th="ตัวอย่างเท่านั้น · QR จริงจะแสดงเมื่อเปิดโฮสต์">Sample only · The live QR appears when hosting</p>
+            </article>
+            <p id="preview-info"></p>
+          </div>
+        </div>
+        <div class="identity-actions">
+          <button type="button" id="brand-reset" data-th="คืนค่าเดิม">Reset</button>
+          <span id="brand-status" role="status"></span>
+          <button id="brand-save" type="submit" data-th="บันทึกแบรนด์">Save brand</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="health-dialog" class="guide-dialog mobile-sheet" aria-labelledby="health-title">
+      <div class="sheet-head">
+        <h3 id="health-title" data-icon="pulse"><span data-th="ตรวจความพร้อม">Health check</span></h3>
+        <button class="square" id="health-close" type="button" autofocus data-icon="close" aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <h4 id="health-app"></h4>
+      <div id="health-resume" class="resume-info hidden"></div>
+      <div class="smart-panel">
+        <div class="smart-heading" data-icon="wifi">Smart Connection</div>
+        <strong id="smart-title"></strong>
+        <p id="smart-reason"></p>
+        <button id="smart-apply" class="text-btn" type="button"></button>
+      </div>
+      <div id="health-rows"></div>
+      <button type="button" class="text-btn" id="health-report" data-th="ดูรายงานระบบ">View diagnostics</button>
+      <p id="health-warning" role="status"></p>
+      <button type="button" class="btn btn-primary" id="health-done"></button>
+    </dialog>
+    <dialog id="system-report" class="guide-dialog mobile-sheet" aria-labelledby="report-name">
+      <div class="sheet-head">
+        <h3 id="report-name" data-th="รายงานระบบ">Diagnostics</h3>
+        <button class="square" id="report-close" type="button" autofocus data-icon="close" aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <p id="report-platform"></p>
+      <div id="report-stats"></div>
+      <h4 data-th="เหตุการณ์ตั้งแต่เปิดโปรแกรม">Events since launch</h4>
+      <ol id="report-events"></ol>
+      <p id="report-info" data-th="เก็บ 32 เหตุการณ์ล่าสุดในหน่วยความจำ ไม่รวมที่อยู่เครือข่าย ลิงก์ หรือข้อมูลลูกค้า">Last 32 events in memory. No network addresses, links or customer data.</p>
+      <p id="report-notice" role="status"></p>
+      <div class="report-actions">
+        <button type="button" class="text-btn" id="report-refresh" data-th="อัปเดต">Refresh</button>
+        <button type="button" class="btn btn-primary" id="report-copy" data-th="คัดลอกรายงาน">Copy report</button>
+      </div>
+    </dialog>
+    <dialog id="auto-dialog" class="guide-dialog workshop" aria-labelledby="auto-title">
+      <div class="sheet-head">
+        <h3 id="auto-title" data-icon="backup"><span data-th="สำรองอัตโนมัติ">Auto backup</span></h3>
+        <button class="square" id="auto-close" type="button" autofocus data-icon="close" aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <div class="guide-body">
+        <div class="snapshot-source" id="auto-source"></div>
+        <form id="auto-form" class="work-grid">
+          <div class="schedule-fields">
+            <label><span data-th="สำรองเมื่อ">Schedule</span>
+              <select id="auto-minutes">
+                <option value="-1" data-th="ปิด">Off</option>
+                <option value="0" data-th="เมื่อหยุดโฮสต์">On stop</option>
+                <option value="5" data-th="ทุก 5 นาที">Every 5 min</option>
+                <option value="15" data-th="ทุก 15 นาที">Every 15 min</option>
+                <option value="60" data-th="ทุก 1 ชั่วโมง">Hourly</option>
+              </select>
+            </label>
+            <label><span data-th="เก็บล่าสุด">Keep last</span><select id="auto-keep">
+              <option value="3" data-th="3 ชุด">3 copies</option>
+              <option value="5" data-th="5 ชุด">5 copies</option>
+              <option value="10" data-th="10 ชุด">10 copies</option>
+            </select></label>
+          </div>
+          <p id="auto-explain"></p>
+          <div class="snapshot-controls">
+            <button type="button" id="auto-now" class="btn btn-secondary" data-th="สำรองตอนนี้">Back up now</button>
+            <button type="submit" id="auto-save" class="btn btn-primary" data-th="บันทึก">Save</button>
+          </div>
+        </form>
+        <p id="auto-status" role="status"></p>
+        <div class="history-title"><h4 data-th="ประวัติในเครื่อง">Local history</h4><span id="auto-total"></span></div>
+        <div id="auto-history"></div>
+        <p class="local-note" data-icon="lock"><span data-th="สำเนาเข้ารหัสและกุญแจอยู่ในเครื่องนี้ เมื่อลบแอปนี้ ประวัติจะถูกลบด้วย หากต้องการย้ายเครื่อง ให้บันทึกไฟล์ .hnbak แยกไว้">Encrypted copies and their key stay on this device. Deleting the app deletes its history. Save a separate .hnbak to move devices.</span></p>
+      </div>
+    </dialog>
+
+    <dialog id="connection-dialog" class="guide-dialog mobile-sheet" aria-labelledby="connection-heading">
+      <div class="sheet-head">
+        <h3 id="connection-heading" data-th="ช่องทางเข้าร่วม">Connection</h3>
+        <button id="connection-close" class="square" data-icon="close" type="button" aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <div id="connection-app"></div>
+      <div id="connection-body"></div>
+      <button id="connection-done" class="btn btn-primary" type="button" data-th="ยืนยัน">Apply</button>
+    </dialog>
+    <dialog id="site-menu" class="guide-dialog mobile-sheet" aria-labelledby="menu-name">
+      <div class="sheet-head">
+        <span id="menu-art"></span>
+        <div><h3 id="menu-name"></h3><small id="menu-id"></small></div>
+        <button class="square" id="menu-close" type="button" data-icon="close" aria-label="Close" data-th-label="ปิด"></button>
+      </div>
+      <button id="menu-pin" type="button" class="menu-action" data-icon="star"><span></span></button>
+      <button id="menu-brand" class="menu-action" type="button" data-icon="paint"><span data-th="ออกแบบแบรนด์">Branding</span></button>
+      <button id="menu-shortcut" class="menu-action" type="button" data-icon="local"><span data-th="เพิ่มทางลัดบนหน้าจอ">Add device shortcut</span></button>
+      <button id="site-config-btn" data-icon="settings" class="menu-action hidden" type="button"><span data-th="ตั้งค่าแอป">App settings</span></button>
+      <button id="site-data-btn" data-icon="data" class="menu-action hidden" type="button"><span data-th="จัดการข้อมูล">Manage data</span></button>
+      <button id="menu-backup" data-icon="backup" class="menu-action" type="button"><span data-th="สำรองหรือแบ่งปันแอป">Back up or share</span></button>
+      <button id="menu-delete" data-icon="trash" class="menu-action" type="button"><span data-th="ลบแอป">Delete app</span></button>
+    </dialog>
 
     <!-- VIEW 2: Hero QR Live View (Active Host Screen) -->
     <section id="view-live" class="view hidden">
@@ -102,7 +311,7 @@
         <!-- Left / Top: Live Preview (visible in Projector Mode or Open Site) -->
         <section id="projector-preview" class="projector-panel hidden">
           <div class="panel-head">
-            <span data-th="หน้าจอ SubApp สด (127.0.0.1)">Live SubApp Preview (127.0.0.1)</span>
+            <span data-th="หน้าจอ Mini App สด (127.0.0.1)">Live Mini App Preview (127.0.0.1)</span>
             <a id="projector-external" href="#" target="_blank" rel="noopener" class="text-btn" data-th="เปิดแท็บใหม่ ↗">Open in New Tab ↗</a>
           </div>
           <iframe id="projector-iframe" class="preview-iframe" sandbox="allow-scripts allow-same-origin allow-forms" title="Live Site Preview" data-th-title="ตัวอย่างไซต์สด"></iframe>
@@ -117,7 +326,7 @@
               <div>
                 <div id="live-site-name" class="live-site-name">-</div>
                 <div class="live-meta-sub">
-                  <span id="live-mode-label">LAN</span> · <span data-th="รอบ">Run</span> <code id="live-run-id">-</code>
+                  <span id="live-mode-label">LAN</span> · <span id="live-network"></span>
                 </div>
                 <div id="live-presence" class="live-meta-sub hidden">
                   <span data-th="ออนไลน์ตอนนี้">Online now</span> · <strong id="live-online-guests">0</strong>
@@ -134,11 +343,20 @@
             </button>
           </div>
 
+          <button id="live-metrics" type="button" aria-haspopup="dialog"></button>
           <!-- Android Power Guard Alert Banner (Low Battery <15% / Network Drop) -->
+          <button id="live-failure" class="smart-tip attention hidden" type="button" data-icon="backup"><span data-th="สำรองไม่สำเร็จ · ตรวจสอบแล้วลองอีกครั้ง">Backup failed · Review and retry</span></button>
           <div id="power-guard-banner" class="warn-box hidden" role="alert"></div>
 
+          <aside id="rejoin-tip" hidden role="status">
+            <span data-th="ที่อยู่เปลี่ยนแล้ว ส่งลิงก์ใหม่ให้ผู้ที่หลุด หรือให้สแกน QR ด้านล่าง">Address changed. Send the new link to disconnected guests or ask them to scan this QR.</span>
+            <button type="button" class="text-btn" id="rejoin-share" data-th="แชร์ลิงก์ใหม่">Share new link</button>
+            <button type="button" class="text-btn" id="rejoin-dismiss" data-th="รับทราบ">Dismiss</button>
+          </aside>
           <!-- Hero QR Card (High Contrast + Quiet Zone — Tap to Expand Fullscreen) -->
           <div class="qr-hero-card">
+            <div id="live-identity" class="qr-identity" hidden></div>
+            <div id="live-wait" class="hidden"><div class="launch-art"></div><h3 id="waiting-title"></h3></div>
             <button id="qr-expand-btn" class="qr-frame qr-frame-btn" type="button" title="Tap to expand QR code" data-th-title="แตะเพื่อขยาย QR เต็มจอ">
               <img id="live-qr-img" class="hidden" alt="HostNow Join QR Code" data-th-alt="QR สำหรับเข้าร่วม HostNow" />
             </button>
@@ -163,6 +381,7 @@
 
           <!-- Host Role Entry (Guest Play vs App Admin) & Bottom Sheet Trigger -->
           <div id="secondary-actions" class="secondary-actions">
+            <button id="live-records" class="btn btn-outline hidden" type="button" data-icon="data"><span data-th="จัดการข้อมูล">Manage data</span></button>
             <button id="open-site-btn" class="btn btn-outline" type="button">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               <span data-th="เปิดแบบคนทั่วไป">Open as Guest</span>
@@ -173,7 +392,7 @@
             </button>
             <button id="details-btn" class="btn btn-ghost" type="button">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-              <span data-th="รายละเอียดและบันทึกเหตุการณ์">Details &amp; Logs</span>
+              <span data-th="รายละเอียดโฮสต์">Host details</span>
             </button>
           </div>
         </section>
@@ -201,11 +420,36 @@
     </section>
     </main>
 
+    <dialog id="transfer" class="guide-dialog workshop" aria-labelledby="transfer-title">
+      <div class="sheet-head"><h3 id="transfer-title" data-icon="backup"><span data-th="สำรอง กู้คืน และแชร์">Backups & sharing</span></h3><button id="transfer-close" class="square" data-icon="close" type="button" autofocus aria-label="Close" data-th-label="ปิด"></button></div>
+      <div class="guide-body">
+        <form class="work-grid" id="transfer-form">
+          <button id="transfer-auto" type="button" class="auto-link" data-icon="backup"><span data-th="สำรองอัตโนมัติและประวัติในเครื่อง">Auto backup & local history</span><span data-icon="right"></span></button>
+          <div class="transfer-modes" id="transfer-kind" role="group" aria-label="Action" data-th-label="เลือกวิธี">
+            <button type="button" data-action="backup" data-icon="download"><span data-th="สำรอง">Back up</span></button>
+            <button type="button" data-action="restore" data-icon="backup"><span data-th="กู้คืน">Restore</span></button>
+            <button type="button" data-action="app" data-icon="share"><span data-th="แชร์ Mini App">Share Mini App</span></button>
+          </div>
+          <div class="transfer-intro"><strong id="transfer-summary"></strong><p id="transfer-note"></p></div>
+          <label id="transfer-source"><span data-th="แอปต้นทาง">Source app</span><select id="transfer-site"></select></label>
+          <label id="transfer-upload" data-icon="upload"><strong data-th="เลือกไฟล์สำรอง .hnbak">Choose a .hnbak file</strong><span id="backup-filename"></span><input id="transfer-file" type="file" accept=".hnbak,application/octet-stream"></label>
+          <div id="transfer-pass">
+            <label for="transfer-password" data-th="รหัสผ่านไฟล์สำรอง">Backup password</label>
+            <div class="pass-input"><input id="transfer-password" type="password" minlength="8" maxlength="128" autocomplete="off">
+            <button id="show-password" type="button" class="square" aria-pressed="false" aria-label="Show passwords" data-th-label="แสดงรหัสผ่าน"></button></div>
+          </div>
+          <label id="transfer-confirm"><span data-th="ยืนยันรหัสผ่าน">Confirm password</span><input id="transfer-check" type="password" maxlength="128" autocomplete="off"></label>
+          <button class="btn btn-primary" id="transfer-go" type="submit"></button>
+          <p class="guide-status" role="status" id="transfer-status"></p>
+        </form>
+      </div>
+    </dialog>
+
     <!-- Fullscreen High-Contrast QR Overlay -->
     <div id="qr-fullscreen" class="qr-fullscreen-backdrop hidden" role="dialog" aria-modal="true">
       <div class="qr-fullscreen-card">
         <div class="qr-fullscreen-head">
-          <strong id="qr-fs-title">-</strong>
+          <div id="full-identity" class="qr-identity" hidden></div><strong id="qr-fs-title">-</strong>
           <button id="qr-fs-close" class="mini-close" type="button" data-th="ปิด">Close</button>
         </div>
         <div class="qr-frame qr-frame-large">
@@ -264,9 +508,12 @@
           <div class="kv-grid">
             <div class="kv"><span class="k" data-th="สถานะ">Status</span><strong id="det-status">ONLINE</strong></div>
             <div class="kv"><span class="k" data-th="เซสชันผู้เข้าร่วม">Guest Sessions</span><strong id="det-guests">0</strong></div>
+            <div class="kv run-id"><span class="k" data-th="รหัสรอบงาน">Run ID</span><code id="live-run-id">-</code></div>
             <div class="kv"><span class="k" data-th="ที่อยู่ในเครื่อง">Local Address</span><code id="det-local">-</code></div>
             <div class="kv"><span class="k" data-th="พื้นที่เก็บข้อมูล">Storage</span><strong id="det-store">–</strong></div>
           </div>
+          <button id="live-auto" data-icon="backup" class="btn btn-secondary" type="button"><span data-th="สำรองอัตโนมัติ">Auto backup</span></button>
+          <button id="live-report" class="btn btn-secondary" data-icon="pulse" type="button"><span data-th="ดูรายงานระบบ">View diagnostics</span></button>
           <button id="live-data-btn" class="btn btn-secondary hidden" type="button" data-th="จัดการข้อมูลและส่งออก">Manage &amp; Export Data</button>
           <div class="section-label" style="margin-top:1rem;" data-th="บันทึกเหตุการณ์ล่าสุด">Recent Event Logs</div>
           <ul id="det-logs" class="log-list"></ul>
@@ -361,12 +608,12 @@
     </div>
 
     <!-- Modal: Permission Consent Sheet (6-Step Safe Import Step 5) -->
-    <div id="consent-modal" class="sheet-backdrop hidden">
+    <dialog id="consent-modal" class="review hidden" aria-labelledby="consent-title">
       <div class="sheet">
         <div class="sheet-handle"></div>
         <div class="sheet-head">
-          <h3 id="consent-title" data-th="ยืนยันสิทธิ์ก่อนติดตั้ง SubApp">Review SubApp Permissions</h3>
-          <button id="consent-cancel-top" class="text-btn" type="button" data-th="ยกเลิก">Cancel</button>
+          <h3 id="consent-title" data-th="ยืนยันสิทธิ์ก่อนติดตั้ง Mini App">Review Mini App Permissions</h3>
+          <button id="consent-cancel-top" class="square" type="button" data-icon="close" aria-label="Close" data-th-label="ปิด" autofocus></button>
         </div>
         <div class="sheet-body" id="consent-body"></div>
         <div class="sheet-footer">
@@ -374,11 +621,11 @@
           <button id="consent-approve" class="btn btn-primary" type="button" data-th="อนุมัติและติดตั้ง">Approve &amp; Install</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <dialog id="site-config-dialog" class="guide-dialog" aria-labelledby="site-config-title">
       <div class="sheet-head">
-        <h3 id="site-config-title" data-th="ตั้งค่า SubApp">SubApp Settings</h3>
+        <h3 id="site-config-title" data-th="ตั้งค่า Mini App">Mini App Settings</h3>
         <button id="site-config-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
       </div>
       <p id="site-config-status" class="guide-status" role="status"></p>
@@ -394,7 +641,7 @@
         <form id="site-config-form">
           <div id="cfg-form-fields" class="cfg-grid">
             <label>
-              <span data-th="ชื่อ SubApp">SubApp Name</span>
+              <span data-th="ชื่อ Mini App">Mini App Name</span>
               <input id="cfg-name" type="text" maxlength="80" disabled />
             </label>
             <label>
@@ -426,39 +673,6 @@
       </div>
       <div class="guide-actions">
         <button id="site-config-preview" class="btn btn-primary" type="submit" form="site-config-form" disabled data-th="ตรวจสอบและบันทึก">Review &amp; Save</button>
-      </div>
-    </dialog>
-
-    <!-- SubApp Market Dialog (GitHub-hosted Free Community Catalog) -->
-    <dialog id="market-dialog" class="guide-dialog market-dialog" aria-labelledby="market-title">
-      <div class="sheet-head">
-        <h3 id="market-title" data-th="ตลาด SubApp (ฟรี)">SubApp Market (Free)</h3>
-        <button id="market-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
-      </div>
-      <div class="market-toolbar">
-        <input id="market-search" class="market-search" type="search" placeholder="Search SubApps…" data-th-placeholder="ค้นหา SubApp…" />
-        <button id="market-refresh" class="action-chip" type="button" data-th="รีเฟรช">Refresh</button>
-      </div>
-      <div class="market-cats" id="market-cats">
-        <button type="button" class="action-chip active" data-cat="all" data-th="ทั้งหมด">All</button>
-        <button type="button" class="action-chip" data-cat="survey" data-th="แบบสอบถาม">Survey</button>
-        <button type="button" class="action-chip" data-cat="party_game" data-th="เกมปาร์ตี้">Party Game</button>
-        <button type="button" class="action-chip" data-cat="utility" data-th="ทั่วไป">Utility</button>
-      </div>
-      <p id="market-status" class="guide-status" role="status"></p>
-      <div class="guide-body">
-        <div id="market-list" class="market-list"></div>
-        <details class="site-config-current" style="margin-top:0.85rem;">
-          <summary data-th="ใช้ URL สารบัญ Market กำหนดเอง (Custom Catalog)">Custom Market Catalog URL</summary>
-          <div class="market-custom-row">
-            <input id="market-custom-url" class="market-search" type="url" placeholder="https://.../catalog.json" />
-            <button id="market-load-custom" class="action-chip" type="button" data-th="โหลด">Load</button>
-          </div>
-        </details>
-      </div>
-      <div class="guide-actions" style="margin-top:0.65rem;justify-content:space-between;align-items:center;">
-        <span style="font-size:0.76rem;color:var(--muted);" data-th="อยากแชร์ SubApp ฟรีให้ทุกคนใช้?">Want to share your free SubApp?</span>
-        <a id="market-submit-link" class="action-chip" href="https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" data-th="ส่ง SubApp เข้า Market ↗">Submit SubApp ↗</a>
       </div>
     </dialog>
 
@@ -502,29 +716,39 @@
     </dialog>
 
     <dialog id="subapp-guide-dialog" class="guide-dialog" aria-labelledby="subapp-guide-title">
-      <div class="sheet-head">
-        <h3 id="subapp-guide-title" data-th="คู่มือสร้าง SubApp">SubApp Guide</h3>
-        <button id="subapp-guide-close" class="text-btn" type="button" autofocus data-th="ปิด">Close</button>
-      </div>
-      <div class="guide-actions">
-        <button id="subapp-guide-copy-prompt" class="btn btn-primary" type="button" disabled data-th="คัดลอกพรอมป์">Copy Prompt</button>
-        <button id="subapp-guide-copy-manifest" class="btn btn-secondary" type="button" disabled data-th="คัดลอก manifest.json">Copy manifest.json</button>
-      </div>
-      <p id="subapp-guide-status" class="guide-status" role="status"></p>
-      <div class="guide-body" tabindex="0" role="region" aria-label="SubApp creation guide" data-th-label="รายละเอียดการสร้าง SubApp">
-        <textarea id="subapp-guide-copy-field" rows="5" aria-label="Text to copy" data-th-label="ข้อความสำหรับคัดลอก" readonly spellcheck="false" hidden></textarea>
+      <header class="manual-head">
+        <h3 id="subapp-guide-title">Mini App Guide</h3>
+        <div class="manual-lang" role="group" aria-label="ภาษา / Language">
+          <button type="button" data-guide-lang="th" lang="th">ไทย</button>
+          <button type="button" data-guide-lang="en" lang="en">EN</button>
+        </div>
+        <button id="subapp-guide-close" class="square" type="button" autofocus aria-label="Close" data-icon="close"></button>
+      </header>
+      <nav class="manual-tabs">
+        <button type="button" id="guide-write" aria-controls="guide-compose">AI prompt</button>
+        <button type="button" id="guide-read" aria-controls="guide-reference">Files &amp; API</button>
+      </nav>
+      <div id="guide-scroll" class="guide-body" tabindex="0">
+        <textarea id="subapp-guide-copy-field" rows="5" readonly spellcheck="false" hidden></textarea>
         <div id="subapp-guide-content" hidden>
-          <section>
-            <h4 data-th="โครงสร้างแพ็กเกจ">Package Structure</h4>
-            <pre><code id="subapp-guide-tree"></code></pre>
-          </section>
-          <section>
-            <h4 data-th="ตัวอย่าง manifest.json">Example manifest.json</h4>
+          <div id="guide-compose">
+            <h4 id="guide-start"></h4><p id="guide-intro"></p>
+            <div id="guide-fields"></div>
+            <details id="guide-preview"><summary id="guide-view"></summary><pre id="guide-output"></pre></details>
+          </div>
+          <div id="guide-reference" hidden>
+            <h4 id="guide-steps-title"></h4><ol id="guide-steps"></ol>
+            <h4 id="guide-structure"></h4><pre><code id="subapp-guide-tree"></code></pre>
+            <div class="manual-example"><h4 id="guide-json"></h4><button id="subapp-guide-copy-manifest" class="text-btn" type="button" disabled>Copy JSON</button></div>
             <pre><code id="subapp-guide-manifest"></code></pre>
-          </section>
-          <div id="subapp-guide-sections"></div>
+            <div id="subapp-guide-sections"></div>
+          </div>
         </div>
       </div>
+      <footer class="manual-actions">
+        <p id="subapp-guide-status" role="status"></p>
+        <button id="subapp-guide-copy-prompt" class="btn btn-primary" data-icon="copy" type="button" disabled><span>Copy prompt</span></button>
+      </footer>
     </dialog>
 
     <!-- Toast Notification -->
@@ -536,10 +760,17 @@
     window.__HOSTNOW_APP_MODE__ = "__HOSTNOW_APP_MODE__";
     window.__HOSTNOW_LANGUAGE__ = "__HOSTNOW_LANGUAGE__";
   </script>
+  <dialog id="shop-print" class="guide-dialog"><div id="print-paper"></div><div class="guide-actions"><button id="paper-close" type="button" class="btn" data-th="ปิด">Close</button><button id="paper-submit" type="button" class="btn btn-primary" data-th="พิมพ์">Print</button></div></dialog>
   <script src="/assets/language.js"></script>
+  <script src="/assets/art.js"></script>
   <script src="/assets/app.js"></script>
+  <script src="/assets/continuity.js"></script>
+  <script src="/assets/workshop.js"></script>
   <script src="/assets/site-config.js"></script>
   <script src="/assets/storage.js"></script>
+  <script src="/assets/shop-print.js"></script>
   <script src="/assets/subapp-guide.js"></script>
+  <script src="/assets/identity.js"></script>
+  <script src="/assets/home.js"></script>
 </body>
 </html>

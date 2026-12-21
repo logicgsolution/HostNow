@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"runtime"
 	"slices"
 	"strings"
+	"sync/atomic"
 )
 
 // LANProvider exposes the server directly over the host's local Wi-Fi / LAN IPv4 address (SPEC §3.2).
@@ -29,7 +29,7 @@ func (l *LANProvider) Start(_ context.Context, localPort int) (string, error) {
 			return "", fmt.Errorf("LAN IP %q is not an active IPv4 address on this computer", ip)
 		}
 	} else {
-		ip = detectOutboundIPv4()
+		ip = DefaultLANIPv4()
 	}
 	if ip == "" {
 		ip = "127.0.0.1"
@@ -39,8 +39,26 @@ func (l *LANProvider) Start(_ context.Context, localPort int) (string, error) {
 
 func (l *LANProvider) Stop() error { return nil }
 
+var mobileLAN atomic.Pointer[[]string]
+
+// SetMobileLAN publishes a snapshot from the Android network service. An
+// empty list means no LAN, even if a private cellular route still exists.
+func SetMobileLAN(csv string) {
+	addresses := []string{}
+	for _, s := range strings.Split(csv, ",") {
+		ip, err := netip.ParseAddr(s)
+		if err == nil && ip.Is4() && ip.IsPrivate() && !slices.Contains(addresses, s) {
+			addresses = append(addresses, s)
+		}
+	}
+	mobileLAN.Store(&addresses)
+}
+
 // ListLocalIPv4 returns all active non-loopback IPv4 addresses on the host machine.
 func ListLocalIPv4() []string {
+	if snapshot := mobileLAN.Load(); snapshot != nil {
+		return slices.Clone(*snapshot)
+	}
 	var ips []string
 	seen := map[string]bool{}
 	ifaces, _ := net.Interfaces()
@@ -66,28 +84,40 @@ func ListLocalIPv4() []string {
 			add(addrs)
 		}
 	}
-	// Android may deny link enumeration even when the device owns a LAN address.
-	if runtime.GOOS == "android" && len(ips) == 0 {
-		addrs, _ := net.InterfaceAddrs()
-		add(addrs)
-		if len(ips) == 0 {
-			if ip := outboundIPv4(); ip != "" {
-				ips = append(ips, ip)
-			}
-		}
-	}
 	return ips
 }
 
-func detectOutboundIPv4() string {
-	if ip := outboundIPv4(); ip != "" {
-		return ip
+// DefaultLANIPv4 favors the active private route over virtual adapters.
+// Never choose a public interface automatically when the user selected LAN.
+func DefaultLANIPv4() string {
+	return preferredLAN(ListLocalIPv4(), outboundIPv4())
+}
+
+// InspectRoutes checks the OS route selection without sending a probe.
+// A route alone cannot guarantee that the Internet is reachable.
+func InspectRoutes(ips []string) (string, bool) {
+	outbound := outboundIPv4()
+	return preferredLAN(ips, outbound), outbound != ""
+}
+
+func preferredLAN(ips []string, outbound string) string {
+	first := ""
+	for _, ip := range ips {
+		addr, err := netip.ParseAddr(ip)
+		if err != nil || !addr.Is4() || !addr.IsPrivate() {
+			continue
+		}
+		if ip == outbound {
+			return ip
+		}
+		if first == "" {
+			first = ip
+		}
 	}
-	ips := ListLocalIPv4()
-	if len(ips) > 0 {
-		return ips[0]
+	if first != "" {
+		return first
 	}
-	return ""
+	return "127.0.0.1"
 }
 
 func outboundIPv4() string {

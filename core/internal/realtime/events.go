@@ -27,6 +27,14 @@ func (h *Hub) routeEvent(sender *peer, kind int, data []byte) {
 		sender.enqueue(eventError{Type: "error", Code: "invalid_event"})
 		return
 	}
+	if h.room != nil && event.Name == "live_room" {
+		h.room.handle(h, sender, event)
+		return
+	}
+	if h.moon != nil {
+		h.moon.handle(h, sender, event)
+		return
+	}
 	switch sender.session.Role {
 	case auth.RoleGuest:
 		if event.SessionID != "" || !slices.Contains(h.commands.GuestEvents, event.Name) {
@@ -57,22 +65,34 @@ func (h *Hub) routeEvent(sender *peer, kind int, data []byte) {
 	}
 }
 
+// An event for the whole room is immutable. Encode it once before taking
+// the room lock and share the same bytes across bounded writer queues.
+type encodedEvent []byte
+
 func (h *Hub) broadcast(role, target string, event eventFrame) bool {
+	var message any = event
+	if role == auth.RoleGuest && target == "" {
+		data, err := json.Marshal(event)
+		if err != nil {
+			return false
+		}
+		message = encodedEvent(data)
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if target != "" {
-		return sendToPeers(h.peers[target], role, event)
+		return sendToPeers(h.peers[target], role, message)
 	}
 	delivered := false
 	for _, tabs := range h.peers {
-		if sendToPeers(tabs, role, event) {
+		if sendToPeers(tabs, role, message) {
 			delivered = true
 		}
 	}
 	return delivered
 }
 
-func sendToPeers(peers map[*peer]struct{}, role string, event eventFrame) bool {
+func sendToPeers(peers map[*peer]struct{}, role string, event any) bool {
 	delivered := false
 	for client := range peers {
 		if !client.connected || client.session.Role != role {

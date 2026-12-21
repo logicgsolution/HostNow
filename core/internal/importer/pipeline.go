@@ -45,10 +45,18 @@ type ImportPreview struct {
 	PublishedFiles        []string
 	IsUpdate              bool
 	ConfigOnly            bool
+	Rollback              bool
+	PreviousVersion       string
+	Restore               *RestoreSummary
 	ScopeWideningWarnings []manifest.ScopeWideningWarning
 	StoreOverNewQuota     bool
 	previous              *registry.SiteRecord
 	configRevision        string
+}
+
+type RestoreSummary struct {
+	OriginalID string `json:"original_id"`
+	Records    int    `json:"records"`
 }
 
 // Importer executes the 6-Step Safe Import Pipeline (SPEC §4.1 & DFD 2A).
@@ -63,6 +71,16 @@ func New(paths *config.Paths, reg *registry.Registry) *Importer {
 
 // Stage inspects and extracts a .zip/.hnapp archive or directory into staging/ (Steps 1-4).
 func (im *Importer) Stage(sourcePath string) (*ImportPreview, error) {
+	return im.stage(sourcePath, false)
+}
+
+// StageRestore never replaces an installed site, even on a fresh device
+// which has already installed its starter apps.
+func (im *Importer) StageRestore(sourcePath string) (*ImportPreview, error) {
+	return im.stage(sourcePath, true)
+}
+
+func (im *Importer) stage(sourcePath string, restore bool) (*ImportPreview, error) {
 	info, err := os.Lstat(sourcePath)
 	if err != nil {
 		return nil, fmt.Errorf("stat source: %w", err)
@@ -100,6 +118,21 @@ func (im *Importer) Stage(sourcePath string) (*ImportPreview, error) {
 	if err != nil {
 		return nil, err
 	}
+	originalID := m.ID
+	if restore {
+		rec, err := im.reg.GetSite(m.ID)
+		if err != nil {
+			return nil, err
+		}
+		if rec != nil {
+			suffix := make([]byte, 4)
+			if _, err := rand.Read(suffix); err != nil {
+				return nil, err
+			}
+			m.ID = m.ID[:min(50, len(m.ID))] + "-copy-" + hex.EncodeToString(suffix)
+			m.Name += " (copy)"
+		}
+	}
 	if err := m.Realtime.CheckGameMasterEntry(publicSrc, adminSrc); err != nil {
 		return nil, err
 	}
@@ -132,7 +165,7 @@ func (im *Importer) Stage(sourcePath string) (*ImportPreview, error) {
 		Manifest:       m,
 		FileCount:      fileCount,
 		TotalBytes:     totalBytes,
-		PublishedFiles: listRelativeFiles(filepath.Join(normDir, "public"), 200),
+		PublishedFiles: listRelativeFiles(filepath.Join(normDir, "public"), MaxFileCount),
 	}
 
 	// Check if this is an update to an existing site and compute Scope Widening diff
@@ -140,6 +173,13 @@ func (im *Importer) Stage(sourcePath string) (*ImportPreview, error) {
 	if err != nil {
 		_ = os.RemoveAll(normDir)
 		return nil, err
+	}
+	if restore {
+		if existing != nil {
+			im.Abort(preview)
+			return nil, ErrPreviewStale
+		}
+		preview.Restore = &RestoreSummary{OriginalID: originalID}
 	}
 	if existing != nil {
 		if existing.Status != registry.StatusReady {
@@ -168,6 +208,7 @@ func (im *Importer) prepareUpdate(preview *ImportPreview, existing *registry.Sit
 	}
 	preview.IsUpdate = true
 	preview.previous = existing
+	preview.PreviousVersion = oldM.Version
 	preview.ScopeWideningWarnings = warnings
 	if newM.Limits.MaxDBSizeMB < oldM.Limits.MaxDBSizeMB {
 		if db, err := os.Lstat(im.paths.SiteStoreDB(newM.ID)); err == nil && db.Mode().IsRegular() {
@@ -210,6 +251,29 @@ func (im *Importer) Abort(preview *ImportPreview) {
 
 // Commit performs Step 6 Crash-Safe Atomic Install or Backup-Swap Update.
 func (im *Importer) Commit(preview *ImportPreview, acknowledgeScopeWidening bool) error {
+	return im.commit(context.Background(), preview, acknowledgeScopeWidening, false)
+}
+
+// CommitClearingWidened leaves the registry in updating state until the
+// approved clear commits. A crash before MarkReady restores the previous
+// package on startup, so the broader permissions cannot see old data.
+func (im *Importer) CommitClearingWidened(ctx context.Context, preview *ImportPreview) error {
+	return im.commit(ctx, preview, true, true)
+}
+
+// CheckCurrent prevents a stale preview from consuming a protected snapshot slot.
+func (im *Importer) CheckCurrent(preview *ImportPreview) error {
+	existing, err := im.reg.GetSite(preview.Manifest.ID)
+	if err != nil {
+		return err
+	}
+	if !sameSiteVersion(preview.previous, existing) {
+		return ErrPreviewStale
+	}
+	return nil
+}
+
+func (im *Importer) commit(ctx context.Context, preview *ImportPreview, acknowledgeScopeWidening, clear bool) error {
 	if preview == nil || preview.Manifest == nil {
 		return errors.New("nil import preview")
 	}
@@ -275,6 +339,17 @@ func (im *Importer) Commit(preview *ImportPreview, acknowledgeScopeWidening bool
 		err = os.Rename(filepath.Join(preview.TempDir, "manifest.json"), im.paths.SiteManifest(m.ID))
 	} else {
 		err = sitefiles.ReplacePackage(siteDir, preview.TempDir)
+	}
+	if err == nil && clear && len(preview.ScopeWideningWarnings) != 0 {
+		if _, statErr := os.Lstat(im.paths.SiteStoreDB(m.ID)); statErr == nil {
+			var store *storage.Store
+			store, err = storage.Open(ctx, im.paths, m)
+			if err == nil {
+				err = errors.Join(store.ClearForUpdate(ctx, preview.ScopeWideningWarnings), store.Close())
+			}
+		} else if !os.IsNotExist(statErr) {
+			err = statErr
+		}
 	}
 	if err == nil {
 		err = im.reg.MarkReady(m.ID, m.Name, m.Version)

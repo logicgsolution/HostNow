@@ -1,27 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f1">
   <title>Live Room</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="/_hostnow/sdk.js"></script>
+  <script defer src="faces.js"></script>
+  <script defer src="game.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <main>
-    <div class="language-row">
-      <select id="language" aria-label="Language">
-        <option value="en" lang="en">English</option>
-        <option value="th" lang="th">ไทย</option>
-      </select>
-    </div>
-    <h1 id="title">Live Room</h1>
-    <div class="presence" aria-live="polite" aria-atomic="true">
-      <span id="count">–</span>
-      <span id="online-label">Online now</span>
-    </div>
-    <p id="status" role="status">Connecting to the room…</p>
-    <button type="button" id="retry" hidden>Try Again</button>
-  </main>
+  <header id="top"></header>
+  <main id="main"><p class="pending" role="status">กำลังเชื่อมต่อ · Connecting…</p></main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="modal"></dialog>
 </body>
 </html>

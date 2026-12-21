@@ -1,0 +1,51 @@
+{
+  "id": "survey-studio",
+  "name": "Survey Studio",
+  "version": "1.0.0",
+  "type": "event",
+  "realtime": {
+    "enabled": true,
+    "admin": {
+      "entry": "admin/index.html",
+      "broadcast_events": ["survey_update"],
+      "guest_events": ["response_saved"]
+    }
+  },
+  "limits": { "max_sessions": 300, "rate_limit_per_sec": 30, "max_payload_kb": 64 },
+  "collections": {
+    "forms": { "scope": "host_private", "admin_can_read": true, "admin_can_write": true },
+    "publication": {
+      "scope": "host_only",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "initial_record": { "open": false },
+      "schema": {
+        "type": "object", "required": ["open"],
+        "properties": {
+          "open": { "type": "boolean" },
+          "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "form": { "type": "object" },
+          "schema": { "type": "object" }
+        },
+        "if": { "properties": { "open": { "const": true } } },
+        "then": { "required": ["key", "form", "schema"] },
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "scope": "submission",
+      "submission_source": "publication",
+      "unique_per_session_field": "key",
+      "admin_can_read": true,
+      "exportable": true,
+      "schema": {
+        "type": "object", "required": ["key", "answers"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "answers": { "type": "object", "maxProperties": 30 }
+        }
+      }
+    }
+  }
+}

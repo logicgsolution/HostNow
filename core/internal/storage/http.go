@@ -61,6 +61,13 @@ func (s *Store) ServeRecords(w http.ResponseWriter, r *http.Request, who Identit
 		opts := Filter{RunID: runFilter, ID: id}
 		var err error
 		query := r.URL.Query()
+		if raw := query.Get("since"); raw != "" {
+			opts.Since, err = strconv.ParseUint(raw, 10, 64)
+			if err != nil {
+				WriteError(w, ErrBadRequest)
+				return
+			}
+		}
 		if raw := query.Get("cursor"); raw != "" {
 			opts.After, err = strconv.ParseInt(raw, 10, 64)
 			if err != nil {
@@ -149,6 +156,8 @@ func WriteError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 	message := "site storage error"
 	switch {
+	case errors.Is(err, ErrPublication):
+		status, message = http.StatusConflict, ErrPublication.Error()
 	case errors.Is(err, ErrBadRequest):
 		status, message = http.StatusBadRequest, err.Error()
 	case errors.Is(err, ErrNotFound):
@@ -157,6 +166,8 @@ func WriteError(w http.ResponseWriter, err error) {
 		status, message = http.StatusForbidden, ErrForbidden.Error()
 	case errors.Is(err, ErrFrozen):
 		status, message = http.StatusLocked, ErrFrozen.Error()
+	case errors.Is(err, ErrTicketState):
+		status, message = http.StatusConflict, ErrTicketState.Error()
 	case errors.Is(err, ErrConflict):
 		status, message = http.StatusConflict, ErrConflict.Error()
 	case errors.Is(err, ErrPayloadTooLarge):

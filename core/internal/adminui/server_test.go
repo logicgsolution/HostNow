@@ -74,9 +74,29 @@ func TestAdminUI_TokenGuardAndLifecycleAPI(t *testing.T) {
 		t.Fatalf("expected 403 without system token, got %d", resNoTok.StatusCode)
 	}
 
+	for _, route := range []struct{ method, path string }{
+		{"GET", "state?view=summary"}, {"GET", "brand/smart-cafe"}, {"PUT", "brand/smart-cafe"}, {"DELETE", "brand/smart-cafe"},
+		{"PUT", "pin/smart-cafe"}, {"POST", "shortcut/smart-cafe"},
+		{"GET", "backup/smart-cafe"}, {"POST", "backup/smart-cafe"},
+		{"PUT", "backup/smart-cafe"}, {"DELETE", "backup/smart-cafe/1"},
+		{"POST", "backup/smart-cafe/1/restore"}, {"POST", "recovery/dismiss"},
+	} {
+		req, err := http.NewRequest(route.method, srv.URL()+"/api/admin/"+route.path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusForbidden {
+			t.Fatalf("%s %s must require a token, got %d", route.method, route.path, res.StatusCode)
+		}
+	}
 	// 2. Start site via Admin API with valid System Control Token
 	reqStart, _ := http.NewRequest(http.MethodPost, srv.URL()+"/api/admin/start",
-		bytes.NewBufferString(`{"site_id":"hello-site","mode":"lan"}`))
+		bytes.NewBufferString(`{"site_id":"smart-cafe","mode":"lan"}`))
 	reqStart.Header.Set(adminui.HeaderSystemToken, srv.SystemToken())
 	reqStart.Header.Set("Content-Type", "application/json")
 	resStart, err := http.DefaultClient.Do(reqStart)
@@ -86,8 +106,17 @@ func TestAdminUI_TokenGuardAndLifecycleAPI(t *testing.T) {
 	var startBody map[string]any
 	_ = json.NewDecoder(resStart.Body).Decode(&startBody)
 	resStart.Body.Close()
-	if resStart.StatusCode != http.StatusOK || startBody["site_id"] != "hello-site" {
+	if resStart.StatusCode != http.StatusOK || startBody["site_id"] != "smart-cafe" {
 		t.Fatalf("unexpected start response: code=%d body=%+v", resStart.StatusCode, startBody)
+	}
+
+	for _, view := range []string{"?view=summary", ""} {
+		var state engine.State
+		headers := map[string]string{adminui.HeaderSystemToken: srv.SystemToken()}
+		readJSON(t, expectStatus(t, exchange(&http.Client{Timeout: 5 * time.Second}, http.MethodGet, srv.URL()+"/api/admin/state"+view, "", headers), http.StatusOK), &state)
+		if state.Active == nil || state.Active.RunID != startBody["run_id"] || (len(state.Logs) == 0) != (view != "") || (view != "" && state.Sessions != nil) {
+			t.Fatal("unexpected dashboard detail level", view)
+		}
 	}
 
 	// 3. QR PNG requires a token in the header and the current run/revision.
@@ -121,7 +150,20 @@ func TestAdminUI_TokenGuardAndLifecycleAPI(t *testing.T) {
 	}
 	resFreeze.Body.Close()
 
-	reqStop, _ := http.NewRequest(http.MethodPost, srv.URL()+"/api/admin/stop", nil)
+	for body, want := range map[string]int{`{}`: 400, `{"run_id":"previous"}`: 409} {
+		stale, _ := http.NewRequest(http.MethodPost, srv.URL()+"/api/admin/stop", bytes.NewBufferString(body))
+		stale.Header.Set(adminui.HeaderSystemToken, srv.SystemToken())
+		response, err := http.DefaultClient.Do(stale)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != want || eng.Status() == nil {
+			t.Fatal("unguarded stop", response.StatusCode)
+		}
+	}
+	stopBody, _ := json.Marshal(map[string]any{"run_id": startBody["run_id"]})
+	reqStop, _ := http.NewRequest(http.MethodPost, srv.URL()+"/api/admin/stop", bytes.NewReader(stopBody))
 	reqStop.Header.Set(adminui.HeaderSystemToken, srv.SystemToken())
 	resStop, err := http.DefaultClient.Do(reqStop)
 	if err != nil || resStop.StatusCode != http.StatusOK {

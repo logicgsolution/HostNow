@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"hostnow/core/internal/adminui/ui"
 	"hostnow/core/internal/auth"
 	"hostnow/core/internal/manifest"
 	"hostnow/core/internal/realtime"
@@ -25,7 +26,7 @@ type GameMasterServer struct {
 
 func newGameMasterServer(publicDir, adminDir string, manager *auth.Manager, store *storage.Store, m *manifest.Manifest, hub *realtime.Hub, dashboardPort string) (*GameMasterServer, error) {
 	if hub == nil || m.Realtime.GameMaster == nil {
-		return nil, fmt.Errorf("this SubApp has no App Admin / GM view")
+		return nil, fmt.Errorf("this Mini App has no App Admin / GM view")
 	}
 	if err := m.Realtime.CheckGameMasterEntry(publicDir, adminDir); err != nil {
 		return nil, err
@@ -51,6 +52,7 @@ func newGameMasterServer(publicDir, adminDir string, manager *auth.Manager, stor
 
 	mux := http.NewServeMux()
 	mux.HandleFunc(SDKPath, serveSDK)
+	ui.RegisterTypeface(mux)
 	mux.HandleFunc(realtime.GuestPath, hub.GameMasterHandler(authority))
 	mux.HandleFunc("GET /_hostnow/api/session", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

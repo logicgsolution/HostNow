@@ -12,7 +12,7 @@ import (
 	"hostnow/core/internal/storage"
 )
 
-const subAppPackageTree = `my-subapp.zip (%s .hnapp)
+const subAppPackageTree = `my-mini-app.zip (%s .hnapp)
 ├── manifest.json            # %s
 ├── public/                  # %s
 │   ├── index.html
@@ -28,7 +28,15 @@ type guideSection struct {
 	Items []string `json:"items"`
 }
 
+type guideField struct {
+	Label string `json:"label"`
+	Hint  string `json:"hint"`
+}
+
 type subAppGuide struct {
+	Fields      []guideField   `json:"fields"`
+	Brief       string         `json:"brief"`
+	Rules       []string       `json:"rules"`
 	PackageTree string         `json:"package_tree"`
 	Manifest    string         `json:"manifest"`
 	Sections    []guideSection `json:"sections"`
@@ -40,7 +48,7 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 	text := func(english, thai string) string { return locale.Text(language, english, thai) }
 	example, err := uiFiles.ReadFile("ui/subapp-manifest.json")
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, "SubApp manifest example unavailable")
+		writeJSONError(w, http.StatusInternalServerError, "Mini App manifest example unavailable")
 		return
 	}
 	exampleManifest := strings.TrimSpace(string(example))
@@ -50,18 +58,18 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 	guide := subAppGuide{
 		PackageTree: fmt.Sprintf(subAppPackageTree,
 			text("or", "หรือ"),
-			text("Required: name, limits, collections, optional realtime/admin", "จำเป็น: ชื่อ โควต้า collections และ realtime/admin (ถ้ามี)"),
+			text("App metadata, limits and permissions", "ข้อมูลแอป โควตา และสิทธิ์"),
 			text("Required: public guest pages (served via LAN/Tunnel & Open as Guest)", "บังคับ: หน้าสำหรับคนทั่วไป (เสิร์ฟผ่าน LAN/Tunnel และปุ่มเปิดแบบคนทั่วไป)"),
-			text("Optional: App Admin / GM pages (served ONLY on private localhost port; never exposed to guests)", "ไม่บังคับ: หน้าควบคุมของแอดมินแอป/GM (เสิร์ฟเฉพาะพอร์ต localhost แยก คนนอกเข้าไม่ได้ 100%)"),
+			text("Optional: App Admin / GM pages (served ONLY on private localhost port; never exposed to guests)", "ไม่บังคับ: หน้าควบคุมของแอดมินแอป/GM บนพอร์ต localhost แยกจากผู้เข้าร่วม"),
 		),
-		Manifest:    exampleManifest,
+		Manifest: exampleManifest,
 		Sections: []guideSection{
 			{
-				Title: text("Build and Package the SubApp", "บิลด์และแพ็ก SubApp"),
+				Title: text("Build and Package the Mini App", "บิลด์และแพ็ก Mini App"),
 				Items: []string{
-					text("Build a static site with Vite and React, Vue, Svelte, or vanilla JavaScript. Use Node.js to build the files. HostNow serves the generated files on the host device.", "สร้างเป็นเว็บ Static ด้วย Vite ร่วมกับ React, Vue, Svelte หรือ Vanilla JS ใช้ Node.js เฉพาะขั้นตอนบิลด์ บนเครื่องโฮสต์ให้ HostNow เสิร์ฟไฟล์ผลลัพธ์"),
+					text("Build a static site with Vite and React, Vue, Svelte, or vanilla JavaScript. Build frameworks before packaging. Plain HTML needs no build step. HostNow serves the generated files on the host device.", "สร้างเป็นเว็บ Static ด้วย Vite ร่วมกับ React, Vue, Svelte หรือ Vanilla JS เว็บ HTML ธรรมดาใช้ได้เลย หากใช้เฟรมเวิร์กให้บิลด์ก่อน บนเครื่องโฮสต์ให้ HostNow เสิร์ฟไฟล์ผลลัพธ์"),
 					text("For Vite, set base to './' and build.assetsInlineLimit to 0, then run npm run build. Copy the contents of dist/ into public/ and use public/index.html as the entry point. For an SPA, use hash routes such as /#/survey or routes that match existing HTML files.", "สำหรับ Vite กำหนด base เป็น './' และ build.assetsInlineLimit เป็น 0 แล้วรัน npm run build คัดลอกไฟล์ข้างใน dist/ ไปที่ public/ ให้ public/index.html เป็นหน้าแรก หากเป็น SPA ใช้เส้นทางแบบ hash เช่น /#/survey หรือจัดเส้นทางให้ตรงกับไฟล์ HTML ที่มีอยู่"),
-					text("Package JavaScript, CSS, images, fonts, audio, and libraries with the site and load them from the same origin. Use .js or .mjs files and addEventListener so the site works with the CSP and on LAN without internet access. Avoid CDNs, data: URLs, inline scripts, inline event handlers, and eval.", "เก็บ JavaScript, CSS, รูป, ฟอนต์, เสียงและไลบรารีไว้ในแพ็กเกจ และอ้างจาก origin เดียวกับ SubApp ใช้ไฟล์ .js/.mjs สำหรับสคริปต์และผูกเหตุการณ์ด้วย addEventListener เพื่อให้ผ่าน CSP และใช้งานผ่าน LAN ได้โดยไม่ต้องออกอินเทอร์เน็ต เลี่ยง CDN, URL แบบ data:, สคริปต์ฝังใน HTML, inline event handlers และ eval"),
+					text("Package JavaScript, CSS, images, fonts, audio, and libraries with the site and load them from the same origin. Use .js or .mjs files and addEventListener so the site works with the CSP and on LAN without internet access. Avoid CDNs, data: URLs, inline scripts, inline event handlers, and eval.", "เก็บ JavaScript, CSS, รูป, ฟอนต์, เสียงและไลบรารีไว้ในแพ็กเกจ และอ้างจาก origin เดียวกับ Mini App ใช้ไฟล์ .js/.mjs สำหรับสคริปต์และผูกเหตุการณ์ด้วย addEventListener เพื่อให้ผ่าน CSP และใช้งานผ่าน LAN ได้โดยไม่ต้องออกอินเทอร์เน็ต เลี่ยง CDN, URL แบบ data:, สคริปต์ฝังใน HTML, inline event handlers และ eval"),
 					text("Zip manifest.json and public/ and use a .zip or .hnapp extension. Include the files the site needs. The names under assets/ and favicon.ico are examples. Keep the actual names generated by your build.", "บีบ manifest.json กับ public/ ให้เป็น ZIP แล้วใช้นามสกุล .zip หรือ .hnapp ใส่เฉพาะไฟล์ที่ต้องใช้จริง ชื่อใน assets/ และ favicon.ico เป็นตัวอย่าง ใช้ชื่อไฟล์ที่ระบบบิลด์สร้างได้"),
 					fmt.Sprintf(text("The ZIP limit is %d MiB. Unpacked files may total up to %d MiB with at most %d files and %d ZIP entries including directories. Use relative paths, matching letter case, and regular files without symlinks.", "ไฟล์ ZIP สูงสุด %d MiB หลังแตกไฟล์รวมสูงสุด %d MiB สูงสุด %d ไฟล์ และ %d รายการใน ZIP รวมโฟลเดอร์ ใช้พาธสัมพัทธ์ ชื่อตรงตามตัวพิมพ์ และไฟล์ปกติที่ไม่มี symlink"),
 						importer.MaxPackageBytes>>20, importer.MaxTotalBytes>>20, importer.MaxFileCount, importer.MaxPackageEntries),
@@ -87,6 +95,8 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 					manifest.ScopeHostPrivate + text(" — Only the host can read and write.", " — เจ้าของเครื่องเท่านั้นที่อ่านและเขียนข้อมูลได้"),
 					manifest.ScopeRoomShared + text(" — Guests in the same run can read shared records, add records, and edit or delete their own records. Set allow_shared_mutation to true to allow edits or deletions of other guests' records in the same run.", " — ผู้เข้าร่วมในรอบเดียวกันอ่านข้อมูลร่วมกันและเพิ่มรายการได้ แก้หรือลบรายการตัวเองได้ เปิด allow_shared_mutation เป็น true เมื่อต้องให้แก้หรือลบรายการของผู้อื่นในรอบเดียวกัน"),
 					manifest.ScopeSessionScoped + text(" — Guests can read, add, edit, and delete only their own session's records in the current run.", " — ผู้เข้าร่วมอ่านและแก้ไขได้เฉพาะข้อมูลของเซสชันตนเองในรอบนั้น รวมถึงเพิ่มและลบรายการ"),
+					manifest.ScopeSubmission + text(" — Accept answers to an open survey. Set submission_source to a host_only collection with admin read and write access. The active publication supplies open, key and schema. Guests cannot list answers.", " — รับคำตอบเมื่อเปิดแบบสอบถาม กำหนด submission_source เป็นชื่อชุดข้อมูล host_only ที่แอดมินมีสิทธิ์อ่านและเขียน ใช้ค่า open, key และ schema ของแบบที่เผยแพร่ ผู้ร่วมตอบดูรายการคำตอบไม่ได้"),
+					manifest.ScopeTicket + text(" — Guests create numbered requests and see only their own in this run. Admins with read and write access can advance status across runs. Use HostNow.store.all(name) to read all pages.", " — โฮสต์ออกเลขให้คำขอแต่ละใบ ผู้เข้าร่วมเห็นเฉพาะใบของตนในรอบนี้ แอดมินที่ได้รับสิทธิ์อ่านและเขียนเปลี่ยนสถานะข้ามรอบได้ ใช้ HostNow.store.all(name) เพื่ออ่านข้อมูลครบทุกหน้า"),
 					manifest.ScopeAppendOnly + text(" — Guests can add records. The host can read them in the dashboard. Use this scope for survey responses you want to keep across runs.", " — ผู้เข้าร่วมส่งข้อมูลได้ทางเดียว เจ้าของเครื่องอ่านได้จากแดชบอร์ด เหมาะกับคำตอบแบบสอบถามที่ต้องเก็บข้ามรอบ"),
 					text("max_writes_per_session limits the writes for each session and collection. Omit it or set it to 0 for the regular quotas. exportable enables CSV and JSON export and defaults to true for append_only and false for other scopes.", "max_writes_per_session จำกัดจำนวนการเขียนของเซสชันต่อ collection ค่า 0 หรือไม่ระบุใช้โควต้าปกติ exportable เปิดการส่งออก CSV/JSON ค่าเริ่มต้นเป็น true สำหรับ append_only และ false สำหรับ scope อื่น"),
 					text("For room_shared and session_scoped, retention defaults to per_run and clears old records when a new run starts. Use persistent to retain old records for the host. Guests can still access only their current run.", "retention สำหรับ room_shared และ session_scoped มีค่าเริ่มต้น per_run ซึ่งล้างรายการรอบก่อนเมื่อเริ่มรอบใหม่ ใช้ persistent เมื่ออยากเก็บข้อมูลเดิมให้เจ้าของเครื่องดู ผู้เข้าร่วมยังเข้าถึงเฉพาะรอบของตน"),
@@ -94,7 +104,7 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 				},
 			},
 			{
-				Title: text("Use the Phase 2 Store API", "เรียก Store API ของ Phase 2"),
+				Title: text("Store API", "การเรียก Store API"),
 				Items: []string{
 					text("Have guests open the QR code or join link from HostNow. After the browser joins, call GET /_hostnow/api/session for csrf_token. Call APIs on the current origin so cookies work on both LAN and Cloudflare hostnames.", "ให้ผู้เข้าร่วมเข้าจาก QR หรือ Join Link ที่ HostNow สร้าง หลังเบราว์เซอร์ได้เซสชัน ให้ GET /_hostnow/api/session เพื่ออ่าน csrf_token เรียก API ด้วยพาธบน origin ปัจจุบัน เพื่อให้เบราว์เซอร์ส่งคุกกี้ได้ทั้งบน LAN และชื่อโดเมน Cloudflare"),
 					text("Use GET or POST on ", "ใช้ GET หรือ POST ที่ ") + storage.GuestPath + text("{collection} to read or add records. Use GET, PUT, or DELETE on ", "{collection} สำหรับอ่านรายการหรือเพิ่มรายการ ใช้ GET, PUT หรือ DELETE ที่ ") + storage.GuestPath + text("{collection}/{record_id} to act on a single record. URL-encode the collection name and use the record_id UUID returned by the API.", "{collection}/{record_id} สำหรับรายการเดียว เข้ารหัสชื่อ collection ใน URL และใช้ record_id แบบ UUID ที่ API คืนมา"),
@@ -107,7 +117,7 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 			{
 				Title: text("Presence and App Admin / GM (optional — only when needed)", "สถานะออนไลน์และแอดมินแอป / GM (ไม่บังคับ — ใส่เฉพาะงานที่ต้องใช้)"),
 				Items: []string{
-					text(`SubApps fall into 3 tiers: (1) Static site (public/ only), (2) Survey/Form with Store (public/ + collections; owners export from HostNow Dashboard without building an admin page), and (3) Interactive/Controlled App (games, live polls, queues, Q&A moderation) that adds an optional admin/ folder.`, `SubApp แบ่งได้ 3 ระดับตามลักษณะงาน: (1) เว็บ Static (มีแค่ public/), (2) แบบสอบถาม/ฟอร์มเก็บข้อมูล (มี public/ + collections เจ้าของดูและส่งออกจากแดชบอร์ด HostNow ได้เลย ไม่ต้องทำหน้าแอดมินเอง), และ (3) แอปที่มีคนคุมงาน (เกมปาร์ตี้, โหวตสด, เรียกคิว, คัดกรอง Q&A) ซึ่งเพิ่มโฟลเดอร์ admin/ ได้ตามต้องการ`),
+					text(`Mini Apps fall into 3 tiers: (1) Static site (public/ only), (2) Survey/Form with Store (public/ + collections; owners export from HostNow Dashboard without building an admin page), and (3) Interactive/Controlled App (games, live polls, queues, Q&A moderation) that adds an optional admin/ folder.`, `Mini App แบ่งได้ 3 ระดับตามลักษณะงาน: (1) เว็บ Static (มีแค่ public/), (2) แบบสอบถาม/ฟอร์มเก็บข้อมูล (มี public/ + collections เจ้าของดูและส่งออกจากแดชบอร์ด HostNow ได้เลย ไม่ต้องทำหน้าแอดมินเอง), และ (3) แอปที่มีคนคุมงาน (เกมปาร์ตี้, โหวตสด, เรียกคิว, คัดกรอง Q&A) ซึ่งเพิ่มโฟลเดอร์ admin/ ได้ตามต้องการ`),
 					text(`Set "realtime": {"enabled": true} in manifest.json when the app shows a live count. After guests join, connect to /_hostnow/ws on the current host with ws: on HTTP LAN and wss: on HTTPS. The browser sends the room cookie and Origin.`, `เพิ่ม "realtime": {"enabled": true} ใน manifest.json เมื่อแอปต้องแสดงจำนวนออนไลน์ หลังผู้เข้าร่วมสแกน QR ให้เชื่อมต่อ /_hostnow/ws บนโฮสต์ปัจจุบัน ใช้ ws: สำหรับ LAN แบบ HTTP และ wss: สำหรับ HTTPS เบราว์เซอร์ส่งคุกกี้ห้องและ Origin ให้เอง`),
 					text(`Listen for {"type":"presence","count":2}. The count includes each connected session once. Leave this connection open to receive updates. Use HTTP for data and show a message to rescan the QR if the host stopped (1001) or the session ended (4001).`, `อ่าน {"type":"presence","count":2} จำนวนนี้นับแต่ละเซสชันที่เชื่อมต่อเพียงครั้งเดียว เปิด WebSocket ไว้เพื่อรับการอัปเดต ใช้ HTTP สำหรับข้อมูล และแจ้งให้สแกน QR ใหม่เมื่อหยุดโฮสต์ (1001) หรือเซสชันสิ้นสุด (4001)`),
 					text(`Load /_hostnow/sdk.js as a same-origin script. Use HostNow.store.get, submit, set with a recordId to replace an existing record, and remove with a recordId to delete. The SDK retries transient writes with the same UUID and reconnects WebSocket at the current address.`, `โหลด /_hostnow/sdk.js จาก origin ของไซต์ ใช้ HostNow.store.get, submit, set พร้อม recordId เมื่อต้องการแก้รายการเดิม และ remove พร้อม recordId เมื่อต้องการลบ SDK ส่งซ้ำด้วย UUID เดิมเมื่อเน็ตสะดุดและเชื่อม WebSocket ใหม่ที่ที่อยู่เดิม`),
@@ -121,31 +131,67 @@ func handleSubAppGuide(w http.ResponseWriter, r *http.Request) {
 					text("Use English by default on every screen, form, validation message, and status. Include an English / Thai language selector, remember the selection, update the page language, and package translations locally.",
 						"ใช้ภาษาอังกฤษเป็นค่าเริ่มต้นในทุกหน้า แบบฟอร์ม ข้อความตรวจข้อมูล และสถานะ เพิ่มตัวเลือก English / ไทย จำภาษาที่เลือก และอัปเดตภาษาของหน้าเว็บ โดยเก็บคำแปลทั้งหมดไว้ในแพ็กเกจ"),
 					text("Deliver the source, build instructions, and an importable .zip or .hnapp. Adapt the manifest to the app. If you build the example survey, send answers with POST responses and show confirmation based on the API result.", "ส่งซอร์สและคำสั่งบิลด์พร้อมแพ็กเกจ .zip หรือ .hnapp ที่พร้อมนำเข้า ปรับ manifest ให้ตรงกับงาน หากเป็นแบบสอบถามตามตัวอย่าง ให้ส่งคำตอบผ่าน POST responses และแสดงผลรับคำตอบตามสถานะจาก API"),
-					text("In HostNow, select Add SubApp and choose the package. Review the name, version, and permissions, then approve it. Start the host and open its real Join Link. Verify the pages and packaged assets over LAN with internet access disabled.", "ใน HostNow กด เพิ่ม SubApp แล้วเลือกแพ็กเกจ ตรวจชื่อ เวอร์ชันและสิทธิ์ก่อนอนุมัติ กด HostNow และเปิดผ่าน Join Link จริง ทดสอบหน้าเว็บและไฟล์ใน assets/ ผ่าน LAN โดยไม่ออกอินเทอร์เน็ต"),
+					text("In HostNow, select Import and choose the package. Review the name, version, and permissions, then approve it. Start the host and open its real Join Link. Verify the pages and packaged assets over LAN with internet access disabled.", "ใน HostNow กด นำเข้า แล้วเลือกแพ็กเกจ ตรวจชื่อ เวอร์ชันและสิทธิ์ก่อนอนุมัติ กด เปิดโฮสต์ และเปิดผ่านลิงก์เข้าร่วมจริง ทดสอบหน้าเว็บและไฟล์ใน assets/ ผ่าน LAN โดยไม่ออกอินเทอร์เน็ต"),
 					text("If the site stores data, test a real submission, permissions for the selected scope, retrying with the same UUID, and exporting CSV or JSON from an exportable collection.", "หากเก็บข้อมูล ให้ลองส่งข้อมูลจริง ทดสอบสิทธิ์ตาม scope การลองส่งซ้ำด้วย UUID เดิม และการส่งออก CSV/JSON ของชุดข้อมูลที่ตั้ง exportable ไว้"),
 				},
 			},
 		},
+	}
+	guide.Fields = []guideField{
+		{text("Purpose and users", "เป้าหมายและผู้ใช้"), text("App name, audience and problem to solve", "ชื่อแอป ใครใช้ และช่วยเรื่องอะไร")},
+		{text("Main features", "ฟังก์ชันหลัก"), text("Screens and actions for guests and the host", "หน้าจอและสิ่งที่ผู้เข้าร่วมกับเจ้าของทำได้")},
+		{text("Data and permissions", "ข้อมูลและสิทธิ์"), text("What to save, who can see or change it, what to export", "เก็บอะไร ใครดูหรือแก้ไขได้ ต้องส่งออกอะไรบ้าง")},
+		{text("Design and constraints", "รูปแบบและเงื่อนไข"), text("Visual style, languages, rules or special requirements", "สไตล์ ภาษา กติกา หรือเงื่อนไขพิเศษ")},
+	}
+	var lines []string
+	for _, field := range guide.Fields {
+		lines = append(lines, "- "+field.Label+" — ["+field.Hint+"]")
+	}
+	guide.Brief = strings.Join(lines, "\n")
+	guide.Rules = []string{
+		text("Use valid JSON. Choose a unique id matching ^[a-z0-9][a-z0-9_-]{0,63}$, a display name, version 1.0.0 and type static, event or party_game. For a static app set collections to {}. Declare only required permissions.", "เขียน JSON ที่ถูกต้อง ตั้ง id ใหม่ที่ไม่ซ้ำตาม ^[a-z0-9][a-z0-9_-]{0,63}$ ระบุ name, version 1.0.0 และ type เป็น static, event หรือ party_game สำหรับเว็บแสดงข้อมูลให้ใช้ collections เป็น {} ขอสิทธิ์เท่าที่จำเป็น"),
+		text("For data or real-time features load `<script src=\"/_hostnow/sdk.js\"></script>` before your external script. HostNow provides this SDK. Call await HostNow.store.submit(\"responses\", {rating: 5, comment: \"\"}) for the example only. Read with await HostNow.store.all(name) only when permitted. Handle errors before displaying success.", "หากเก็บข้อมูลหรือใช้เหตุการณ์สด ให้โหลด `<script src=\"/_hostnow/sdk.js\"></script>` ก่อนสคริปต์ของแอป HostNow มี SDK นี้ให้แล้ว ตัวอย่างแบบสอบถามใช้ await HostNow.store.submit(\"responses\", {rating: 5, comment: \"\"}) อ่านด้วย await HostNow.store.all(name) เฉพาะเมื่อมีสิทธิ์ ตรวจข้อผิดพลาดก่อนแจ้งว่าสำเร็จ"),
+		text("Use append_only for guest submissions without guest reads, session_scoped for a guest’s own run records, room_shared for shared run data, host_only for guest-readable host settings and host_private for private host data. Use ticket for numbered requests. Set schema to validate fields. Set exportable explicitly. Use false for private data.", "เลือก append_only สำหรับรับคำตอบโดยผู้ส่งอ่านกลับไม่ได้, session_scoped สำหรับข้อมูลของแต่ละเซสชันในรอบนั้น, room_shared สำหรับข้อมูลร่วมในรอบ, host_only สำหรับค่าของโฮสต์ที่ผู้เข้าร่วมอ่านได้ และ host_private สำหรับข้อมูลส่วนตัวของโฮสต์ ใช้ ticket สำหรับคำขอที่มีเลขคิว กำหนด schema ตรวจข้อมูล ระบุ exportable ให้ชัด ใช้ false สำหรับข้อมูลส่วนตัว"),
+		text("For a private controller use admin/index.html and declare realtime as {\"enabled\":true,\"admin\":{\"entry\":\"admin/index.html\",\"guest_events\":[\"answer\"],\"broadcast_events\":[\"round_start\"]}}. Adapt the event lists. Grant admin_can_read or admin_can_write per collection only as needed. Use HostNow.rt.on(name, handler), HostNow.rt.connect() and HostNow.rt.emit(name, payload). Never put secrets in public/ or broadcasts.", "หากต้องมีหน้าควบคุมส่วนตัว ใช้ admin/index.html และกำหนด realtime เป็น {\"enabled\":true,\"admin\":{\"entry\":\"admin/index.html\",\"guest_events\":[\"answer\"],\"broadcast_events\":[\"round_start\"]}} ปรับรายชื่อเหตุการณ์ตามงาน ให้สิทธิ์ admin_can_read หรือ admin_can_write รายชุดข้อมูลเท่าที่จำเป็น ใช้ HostNow.rt.on(name, handler), HostNow.rt.connect() และ HostNow.rt.emit(name, payload) อย่าใส่ข้อมูลลับใน public/ หรือข้อความที่ส่งถึงทุกคน"),
+		fmt.Sprintf(text("Maximum ZIP %d MiB, expanded %d MiB, %d files, %d entries. Allowed extensions are ", "ZIP ใหญ่สุด %d MiB หลังแตก %d MiB ไม่เกิน %d ไฟล์ และ %d รายการ ใช้นามสกุล "), importer.MaxPackageBytes>>20, importer.MaxTotalBytes>>20, importer.MaxFileCount, importer.MaxPackageEntries) + strings.Join(importer.AllowedExtensions(), ", "),
 	}
 	guide.Prompt = guide.creationPrompt(language)
 	writeJSON(w, http.StatusOK, guide)
 }
 
 func (g subAppGuide) creationPrompt(language string) string {
-	text := func(english, thai string) string { return locale.Text(language, english, thai) }
-	var prompt strings.Builder
-	prompt.WriteString(text("# Build a SubApp for HostNow Phase 2\n\n", "# สร้าง SubApp สำหรับ HostNow Phase 2\n\n"))
-	prompt.WriteString(text("## What to build\n\n[Describe the app name, its purpose, its screens, and the data it should store.]\n\n", "## สิ่งที่ต้องการสร้าง\n\n[ระบุชื่อแอป จุดประสงค์ หน้าจอ และข้อมูลที่ต้องเก็บ]\n\n"))
-	prompt.WriteString(text("Build the app described above. Adapt the file names and manifest.json to fit the app.\n\n", "สร้างแอปตามโจทย์และข้อกำหนดด้านล่าง ปรับชื่อ ไฟล์ และ manifest.json ให้ตรงกับงาน\n\n"))
-	prompt.WriteString(text("## Package structure\n\n", "## โครงสร้างแพ็กเกจ\n\n"))
-	fmt.Fprintf(&prompt, "```text\n%s\n```\n\n", g.PackageTree)
-	prompt.WriteString(text("## Example manifest.json\n\n", "## ตัวอย่าง manifest.json\n\n"))
-	fmt.Fprintf(&prompt, "```json\n%s\n```\n", g.Manifest)
-	for _, section := range g.Sections {
-		fmt.Fprintf(&prompt, "\n## %s\n\n", section.Title)
-		for _, item := range section.Items {
-			fmt.Fprintf(&prompt, "- %s\n", item)
-		}
+	text := func(en, th string) string { return locale.Text(language, en, th) }
+	var p strings.Builder
+	p.WriteString(text("# Build a Mini App for HostNow\n\n", "# สร้าง Mini App สำหรับ HostNow\n\n"))
+	p.WriteString(text("Create the complete, working app below. Brackets mark unanswered questions. If the main goal or features are missing, ask me first. State reasonable defaults for minor details.\n\n", "สร้างแอปที่ใช้งานได้จริงตามโจทย์นี้ ข้อความในวงเล็บเหลี่ยมคือช่องที่ยังไม่ได้กรอก หากขาดเป้าหมายหรือฟังก์ชันหลักให้ถามฉันก่อน ส่วนรายละเอียดปลีกย่อยให้เสนอค่าเริ่มต้นและระบุสิ่งที่สมมติไว้\n\n"))
+	p.WriteString(text("## What to build\n", "## สิ่งที่ต้องการสร้าง\n"))
+	p.WriteString(g.Brief)
+	p.WriteString(text(`
+
+## Delivery
+- Return the finished source for every file. If you can attach files, also provide an importable .hnapp (ZIP) or .zip. Otherwise print the file tree, then one complete code block per exact path and packaging steps. No placeholders, omitted files or fictitious download links.
+- Use mobile-friendly HTML, CSS and JavaScript with Thai and English labels. Explain how to import and test on HostNow. Report what you actually tested and what still needs testing.
+- HostNow serves static web files on a single host. Use local, relative asset paths. Ship compiled output only in the package. No separate server, CDN, inline scripts, inline event handlers, eval or external services. Keep secrets and private data out of the package.
+
+## Package structure
+Put manifest.json and public/ at the ZIP root. Skip admin/ unless needed.
+`, `
+
+## สิ่งที่ต้องส่งมอบ
+- ส่งโค้ดครบทุกไฟล์ หากแนบไฟล์ได้ ให้ส่ง .hnapp ที่เป็น ZIP หรือ .zip พร้อมนำเข้าด้วย หากแนบไม่ได้ ให้แสดงผังไฟล์ ตามด้วยโค้ดเต็มแยกตามพาธจริงและวิธีบีบอัด ห้ามละโค้ด ทิ้งฟังก์ชันว่าง หรือสร้างลิงก์ดาวน์โหลดสมมติ
+- ใช้ HTML, CSS และ JavaScript ออกแบบให้ใช้บนมือถือได้สะดวก รองรับภาษาไทยและอังกฤษ อธิบายวิธีนำเข้าและทดสอบใน HostNow แยกผลที่ทดสอบจริงออกจากสิ่งที่ต้องทดสอบเพิ่ม
+- HostNow ให้บริการไฟล์เว็บบนโฮสต์เดียว ใช้พาธสัมพัทธ์ เก็บทรัพยากรในแอปและแพ็กเฉพาะไฟล์ที่พร้อมรัน ห้ามใช้เซิร์ฟเวอร์แยก CDN สคริปต์ฝังใน HTML ตัวจัดการเหตุการณ์แบบ inline, eval หรือบริการภายนอก ห้ามใส่กุญแจลับหรือข้อมูลส่วนตัวในแพ็กเกจ
+
+## โครงสร้างแพ็กเกจ
+วาง manifest.json กับ public/ ที่รากของ ZIP ใส่ admin/ เฉพาะเมื่อจำเป็น
+`))
+	fmt.Fprintf(&p, "\n```text\n%s\n```\n\n", g.PackageTree)
+	p.WriteString(text("## HostNow contract\n", "## ข้อกำหนดของ HostNow\n"))
+	for _, rule := range g.Rules {
+		fmt.Fprintf(&p, "- %s\n", rule)
 	}
-	return prompt.String()
+	p.WriteString(text("\n## Example manifest.json for a survey only\nUse this as a format reference. Replace the ID, name, type, collections and schema for my app. Keep the ID only when updating the same app.\n", "\n## ตัวอย่าง manifest.json สำหรับแบบสอบถามเท่านั้น\nใช้เป็นตัวอย่างรูปแบบ ปรับ ID ชื่อ ประเภท collections และ schema ให้ตรงกับงานที่ฉันต้องการ ใช้ ID เดิมเฉพาะเมื่ออัปเดตแอปเดิม\n"))
+	fmt.Fprintf(&p, "\n```json\n%s\n```\n", g.Manifest)
+	p.WriteString(text("\nVerify manifest validity, paths and offline startup. Test a guest via the Join Link and check the admin view if present. For writes, test retries, access from a second session and invalid input.\n", "\nตรวจ JSON พาธไฟล์ และการเปิดใช้งานแบบออฟไลน์ ทดลองผ่านลิงก์เข้าร่วมของผู้เล่นและหน้าแอดมินถ้ามี หากเขียนข้อมูลให้ทดสอบการส่งซ้ำ การเข้าถึงจากอีกเซสชัน และการกรอกข้อมูลผิด\n"))
+	return p.String()
 }

@@ -158,7 +158,7 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(t('Delete SubApp?', 'ลบ SubApp นี้?')),
+        title: Text(t('Delete Mini App?', 'ลบ Mini App นี้?')),
         content: Text(
           t(
             'Remove "${site.name}" and its local data (store.db)? This cannot be undone.',
@@ -498,7 +498,7 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
                 ),
                 Text(
                   state?.active?.siteName ??
-                      t('Choose a SubApp to host', 'เลือก SubApp ที่ต้องการเปิดโฮสต์'),
+                      t('Choose a Mini App to host', 'เลือก Mini App ที่ต้องการเปิดโฮสต์'),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: HostNowColors.muted),
                 ),
@@ -590,8 +590,8 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
         Row(
           children: [
             Text(
-              t('INSTALLED SUBAPPS (${sites.length})',
-                  'SubApps ที่ติดตั้งแล้ว (${sites.length})'),
+              t('INSTALLED MINI APPS (${sites.length})',
+                  'Mini Apps ที่ติดตั้งแล้ว (${sites.length})'),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -612,7 +612,7 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                t('No SubApps installed yet.', 'ยังไม่มี SubApp ที่ติดตั้ง'),
+                t('No Mini Apps installed yet.', 'ยังไม่มี Mini App ที่ติดตั้ง'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: HostNowColors.muted),
               ),
@@ -676,7 +676,7 @@ class _HostNowHomeScreenState extends State<HostNowHomeScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, color: HostNowColors.muted),
-                        tooltip: t('Delete SubApp', 'ลบ SubApp'),
+                        tooltip: t('Delete Mini App', 'ลบ Mini App'),
                         onPressed: () => _confirmDelete(site),
                       ),
                     ],

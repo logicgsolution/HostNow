@@ -1,40 +1,228 @@
-HostNow รุ่นทดลองใช้บน Windows x64
+﻿HostNow 0.22.0 · Windows x64
+ภาษาไทยอยู่ด้านล่าง / Find “ENGLISH GUIDE” for English
+
+คู่มือภาษาไทย
+=============
+รุ่นทดสอบ EXE ยังไม่มีลายเซ็นผู้เผยแพร่ ตรวจ SHA-256 เทียบกับ SHA256SUMS.txt ก่อนเปิด
+   Get-FileHash -Algorithm SHA256 .\hostnow-0.22.0-windows-amd64.exe
+การทดสอบ 24 ชั่วโมงของรุ่น 0.13.0 หยุดที่ state หลังประมาณ 46 นาที รุ่น 0.22.0 ยังไม่ได้ทดสอบครบ 24 ชั่วโมง
+กรุณาลองเชื่อมต่อและกู้ไฟล์สำรองก่อนใช้งานจริง เก็บ URL แดชบอร์ดและลิงก์แอดมินไว้เป็นส่วนตัว
 
 เริ่มใช้งานครั้งแรก
-1. คลิกขวาที่ไฟล์ ZIP แล้วเลือกแตกไฟล์ทั้งหมด
-2. เปิดโฟลเดอร์ที่แตกแล้วดับเบิลคลิก hostnow.exe โปรแกรมเปิดหน้า Host ในเบราว์เซอร์เริ่มต้น
-3. เมนูเริ่มต้นใช้ภาษาอังกฤษ เลือก English หรือ ไทย ที่แถบด้านบน HostNow จะจำภาษาที่เลือกเมื่อเปิดใหม่
-4. กด Add SubApp เลือก examples\event-survey.zip ตรวจโควต้าและสิทธิ์ แล้วกด Approve & Install
-5. เลือก Event Feedback Survey และโหมดการเชื่อมต่อ แล้วกด HostNow รอให้ QR และ Join Link พร้อมแชร์ ผู้เข้าร่วมเลือกภาษาในแบบสอบถามได้เอง
+1. ดับเบิลคลิก hostnow-0.22.0-windows-amd64.exe หรือ hostnow.exe ในโฟลเดอร์ bin หน้า Dashboard จะเปิดขึ้น อย่าปิดหน้าต่างโปรแกรมระหว่างงาน
+2. เลือก English หรือ ไทย โปรแกรมจะจำภาษากับ Mini App ที่เปิดสำเร็จล่าสุด
+3. การเปิดครั้งแรกในพื้นที่ว่างจะมี Smart Cafe, Live Room, Survey Studio และ Moon Village เท่านั้น การอัปเดตจะเก็บแอปเดิมและข้อมูลไว้
+4. ถ้ามีงานเก่าอยู่ ให้เลือก แอปของฉัน → แอปที่มากับ HostNow แล้วกด ติดตั้ง เพื่อเพิ่มตัวอย่างที่ต้องการ หรือกด นำเข้า เพื่อติดตั้งไฟล์ .zip / .hnapp ของคุณ ตรวจสิทธิ์และ ID ก่อนอนุมัติ
+5. ใช้เมนู ⋯ ท้ายแถวแอปเพื่อตั้งค่า จัดการข้อมูล สำรอง หรือลบแอป
+6. เลือก Wi-Fi เดียวกัน แล้วกด เปิดโฮสต์ เครื่องจะเลือก IP ภายในและพอร์ตให้ แชร์ QR ให้คนที่ใช้เครือข่ายเดียวกัน เมื่อต้องการสลับแอปให้กดหยุดโฮสต์ก่อน
+
+เปิดด่วนและปรับแบรนด์
+• แตะชื่อแอปที่ต้องการ แล้วดูช่องทางเข้าร่วมใต้ชื่อในแผง เปิดด่วน กดปุ่มเล่นท้ายแถวเพื่อใช้ช่องทางที่จำไว้ของแอปนั้น หากเลือกอินเทอร์เน็ต ให้ตรวจและยืนยันลิงก์สาธารณะทุกครั้ง
+• กดดาวเพื่อปักหมุดแอปไว้บนสุด หรือกด ⋯ → เพิ่มทางลัดบนหน้าจอ เมื่อเปิดทางลัดจะมีหน้าตรวจความพร้อม ให้ยืนยันก่อนโฮสต์ หากย้ายไฟล์ EXE ให้ลบทางลัดเดิมแล้วสร้างใหม่
+• กด ออกแบบแบรนด์ เลือกแอป ใส่ชื่อ โลโก้ รูปปก สีและข้อความ ดูตัวอย่างหน้าต้อนรับและป้าย QR ก่อนบันทึก เลือกปิดหน้าต้อนรับได้ เมื่อต้องการเปลี่ยนให้หยุดโฮสต์ก่อน
+• การปักหมุด แบรนด์และช่องทางที่จำไว้เป็นของเครื่องนี้เท่านั้น การย้ายด้วย .hnapp หรือ .hnbak ต้องตั้งค่าเหล่านี้ใหม่ที่ปลายทาง
+• เมื่อเปิดโฮสต์แล้ว ดูจำนวนผู้เข้าร่วม ระยะเวลา พื้นที่ว่าง และเวลาสำรองล่าสุดได้จากหน้าจอเดียว แตะ รายละเอียดโฮสต์ เพื่อดูเหตุการณ์ล่าสุด
+
+ตรวจเครื่องและเตรียมสำเนา
+• เลือกแอปแล้วกด สถานะเครื่อง Smart Connection จะแนะนำ Wi-Fi ส่วนตัว อินเทอร์เน็ต หรือการทดลองในเครื่องตามสภาพเครือข่าย เจ้าของเลือกเองก่อนแชร์ผ่านอินเทอร์เน็ต
+• ดูแบตเตอรี่ พื้นที่ว่าง และโควตาข้อมูลแอปก่อนเริ่ม ถ้าเครื่องไม่รายงานแบตเตอรี่ ระบบจะแสดงว่าไม่มีข้อมูล ทดสอบสแกนจากอีกเครื่องก่อนรับผู้ร่วมงาน
+• กด สถานะเครื่อง หรือ รายละเอียดโฮสต์ แล้วเลือก ดูรายงานระบบ เพื่อดูเหตุการณ์ล่าสุดในโปรแกรมและคัดลอกรายงานโดยไม่รวมลิงก์ห้องหรือข้อมูลลูกค้า
+• ในประวัติสำเนา กด ตรวจสอบ เพื่อทดสอบกู้ในพื้นที่ชั่วคราวได้แม้ยังเปิดร้านอยู่ ระบบตรวจสำเนาในเครื่องใหม่ก่อนตัดชุดเก่าทุกครั้ง
+• เมื่อวัดพื้นที่ได้ การตรวจสำเนาต้องเหลืออย่างน้อย 182 MiB บวกสองเท่าของขนาดไฟล์ที่เข้ารหัส หากตรวจไม่ผ่านให้เก็บต้นฉบับไว้ ตรวจพื้นที่ว่าง และลองสำเนาก่อนหน้า
+• กด สำรองล่าสุด เพื่อเปิดหน้าสำรองอัตโนมัติ เลือกเมื่อหยุดโฮสต์หรือทุก 5 นาที 15 นาที หรือ 1 ชั่วโมง กำหนดให้เก็บ 3, 5 หรือ 10 ชุดแล้วกด บันทึก ตั้งแยกแต่ละแอป ค่าเริ่มต้นปิดไว้
+• หากตั้งเวลาไว้ ระบบสำรองระหว่างเปิดโฮสต์และเมื่อหยุดตามปกติ กด สำรองตอนนี้ ได้ด้วย ตรวจวันเวลาในประวัติ กด กู้คืน แล้วอนุมัติเพื่อสร้างแอปสำเนา กุญแจอยู่กับข้อมูล HostNow ในเครื่อง การลบแอปจะลบสำเนาอัตโนมัติด้วย ควรเก็บไฟล์ .hnbak ที่ตั้งรหัสผ่านเองไว้อีกเครื่อง
+• หากโปรแกรมปิดผิดปกติ เปิด HostNow ด้วยโฟลเดอร์ข้อมูลเดิม เลือกช่องทางเข้าร่วมแล้วกด กู้รอบเดิม ตรวจรายละเอียดและยืนยัน ข้อมูลที่บันทึกไว้ยังอยู่ ผู้ร่วมงานต้องสแกน QR ใหม่ หากเลือก ไม่กู้รอบนี้ การเริ่มรอบใหม่อาจล้างข้อมูลที่เก็บเฉพาะรอบ
+
+เมื่อเครือข่ายหลุด
+• ในโหมด IP อัตโนมัติ โปรแกรมจะรอ LAN ส่วนตัวและเปิดลิงก์ใหม่ภายในรอบเดิม ให้ผู้เข้าร่วมสแกน QR ใหม่เมื่อพร้อม หากเคยส่งคำตอบหรือออเดอร์ไปแล้ว ให้ตรวจรายการกับเจ้าของงานก่อนส่งซ้ำ
+• ถ้าระบุ IP เอง โปรแกรมจะรอ IP นั้นกลับมา หากเลือกทดลองในเครื่องนี้ ระบบจะไม่เปิดให้เครื่องอื่นเข้ามาโดยอัตโนมัติ
+• การกู้เครือข่ายทำงานเมื่อโปรแกรมและรอบโฮสต์ยังเปิดอยู่ หากปิดโปรแกรม ให้เปิดใหม่และเริ่มงานเอง
+
+การตรวจและย้อนรุ่น
+• หน้าตรวจสิทธิ์มีรายงานตรวจเบื้องต้น คัดลอกไปให้ AI ช่วยแก้ได้ ตรวจโค้ดและทดสอบก่อนใช้งานจริง
+• ก่อนอัปเดต ระบบบันทึกและตรวจสำเนาในเครื่องแยก 3 ชุดล่าสุดแม้ปิดตารางไว้ หยุดโฮสต์แล้วเปิด สำรองล่าสุด → ย้อนรุ่น เพื่อเปลี่ยนไฟล์และคงข้อมูลปัจจุบัน ตรวจสิทธิ์และรายการที่จะล้างก่อนยืนยัน เลือก กู้สำเนา หากต้องการข้อมูลเก่าด้วย
+• เมื่อเชื่อมต่อไม่ได้ ให้ลองอีกครั้งที่หน้าเดิม หากที่อยู่เปลี่ยน ให้เจ้าของแชร์ลิงก์หรือ QR ล่าสุด
+
+แชร์ไฟล์และสร้างแอป
+1. กด แชร์แอป เลือกแอปแล้วบันทึก .hnapp เพื่อส่งต่อ ผู้รับกด นำเข้า ตรวจชื่อและสิทธิ์ก่อนติดตั้ง นามสกุล .hnf ใช้ได้เมื่อภายในเป็นแพ็กเกจ HostNow ที่ถูกต้อง
+2. กด คู่มือสร้างแอป เลือกไทยหรืออังกฤษ กรอกโจทย์หรือเว้นว่างแล้วคัดลอกพรอมป์ต์ให้ AI ที่เลือก หรือดู โครงสร้างและ API เพื่อเขียนเอง
+3. ตรวจไฟล์ จัด manifest.json กับ public/ ไว้ที่ราก ZIP เพิ่ม admin/ หากจำเป็น กด นำเข้า ตรวจ ID และสิทธิ์ก่อนอนุมัติ แล้วเปิดโฮสต์ทดสอบ
+4. แอปที่มากับ HostNow จะแสดงข้างใต้รายการเฉพาะเมื่อมีแอปขาดหรือมีรุ่นที่อัปเดตได้ ส่วนไฟล์ .hnapp ใช้แชร์เฉพาะแอป ไฟล์นี้มีหน้าเว็บและการตั้งค่าในแพ็กเกจ ตรวจเนื้อหาก่อนแจก ไม่ต้องใช้กุญแจลงนามของ HostNow และไม่ควรส่งไฟล์สำรอง .hnbak ให้ผู้ใช้ทั่วไป
+
+ย้ายแอปพร้อมข้อมูลระหว่างเครื่อง
+1. หยุดโฮสต์ แล้วเปิด สำรองและกู้คืน → สำรอง เลือกแอป ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษรและยืนยัน บันทึกไฟล์ .hnbak
+2. คัดลอกไฟล์ไปยังเครื่องปลายทาง เก็บรหัสผ่านแยกจากไฟล์ เปิด HostNow รุ่นที่รองรับ แล้วเลือก สำรองและกู้คืน → กู้คืน
+3. เลือกไฟล์และกรอกรหัสผ่าน ตรวจชื่อ ID จำนวนข้อมูล และสิทธิ์ก่อนอนุมัติ ถ้ามี ID นี้แล้วจะสร้างสำเนา (copy) แยกต่างหาก ตรวจข้อมูลทุกรอบบนปลายทางก่อนลบข้อมูลที่ต้นทาง
+4. สำรองทีละแอป รหัสผ่านที่ลืมไม่สามารถกู้คืนได้ การเปิดห้องใหม่ให้ใช้ QR ของเครื่องปลายทาง
+
+คาเฟ่จากรุ่นก่อน
+Smart Cafe รุ่น 4 ใช้ ID smart-cafe แยกจาก hello-site เดิม รายการและการตั้งค่าเก่าจะอยู่ในแอปเดิม กรุณาส่งออกเก็บไว้ก่อนเปลี่ยน ข้อมูลจะไม่ถูกย้ายข้ามร้านอัตโนมัติ
+ร้านรุ่น 3 ให้หยุดโฮสต์ก่อนแล้วสำรอง .hnbak เข้า แอปของฉัน → แอปที่มากับ HostNow → Smart Cafe → ตรวจอัปเดต ตรวจสิทธิ์และอนุมัติ
+เลือกแอดมินแอป → ตั้งค่าร้าน → ช่องเลขโต๊ะเมื่อทานที่ร้าน เลือกซ่อน กรอกตามต้องการ หรือบังคับ แล้วบันทึก ค่าเริ่มต้นให้กรอกตามต้องการ กลับบ้านข้ามเลขโต๊ะเสมอ
+ที่หน้าโต๊ะ สร้าง QR ใหม่เมื่อลิงก์เปลี่ยน ที่หน้าครัว กดรับเงินหลังตรวจเงินสดหรือเงินโอนเข้าร้านจริงเท่านั้น
+กดส่งมอบเพื่อปิดงานครัว ยอดเงินรับจริงดูที่รายงาน การชำระพร้อมเพย์เป็นการยืนยันโดยร้าน
+หากต้องการข้อมูลดิบทุกสถานะ ให้เลือก Manage Data → orders → All Runs → Download CSV หรือ JSON
 
 เลือกโหมดให้ตรงกับเครือข่าย
+• LAN ใช้ HTTP เลือกเครือข่ายที่ไว้ใจได้และอนุญาตให้ลูกข่ายเชื่อมถึงกัน
 • LAN Direct ให้มือถือและเครื่องโฮสต์อยู่ใน Wi-Fi หรือ LAN เดียวกัน สแกน QR หรือเปิด Join Link จากแดชบอร์ด
-• Cloudflare Tunnel ให้ติดตั้ง cloudflared บนเครื่องโฮสต์และตรวจว่า cloudflared --version รันได้ใน PowerShell เปิด HostNow ใหม่ แล้วเลือกโหมด Tunnel ลิงก์สำหรับผู้เข้าร่วมเป็นชื่อโดเมน HTTPS ใต้ trycloudflare.com
+• อินเทอร์เน็ตผ่าน Cloudflare Tunnel ใช้ลิงก์สาธารณะชั่วคราว ให้ติดตั้ง cloudflared บนเครื่องโฮสต์และตรวจว่า cloudflared --version รันได้ใน PowerShell เปิด HostNow ใหม่ แล้วเลือกโหมด Tunnel ลิงก์สำหรับผู้เข้าร่วมเป็นชื่อโดเมน HTTPS ใต้ trycloudflare.com
 • หน้าดาวน์โหลด cloudflared ของ Cloudflare
   https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/#windows
 
-ดูและปรับข้อมูล SubApp
-• ใช้ Details & Logs → Manage & Export Data เพื่อดูคำตอบและดาวน์โหลด CSV/JSON กด Freeze เพื่อพักการรับคำตอบใหม่ เจ้าของเครื่องยังอ่านและส่งออกตามสิทธิ์ได้
-• กด Stop แล้วเลือกไซต์จากรายการ กด SubApp Settings เพื่อดูสรุปหรือแก้ manifest.json กด Review Changes อ่านโควต้าและสิทธิ์ที่แสดง แล้วกด Save Settings
-• กด SubApp Guide ที่แถบบนเพื่อดูโครงสร้าง ZIP และคัดลอกพรอมป์กับ manifest.json ตัวอย่างตามภาษาที่เลือก
-• หากเคยติดตั้งแบบสอบถามตัวอย่าง ให้เลือก ZIP รุ่นใหม่ผ่าน Add SubApp และตรวจผล Safe Update ก่อนกด Approve & Install ระบบเก็บคำตอบชุดเดิมไว้
+ดูและปรับข้อมูล Mini App
+• ใช้ Host details → Manage & Export Data เพื่อดูคำตอบและดาวน์โหลด CSV/JSON กด Freeze เพื่อพักการรับคำตอบใหม่ เจ้าของเครื่องยังอ่านและส่งออกตามสิทธิ์ได้
+• กด Stop แล้วเลือกไซต์จากรายการ กด Mini App Settings เพื่อดูสรุปหรือแก้ manifest.json กด Review Changes อ่านโควต้าและสิทธิ์ที่แสดง แล้วกด Save Settings
+• กด Mini App Guide ที่แถบบนเพื่อดูโครงสร้าง ZIP และคัดลอกพรอมป์กับ manifest.json ตัวอย่างตามภาษาที่เลือก
+• หากเคยติดตั้งแบบสอบถามตัวอย่าง ให้เลือก ZIP รุ่นใหม่ผ่าน Import และตรวจผล Safe Update ก่อนกด Approve & Install ระบบเก็บคำตอบชุดเดิมไว้
 
-ลองดูจำนวนผู้เข้าร่วมออนไลน์
-1. กด Add SubApp เลือก examples\live-presence.zip แล้วตรวจการตั้งค่า WebSocket ก่อนกด Approve & Install
-2. เลือก Live Room แล้วกด HostNow ให้ผู้เข้าร่วมเปิด Join Link จากคนละเบราว์เซอร์หรือเครื่อง
-3. ดู Online now บนหน้า Host และหน้า Live Room ตัวเลขเปลี่ยนเมื่อเข้าหรือออกจากห้อง เปิดหลายแท็บด้วยเซสชันเดียวกันจะนับหนึ่งคน
+เล่น Moon Village
+1. หากยังไม่มีแอป ให้หยุดโฮสต์แล้วไปที่ แอปของฉัน → แอปที่มากับ HostNow → Moon Village → ติดตั้ง หรือเปิด moon-village-1.2.0.hnapp หากมีรุ่น 1.0 หรือ 1.1 ให้เลือกตรวจอัปเดต แล้วยืนยัน สำรับที่เคยบันทึกยังอยู่
+2. เปิดโฮสต์ → แอดมินแอป → อนุมัติและเปิด เลือก Classic ถ้ามีคนดำเนินเกมเอง หรือ Auto ให้ระบบจับเวลาและตัดสินผล ผู้จัดกดร่วมเป็นผู้เล่นได้ใน Auto
+3. แชร์ QR ให้เพื่อน 4–24 คนรวมคนจัดที่ร่วมเล่น ตั้งชื่อ เลือกหน้ากากแล้วเข้าวง กดจัดให้พอดีหรือเพิ่มไพ่ได้ถึง 48 ใบ แตะชื่อบทบาทเพื่ออ่านคำอธิบาย กด บันทึก ครั้งเดียว ระบบตั้งชื่อให้ เปิด สำรับของฉัน เพื่อดูจำนวนและเลือกใช้ซ้ำ
+4. กดสับและแจก ให้แต่ละคนหยิบไพ่ใบเดียว ไพ่ส่วนเกินยังคว่ำอยู่ ผู้เล่นเห็นเฉพาะไพ่ตัวเองแม้จบเกม ผู้จัดที่ไม่ได้ลงเล่นเปิดผังบทบาทได้ หากหลุดให้กลับด้วยเซสชันเดิม หยุดโฮสต์แล้วรอบปัจจุบันจบ สำรับที่บันทึกยังอยู่
 
-ลองเล่น Party Quiz
-1. กด Add SubApp แล้วเลือก examples\party-quiz.zip ตรวจสิทธิ์และกด Approve & Install หากติดตั้ง Party Quiz ไว้แล้ว ให้กด Stop ก่อนเลือก ZIP รุ่นใหม่เพื่อ Safe Update
-2. เปิด Party Quiz แล้วแชร์ Join Link ให้ผู้เล่น ใช้ LAN ใน Wi-Fi เดียวกันหรือ Cloudflare ผ่านชื่อโดเมน HTTPS
-3. กด App Admin บนหน้า Host (หรือกด Open as Guest หากต้องการร่วมเล่นแบบคนทั่วไป) ตรวจสิทธิ์แล้วกด Approve & Open กรอกคำถาม ตัวเลือก และเฉลย จากนั้นกด Start Round
-4. ผู้เล่นตอบจากหน้า Join Link คำตอบแรกของ Session ในรอบเดียวกันยังคงอยู่เมื่อรีเฟรชหรือเปิดหลายแท็บ กด End Round & Show Results จากหน้าคุมเกมเพื่อประกาศผล หาก Tunnel กลับมาด้วยโดเมนใหม่ ให้แชร์ QR ใหม่จากหน้า Host
+สร้างแบบสอบถามด้วย Survey Studio
+1. หากยังไม่มี ให้หยุดโฮสต์แล้วติดตั้ง Survey Studio จาก แอปของฉัน → แอปที่มากับ HostNow หรือเปิด survey-studio-1.0.0.hnapp หากมี Event Feedback Survey อยู่แล้ว แอปและคำตอบเดิมยังอยู่
+2. เลือก Survey Studio → เปิดโฮสต์ → แอดมินแอป → อนุมัติและเปิด เริ่มจากหน้าว่างหรือตัวอย่าง บันทึกร่างก่อนออก ลองตอบในหน้าตัวอย่างได้โดยไม่บันทึกผล
+3. กดเปิดรับคำตอบและยืนยัน แชร์ QR จากแดชบอร์ด เปิดรับได้ทีละแบบ ให้โฮสต์ทำงานต่อ ผู้ตอบส่งได้ครั้งเดียวต่อแบบต่อเซสชันในแต่ละรอบ
+4. ดูผลตอบกลับ → ภาพรวมหรือทีละคำตอบ กด CSV เพื่อดาวน์โหลด ปิดรับคำตอบเพื่อหยุดรับชั่วคราว ทำสำเนาเพื่อแก้ไขคำถามโดยแยกผลชุดใหม่
+
+เล่น Live Room 3.1
+1. เลือก Live Room ถ้าเคยติดตั้งรุ่น 1, 2 หรือ 3.0 ให้หยุดโฮสต์แล้วไปที่ แอปของฉัน → แอปที่มากับ HostNow → Live Room → ตรวจอัปเดต → อนุมัติและติดตั้ง
+2. กดเปิดโฮสต์แล้วแชร์ QR สำหรับผู้เล่น ตั้งชื่อเล่นและเลือกตัวละครได้ 24 แบบ แชทอยู่ที่เครื่องโฮสต์ สมาชิกเห็น 150 ข้อความล่าสุดและเปิดอ่านย้อนหลังได้ทีละ 50 ข้อความ
+3. เปิดแอดมินแอป บนมือถือเลือก คุมเกม สร้างคำถามหรือโหวต 2–4 ตัวเลือก ตั้งเวลา 5–120 วินาที บันทึกในคลังแล้วกด ส่งเข้าห้อง
+4. นับคำตอบแรกของแต่ละเซสชัน ตอบทันได้ 10 แต้ม ตอบถูกเพิ่ม 90 แต้ม มีโบนัสความเร็วสูงสุด 50 แต้มเมื่อถูก โหวตไม่มีคะแนน
+5. หยุดโฮสต์แล้วกลับมาเปิดต่อได้ แชทและคะแนนยังอยู่ อันดับ → คะแนนสะสม รวมคำถามเดี่ยวและทุกชุดเกม ผู้เล่นต้องใช้รหัสเดิมเพื่อสะสมต่อ
+6. ในแอดมินแอป → แชท → จัดการห้อง เลือกลบแชททั้งหมด ยุติห้องเพื่อลบแชทและปิดรับผู้เล่น หรือลบคะแนนทั้งหมดเพื่อล้างเฉพาะคะแนนและประวัติเกม การลบไม่มีผลกับไฟล์สำรองเดิม
+7. หลังอัปเดต คะแนนรุ่นเก่าอยู่ใน อันดับ → ย้อนหลัง แชทชั่วคราวรุ่นก่อนเรียกกลับไม่ได้
+
+การแข่งขันและการกู้เกม
+• แอดมินแอป → สร้างชุดเกม → เลือกคำถามจากคลัง → บันทึกชุดเกม → เปิดห้องรอ ผู้เล่นกดพร้อม แล้วแอดมินเริ่มเกมได้
+• เล่นต่ออัตโนมัติหลังเฉลย 5 วินาทีได้ เลือกโบนัสตอบถูกติดกัน ข้อลับสองเท่า หรือปิดโบนัสความเร็วได้
+• เลือก พักเกม เพื่อหยุดนาฬิกา ปุ่มพักรับข้อมูลบนแดชบอร์ดใช้ระงับการเขียนข้อมูล
+• กด จอใหญ่ → เปิดแท็บใหม่ บนแดชบอร์ด เพื่อฉายคำถามและอันดับ แยกจากหน้าแอดมินและแชท
+• ผู้เล่นแตะชื่อบนหน้าแชทเพื่อเก็บรหัสไว้เป็นส่วนตัว ถ้าหลุดให้ปิดแท็บเก่า สแกน QR ใหม่ กด มีรหัสกลับเข้าเล่น
+• เมื่อกู้รอบค้าง เกมจะพักรอผู้จัดให้เล่นต่อ คำตอบที่รับแล้วถูกล็อก โหวตที่ค้างต้องโหวตใหม่ รหัสใช้ได้หลังเปิดโฮสต์ใหม่
 
 สำรองและทดลองกู้คืนข้อมูล
 1. กด Stop และปิดโปรแกรม HostNow ให้เรียบร้อย
 2. พิมพ์ %LOCALAPPDATA%\HostNow ในแถบที่อยู่ของ File Explorer แล้วคัดลอกทั้งโฟลเดอร์ HostNow ไปยังที่เก็บสำรอง หากเปิดด้วย --data-dir ให้คัดลอกโฟลเดอร์ที่ระบุไว้ตอนเปิด
-3. คัดลอกไฟล์สำรองไปยังโฟลเดอร์ทดสอบแยก เปิด PowerShell ในโฟลเดอร์ที่มี hostnow.exe แล้วรันโดยเปลี่ยนพาธตัวอย่างเป็นพาธที่คัดลอกไว้
-   .\hostnow.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
+3. คัดลอกไฟล์สำรองไปยังโฟลเดอร์ทดสอบแยก เปิด PowerShell ในโฟลเดอร์ที่มีไฟล์ EXE แล้วรันโดยเปลี่ยนพาธตัวอย่างเป็นพาธที่คัดลอกไว้
+   .\hostnow-0.22.0-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
 4. ตรวจรายการไซต์และจำนวนคำตอบในเมนู Manage Data แล้วลองส่งออก CSV/JSON จากชุดกู้คืน
 
-ตรวจ SHA-256 ของไฟล์ในแพ็กเกจได้จาก SHA256SUMS.txt
+ตรวจว่าไฟล์ที่กู้เปิดได้และจำนวนรายการตรงกันก่อนย้ายหรือลบข้อมูลต้นทาง
+
+ENGLISH GUIDE
+=============
+HostNow 0.22.0 · Windows x64
+
+This Pilot EXE has no publisher signature. Check the SHA-256 against SHA256SUMS.txt before opening.
+   Get-FileHash -Algorithm SHA256 .\hostnow-0.22.0-windows-amd64.exe
+The 0.13.0 Windows soak test stopped in state after about 46 minutes. A full 24-hour run remains unverified on 0.22.0.
+Rehearse joining and restoring data before an event. Keep dashboard and admin links private.
+
+First launch
+1. Open hostnow-0.22.0-windows-amd64.exe or bin\hostnow.exe. The dashboard opens. Keep the host process running throughout the event.
+2. Select English or Thai. HostNow remembers your language and last successful app.
+3. A fresh library includes Smart Cafe, Live Room, Survey Studio and Moon Village. Updating keeps existing apps and their data.
+4. On an existing installation use My apps → Included apps to install missing apps. To install a .zip or .hnapp choose Import and check the ID and permissions before approving.
+5. Open ⋯ at the end of an app row for settings, data, backups or removal.
+6. Choose Same Wi-Fi and press Start hosting. HostNow selects the private address and port. Show the guest QR to people on the same network. Press Stop before switching apps.
+
+Quick launch and branding
+• Select an app and check the connection in Quick launch. Use the play icon to reuse that app’s saved mode. Internet mode always asks you to confirm the public link.
+• Star an app to pin it or use ⋯ → Add device shortcut. Confirm readiness before hosting from a shortcut. Recreate the shortcut after moving the EXE.
+• Open Branding and select an app. Edit its name, logo, cover, color and message. Preview the QR poster and optional welcome page. Stop the host before editing.
+• Pins, branding and saved connection choices stay on this device. Set them again after a .hnapp or .hnbak transfer.
+• While hosting, check guest count, duration, free space and last backup. Open Host details for recent events.
+
+Health and recovery
+• Select the app and open Device health. Smart Connection suggests private Wi-Fi, Internet or a local rehearsal. You decide when to share over the Internet.
+• Check battery, free space and data quota. Battery may be unavailable. Test the QR from a second device.
+• Open Device health or Host details → View diagnostics. Copy the report before closing. It omits room links and customer data.
+• Under Local history choose Verify to try a restore in temporary storage while the shop stays open. New local copies are tested before older copies are removed.
+• When measurable, verification requires at least 182 MiB plus twice the encrypted file size free. If it fails keep the original, check space and try an earlier copy.
+• Open Last backup. Select normal stop only, every 5 minutes, every 15 minutes or hourly. Keep 3, 5 or 10 copies and save. Scheduling starts off for each app.
+• Timed backups run while hosting and again on normal stop. Back up now also works on demand. Check the timestamp. Stop hosting before Restore and approve the separate copy. The local key stays with HostNow data. Deleting the app also deletes its local backups. Keep a password-protected .hnbak elsewhere.
+• After an unexpected exit reopen the same data directory, choose a connection and select Resume. Review and confirm. Saved data remains. Guests need a new QR. If you dismiss recovery, starting another run may clear per-run data.
+
+If the network drops
+• Automatic IP waits for private LAN and issues a fresh link within the same run. Share the latest QR. Check whether an order or response arrived before sending it again.
+• A pinned address waits for that IP. This device only stays local.
+• Network recovery needs a running host process and active run. If the program closes, reopen it and resume or start the host yourself.
+
+Inspection and rollback
+• Review static checks before import. You can copy the findings for your AI. Review and test the app before use.
+• Three verified pre-update backups are kept separately, even with scheduled backups off. Stop hosting, then open Last backup → Revert app for code and settings with current data. Review permissions and any data clearing first. Use Restore copy for historical data.
+• Retry on the current page after a disconnection. If the address changes, ask the host for the new link or QR.
+
+Sharing files and creating apps
+1. Select Share app and save a .hnapp for others. Recipients choose Import and review permissions. A .hnf file must contain a valid HostNow app package.
+2. Open App guide in Thai or English. Describe your needs or leave the fields blank and copy the prompt into your preferred AI tool. Use Files & API to write the app yourself.
+3. Review the files. ZIP manifest.json and public/ at the root, plus admin/ if needed. Select Import, check the ID and permissions, approve and start hosting to test.
+4. Included apps appears below your library only for missing apps or supported updates. Share the .hnapp file only. Check packaged files and defaults before sharing. You need no HostNow signing key. Keep .hnbak files private.
+
+Transfer an app with its data
+1. Stop hosting. Choose Backup & restore → Back up. Select the app and confirm a password of at least eight characters. Save the .hnbak.
+2. Copy the file to a compatible device. Keep the password separate. Choose Backup & restore → Restore.
+3. Select the file and enter the password. Confirm the name, ID, count and permissions. An existing ID creates a separate (copy). Check every run on the destination before deleting source data.
+4. Move one app at a time. Lost passwords cannot be recovered. Use the destination’s new QR.
+
+Older Smart Cafe shops
+Smart Cafe 4 uses smart-cafe. Orders and settings under the legacy hello-site ID remain in the old app. Export them before switching. There is no automatic cross-shop migration.
+For version 3 stop hosting, save a .hnbak, then select My apps → Included apps → Smart Cafe → Review update and approve the permissions.
+Open App Admin → ตั้งค่าร้าน (Shop settings) → ช่องเลขโต๊ะเมื่อทานที่ร้าน (Dine-in table field). Choose hidden, optional (default) or required, then save. Takeaway always skips the table.
+Create fresh table QR codes when the link changes. Record payment only after checking the cash or transfer.
+Handing over an order closes the kitchen task. Reports show confirmed receipts. Staff verify PromptPay manually.
+For all raw records, use Manage data → orders → All Runs and download CSV or JSON.
+
+Choosing a connection
+• LAN uses HTTP. Use a trusted network that permits communication between clients.
+• LAN Direct requires guests and host on the same Wi-Fi or LAN. Use the QR or Join Link.
+• Internet uses a temporary public Cloudflare Tunnel. Install cloudflared and check cloudflared --version in PowerShell. Reopen HostNow and select Internet. Guests get an HTTPS address under trycloudflare.com.
+• Cloudflare download page
+  https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/#windows
+
+Manage Mini App data
+• Host details → Manage & Export Data shows responses and offers CSV or JSON. Freeze pauses new Store writes. The owner can still read and export according to permissions.
+• Stop and select the app. Use Mini App Settings to inspect or edit manifest.json. Select Review Changes, check limits and permissions, then Save Settings.
+• The Mini App Guide includes ZIP structure, prompts and sample manifests in the selected language.
+• To update an existing sample survey, import its new ZIP. Review the safe update before approving installation with existing responses.
+
+Play Moon Village
+1. If needed, stop hosting and install Moon Village from My apps → Included apps or open moon-village-1.2.0.hnapp. For v1.0 or v1.1 choose Review update and approve it. Saved decks carry over.
+2. Start hosting → App Admin → Approve & Open. In Classic the organizer narrates. Auto runs the clock and decides the outcome. Select Join as player in Auto to play as the organizer.
+3. Share the QR. Seat 4–24 players including any playing host. Each chooses a name and a mask. Auto-fit the deck or add spare cards up to 48 in total. Tap any role for instructions. Tap Save once. Deck names are automatic. My decks shows the count and saved cards.
+4. Select Shuffle & deal. Each player draws once. Spares stay hidden. Players can see only their own card, even at the end. Only a non-playing organizer may open the role map. Reconnect with the same session. Stopping the host ends the round. Saved decks remain.
+
+Create a survey with Survey Studio
+1. If missing, stop hosting and install Survey Studio from My apps → Included apps or open survey-studio-1.0.0.hnapp. Existing Event Feedback Survey installations and data remain separate.
+2. Choose Survey Studio → Start hosting → App Admin → Approve & Open. Start blank or use a template. Save a draft before leaving. Preview submissions are discarded.
+3. Select Open survey, confirm and share the dashboard QR. Keep the host running. One survey can be open at a time. Each session may respond once per survey per run.
+4. Use Results → Summary or Individual. Select CSV to download. Close survey pauses collection. Duplicate a published survey to edit questions and collect new results separately.
+
+Play Live Room 3.1
+1. Select Live Room. For an existing v1, v2 or v3.0 installation, stop hosting, then use My apps → Included apps → Live Room → Review update → Approve & Install.
+2. Start hosting and share the guest QR. Pick a nickname and one of 24 characters. The host saves chat. Members see the latest 150 messages and can load earlier pages of 50.
+3. Open App Admin. On a phone, tap Host. Save a quiz or poll with 2–4 choices and a 5–120 second timer, then select Launch.
+4. Only the first answer per session counts. Earn 10 points for answering in time, 90 more for a correct answer and up to 50 for speed. Polls do not affect scores.
+5. Stop keeps chat and scores. Scores → All time includes single quizzes and every game. Use the same player code to keep adding points.
+6. Open App Admin → Chat → Manage room. Clear chat removes messages. End room clears chat and closes the room until reopened. Delete all scores clears points and game history only. Existing backups are unchanged.
+7. Earlier scores remain under Scores → History after upgrading. The prior version’s temporary chat cannot be recovered.
+
+Competitions and recovery
+• App Admin → New game set → add items from the bank → Save set → Open lobby. Players mark themselves ready. Select Start game.
+• Choose auto play five seconds after reveal, a correct streak bonus, mystery questions worth double, or disable the speed bonus.
+• Pause stops the game clock. Dashboard Freeze prevents writes to storage.
+• Select Projector → Open in New Tab from the dashboard for a separate audience display with no admin controls or chat.
+• Tap your name in Chat and keep your code private. Close old tabs, scan the current QR and select Rejoin with code if needed.
+• An interrupted quiz resumes paused with accepted answers locked. Repeat unfinished polls. Player codes survive Stop.
+
+Test a complete Windows data directory copy
+1. Stop hosting and exit HostNow completely.
+2. In File Explorer open %LOCALAPPDATA%\HostNow and copy the whole directory to backup storage. If you set --data-dir, copy that directory instead.
+3. Make a separate test copy of the backup. In PowerShell beside the EXE, replace the sample directory with the test copy’s location.
+   .\hostnow-0.22.0-windows-amd64.exe --data-dir "D:\HostNow-Restore-Test" ui --port 0 --open
+4. Check installed apps and record counts in Manage data. Try a CSV or JSON export. Confirm that restored files and counts match before moving or deleting the source.

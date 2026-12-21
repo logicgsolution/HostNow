@@ -14,7 +14,9 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,14 +28,17 @@ import (
 	"hostnow/core/internal/engine"
 	"hostnow/core/internal/importer"
 	"hostnow/core/internal/locale"
-	"hostnow/core/internal/manifest"
 	"hostnow/core/internal/registry"
+	"hostnow/core/internal/starter"
 	"hostnow/core/internal/storage"
 	"hostnow/core/internal/tunnel"
 )
 
-//go:embed ui/*
+//go:embed ui/*.css ui/*.js ui/*.json ui/*.svg ui/*.woff2 ui/*.txt
 var uiFiles embed.FS
+
+//go:embed ui/index.html
+var dashboardHTML string
 
 const (
 	HeaderSystemToken = "X-HostNow-System-Token"
@@ -73,10 +78,13 @@ type Server struct {
 	listener    net.Listener
 	addr        string
 
-	mu           sync.Mutex
-	closing      bool
-	previews     map[string]*pendingPreview
-	previewSlots chan struct{}
+	catalog       dashboardCatalog
+	mu            sync.Mutex
+	closing       bool
+	previews      map[string]*pendingPreview
+	previewSlots  chan struct{}
+	downloads     map[string]*pendingDownload
+	transferSlots chan struct{}
 }
 
 func NewServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, port int) (*Server, error) {
@@ -95,15 +103,17 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	sysToken := base64.RawURLEncoding.EncodeToString(b)
 
 	s := &Server{
-		paths:        paths,
-		reg:          reg,
-		eng:          eng,
-		im:           importer.New(paths, reg),
-		systemToken:  sysToken,
-		appKey:       appKey,
-		launchKey:    launchKey,
-		previews:     make(map[string]*pendingPreview),
-		previewSlots: make(chan struct{}, maxImportPreviews),
+		paths:         paths,
+		reg:           reg,
+		eng:           eng,
+		im:            importer.New(paths, reg),
+		systemToken:   sysToken,
+		appKey:        appKey,
+		launchKey:     launchKey,
+		previews:      make(map[string]*pendingPreview),
+		previewSlots:  make(chan struct{}, maxImportPreviews),
+		downloads:     make(map[string]*pendingDownload),
+		transferSlots: make(chan struct{}, 2),
 	}
 
 	mux := http.NewServeMux()
@@ -120,7 +130,22 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	})
 
 	// System Control API (requires X-HostNow-System-Token)
+	for _, pattern := range []string{"GET /api/admin/brand/{site}", "PUT /api/admin/brand/{site}", "DELETE /api/admin/brand/{site}", "PUT /api/admin/pin/{site}", "POST /api/admin/shortcut/{site}"} {
+		mux.HandleFunc(pattern, s.requireToken(s.handleProfile))
+	}
 	mux.HandleFunc("/api/admin/state", s.requireToken(s.handleState))
+	mux.HandleFunc("GET /api/admin/diagnostics", s.requireToken(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, s.eng.Diagnostics())
+	}))
+	mux.HandleFunc("POST /api/admin/recovery/dismiss", s.requireToken(s.handleDismiss))
+	mux.HandleFunc("GET /api/admin/backup/{site}", s.requireToken(s.handleBackup))
+	mux.HandleFunc("PUT /api/admin/backup/{site}", s.requireToken(s.handleBackup))
+	mux.HandleFunc("POST /api/admin/backup/{site}", s.requireToken(s.handleBackup))
+	mux.HandleFunc("DELETE /api/admin/backup/{site}/{point}", s.requireToken(s.handleBackup))
+	mux.HandleFunc("POST /api/admin/backup/{site}/{point}/rollback", s.requireToken(s.handleImportStage))
+	mux.HandleFunc("POST /api/admin/backup/{site}/{point}/restore", s.requireToken(s.handleImportStage))
+	mux.HandleFunc("POST /api/admin/backup/{site}/{point}/verify", s.requireToken(s.handleVerifyBackup))
 	mux.HandleFunc("/api/admin/start", s.requireToken(s.handleStart))
 	mux.HandleFunc("POST /api/admin/gm/open", s.requireToken(s.handleOpenGameMaster))
 	mux.HandleFunc("/api/admin/stop", s.requireToken(s.handleStop))
@@ -129,14 +154,19 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	mux.HandleFunc("/api/admin/sessions/kick", s.requireToken(s.handleKickSession))
 	mux.HandleFunc("/api/admin/sites/", s.requireToken(s.handleSiteByID))
 	mux.HandleFunc("/api/admin/qr.png", s.requireToken(s.handleQRPNG))
+	mux.HandleFunc("POST /api/admin/starters/{starter}", s.requireToken(s.handleImportStage))
 	mux.HandleFunc("/api/admin/import/stage", s.requireToken(s.handleImportStage))
 	mux.HandleFunc("/api/admin/import/commit", s.requireToken(s.handleImportCommit))
 	mux.HandleFunc("/api/admin/import/abort", s.requireToken(s.handleImportAbort))
 	mux.HandleFunc("GET /api/admin/sites/{site}/config", s.requireToken(s.handleSiteConfig))
 	mux.HandleFunc("POST /api/admin/sites/{site}/config/preview", s.requireToken(s.handleImportStage))
+	mux.HandleFunc("GET /api/admin/mini-app-guide", s.requireToken(handleSubAppGuide))
+	// Keep the original URL for existing dashboard clients.
 	mux.HandleFunc("GET /api/admin/subapp-guide", s.requireToken(handleSubAppGuide))
-	mux.HandleFunc("GET /api/admin/market/catalog", s.requireToken(s.handleMarketCatalog))
-	mux.HandleFunc("POST /api/admin/market/install", s.requireToken(s.handleImportStage))
+	mux.HandleFunc("POST /api/admin/restore", s.requireToken(s.handleImportStage))
+	mux.HandleFunc("POST /api/admin/transfer/{site}", s.requireToken(s.handleTransfer))
+	mux.HandleFunc("DELETE /api/admin/download/{ticket}", s.requireToken(s.handleDownload))
+	mux.HandleFunc("GET /api/admin/download/{ticket}", s.requireToken(s.handleDownload))
 	mux.HandleFunc("PUT /api/admin/language", s.requireToken(s.handleLanguage))
 	mux.HandleFunc("GET /api/admin/data/{site}", s.requireToken(s.handleDataCollections))
 	mux.HandleFunc("GET /api/admin/data/{site}/{collection}/export", s.requireToken(s.handleDataExport))
@@ -163,7 +193,7 @@ func newServer(paths *config.Paths, reg *registry.Registry, eng *engine.Engine, 
 	return s, nil
 }
 
-func (s *Server) URL() string         { return "http://" + s.addr }
+func (s *Server) URL() string { return "http://" + s.addr }
 func (s *Server) LaunchURL() string {
 	if s.launchKey != "" {
 		return "http://" + s.addr + "/?k=" + s.launchKey
@@ -190,6 +220,12 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		err = errors.Join(err, s.httpServer.Close())
 	}
 	s.mu.Lock()
+	for id, d := range s.downloads {
+		delete(s.downloads, id)
+		d.expiry.Stop()
+		_ = os.Remove(d.path)
+		<-s.transferSlots
+	}
 	for id, preview := range s.previews {
 		delete(s.previews, id)
 		preview.expiry.Stop()
@@ -267,29 +303,30 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	raw, err := uiFiles.ReadFile("ui/index.html")
-	if err != nil {
-		http.Error(w, "UI missing", http.StatusInternalServerError)
-		return
-	}
-	// Inject per-launch System Control Token strictly on 127.0.0.1 Admin UI
-	html := strings.Replace(string(raw), "__HOSTNOW_SYSTEM_TOKEN__", s.systemToken, 1)
-	html = strings.Replace(html, `"__HOSTNOW_APP_MODE__"`, `"`+mode+`"`, 1)
 	language := locale.English
 	if s.reg != nil {
 		if saved, err := s.reg.UILanguage(r.Context()); err == nil && locale.Supported(saved) {
 			language = saved
 		}
 	}
-	html = strings.Replace(html, `"__HOSTNOW_LANGUAGE__"`, `"`+language+`"`, 1)
+	script := "<script>"
 	if mode == "android" {
 		nonce := randomHex(16)
-		html = strings.Replace(html, "<script>", `<script nonce="`+nonce+`">`, 1)
+		script = `<script nonce="` + nonce + `">`
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'")
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write([]byte(html))
+	// Keep the static HTML in read-only memory. Only the short script block
+	// needs per-launch substitution, and Android also gets a fresh nonce.
+	prefix, tail, _ := strings.Cut(dashboardHTML, "<script>")
+	_, _ = io.WriteString(w, prefix)
+	_, _ = io.WriteString(w, script)
+	_, _ = strings.NewReplacer(
+		"__HOSTNOW_SYSTEM_TOKEN__", s.systemToken,
+		`"__HOSTNOW_APP_MODE__"`, `"`+mode+`"`,
+		`"__HOSTNOW_LANGUAGE__"`, `"`+language+`"`,
+	).WriteString(w, tail)
 }
 
 func (s *Server) handleLanguage(w http.ResponseWriter, r *http.Request) {
@@ -317,37 +354,54 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	sites := make([]SiteSummary, 0, len(recs))
-	for _, rec := range recs {
-		sum := SiteSummary{
-			SiteID:      rec.SiteID,
-			Name:        rec.Name,
-			Version:     rec.Version,
-			Type:        "static",
-			Status:      rec.Status,
-			MaxSessions: manifest.DefaultMaxSessions,
-		}
-		if m, merr := manifest.LoadFile(s.paths.SiteManifest(rec.SiteID)); merr == nil {
-			sum.Type = m.Type
-			sum.MaxSessions = m.Limits.MaxSessions
-			sum.StoreLimitMB = m.Limits.MaxDBSizeMB
-			sum.HasStore = len(m.Collections) != 0
-		}
-		if info, serr := os.Lstat(s.paths.SiteStoreDB(rec.SiteID)); serr == nil && info.Mode().IsRegular() {
-			sum.StoreBytes = info.Size()
-			sum.HasStore = true
-		}
-		sites = append(sites, sum)
+	sites := s.catalog.summaries(s.paths, recs)
+	var snap engine.State
+	if r.URL.Query().Get("view") == "summary" {
+		snap = s.eng.Summary()
+	} else {
+		snap = s.eng.Snapshot()
 	}
-
+	var runs []registry.OpenRun
+	if snap.Active == nil && snap.HostStatus == "offline" {
+		runs, err = s.reg.OpenRuns(r.Context())
+		if err != nil {
+			writeJSONError(w, 500, "cannot read interrupted runs")
+			return
+		}
+	}
+	plans, err := s.reg.BackupStatuses(r.Context())
+	if err != nil {
+		writeJSONError(w, 500, "cannot read backup schedules")
+		return
+	}
+	profiles, err := s.reg.Profiles(r.Context())
+	if err != nil {
+		writeJSONError(w, 500, "cannot read app preferences")
+		return
+	}
+	latest := make(map[string]*time.Time)
+	for id := range plans {
+		latest[id] = s.eng.LastBackup(id)
+	}
+	ips := tunnel.ListLocalIPv4()
 	writeJSON(w, http.StatusOK, struct {
 		engine.State
-		Sites  []SiteSummary `json:"sites"`
-		LANIPs []string      `json:"lan_ips"`
+		Profiles map[string]registry.Profile    `json:"profiles"`
+		Platform string                         `json:"platform"`
+		Latest   map[string]*time.Time          `json:"latest_backup"`
+		Health   engine.Health                  `json:"health"`
+		Recovery []registry.OpenRun             `json:"recovery"`
+		Backups  map[string]registry.BackupPlan `json:"backups"`
+		Sites    []SiteSummary                  `json:"sites"`
+		LastSite string                         `json:"last_site_id,omitempty"`
+		LANIPs   []string                       `json:"lan_ips"`
 	}{
-		State:  s.eng.Snapshot(),
-		Sites:  sites,
-		LANIPs: tunnel.ListLocalIPv4(),
+		State:    snap,
+		Profiles: profiles, Platform: runtime.GOOS, Latest: latest,
+		Health: s.eng.Health(ips), Recovery: runs, Backups: plans,
+		Sites:    sites,
+		LANIPs:   ips,
+		LastSite: s.reg.LastHost(r.Context()),
 	})
 }
 
@@ -357,16 +411,17 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		SiteID string `json:"site_id"`
-		Mode   string `json:"mode"`
-		LANIP  string `json:"lan_ip"`
-		Port   int    `json:"port"`
+		SiteID   string `json:"site_id"`
+		Mode     string `json:"mode"`
+		LANIP    string `json:"lan_ip"`
+		Port     int    `json:"port"`
+		ResumeID string `json:"resume_id"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
-	if s.appKey != "" && req.Mode == "" {
+	if req.Mode == "" {
 		req.Mode = engine.ModeLAN
 	}
 	timeout := 25 * time.Second
@@ -376,7 +431,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 
-	info, err := s.eng.StartSite(ctx, req.SiteID, req.Mode, req.Port, req.LANIP)
+	info, err := s.eng.StartOrResume(ctx, req.SiteID, req.Mode, req.Port, req.ResumeID, req.LANIP)
 	if err != nil {
 		if errors.Is(err, tunnel.ErrQuickTunnelDNS) {
 			writeJSON(w, http.StatusBadGateway, map[string]string{
@@ -396,10 +451,20 @@ func (s *Server) handleStop(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusMethodNotAllowed, "POST only")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-	defer cancel()
-	if err := s.eng.StopSite(ctx); err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+	var req struct {
+		RunID string `json:"run_id"`
+	}
+	if decodeJSON(w, r, &req) != nil || req.RunID == "" {
+		writeJSONError(w, http.StatusBadRequest, "missing run_id")
+		return
+	}
+	// A closing tab must not cancel shutdown in the middle of a write.
+	if err := s.eng.StopRun(context.WithoutCancel(r.Context()), req.RunID); err != nil {
+		if errors.Is(err, engine.ErrRunChanged) {
+			writeJSON(w, http.StatusConflict, map[string]string{"code": "run_changed", "error": "The round changed. Check the current host before stopping."})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"code": "stop_failed", "error": "Check recovery and backups before restarting."})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"stopped": true})
@@ -473,6 +538,7 @@ func (s *Server) handleSiteByID(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	s.catalog.invalidate(siteID)
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": siteID})
 }
 
@@ -481,7 +547,7 @@ func (s *Server) handleQRPNG(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusMethodNotAllowed, "GET only")
 		return
 	}
-	state := s.eng.Snapshot()
+	state := s.eng.Summary()
 	st := state.Active
 	if st == nil || state.HostStatus != engine.HostOnline {
 		writeJSONError(w, http.StatusNotFound, "no QR code available")
@@ -493,7 +559,15 @@ func (s *Server) handleQRPNG(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusConflict, "the room QR code has changed")
 		return
 	}
-	pngBytes, err := qrcode.Encode(st.JoinURL, qrcode.Medium, 512)
+	content := st.JoinURL
+	if table := strings.TrimSpace(query.Get("table")); table != "" {
+		if st.SiteID != "smart-cafe" || len([]rune(table)) > 24 || st.LocalOnly {
+			writeJSONError(w, http.StatusBadRequest, "table QR unavailable")
+			return
+		}
+		content += "#table=" + url.QueryEscape(table)
+	}
+	pngBytes, err := qrcode.Encode(content, qrcode.Medium, 512)
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -522,10 +596,28 @@ func (s *Server) handleImportStage(w http.ResponseWriter, r *http.Request) {
 	}()
 
 	var preview *importer.ImportPreview
-	if siteID := r.PathValue("site"); siteID != "" {
+	if point := r.PathValue("point"); point != "" {
+		var err error
+		if strings.HasSuffix(r.URL.Path, "/rollback") {
+			preview, err = s.eng.PreviewRollback(r.Context(), r.PathValue("site"), point, s.im)
+		} else {
+			preview, err = s.eng.PreviewBackup(r.Context(), r.PathValue("site"), point, s.im)
+		}
+		if err != nil {
+			writeJSONError(w, 400, "could not restore this local backup")
+			return
+		}
+	} else if siteID := r.PathValue("site"); siteID != "" {
 		preview = s.stageSiteConfig(w, r, siteID)
-	} else if r.URL.Path == "/api/admin/market/install" {
-		preview = s.stageMarketPackage(w, r)
+	} else if id := r.PathValue("starter"); id != "" {
+		var err error
+		preview, err = starter.Stage(s.paths, s.im, id)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	} else if r.URL.Path == "/api/admin/restore" {
+		preview = s.stageRestore(w, r)
 	} else {
 		preview = s.stageUploadedPackage(w, r)
 	}
@@ -533,6 +625,7 @@ func (s *Server) handleImportStage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	inspection := importer.Inspect(preview)
 	prevID := randomHex(16)
 	s.mu.Lock()
 	if s.closing || r.Context().Err() != nil {
@@ -550,13 +643,17 @@ func (s *Server) handleImportStage(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"preview_id":              prevID,
+		"inspection":              inspection,
 		"manifest":                preview.Manifest,
 		"game_master":             engine.DescribeGameMaster(preview.Manifest),
 		"file_count":              preview.FileCount,
 		"total_bytes":             preview.TotalBytes,
 		"published_files":         preview.PublishedFiles,
 		"is_update":               preview.IsUpdate,
+		"rollback":                preview.Rollback,
+		"previous_version":        preview.PreviousVersion,
 		"config_only":             preview.ConfigOnly,
+		"restore":                 preview.Restore,
 		"scope_widening_warnings": preview.ScopeWideningWarnings,
 		"store_over_new_quota":    preview.StoreOverNewQuota,
 	})
@@ -653,6 +750,10 @@ func (s *Server) handleImportCommit(w http.ResponseWriter, r *http.Request) {
 	defer func() { <-s.previewSlots }()
 	defer s.im.Abort(prev)
 	if err := s.eng.InstallSite(r.Context(), s.im, prev, ack, req.ClearWidened); err != nil {
+		if errors.Is(err, engine.ErrUpdateBackup) {
+			writeJSON(w, 409, map[string]string{"code": "update_backup", "error": "Update cancelled. Check free space and try again."})
+			return
+		}
 		status := http.StatusInternalServerError
 		if errors.Is(err, engine.ErrSiteActive) || errors.Is(err, importer.ErrPreviewStale) {
 			status = http.StatusConflict
@@ -660,6 +761,7 @@ func (s *Server) handleImportCommit(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, status, err.Error())
 		return
 	}
+	s.catalog.invalidate(prev.Manifest.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"installed": prev.Manifest.ID})
 }
 

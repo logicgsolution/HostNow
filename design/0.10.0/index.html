@@ -1,0 +1,25 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HostNow · ต้นแบบก่อนพัฒนา</title><link rel="stylesheet" href="paper.css">
+<body><div class="layout"><aside>
+<div class="logo"><img src="../../core/internal/adminui/ui/logo.svg" alt="">HostNow</div>
+<nav><a class="on" href="#home" data-icon="grid">ภาพรวม</a><a href="#apps" data-icon="box">แอปของฉัน</a><a href="#market" data-icon="market">ตลาดแอป</a><a href="#more" data-icon="more">เพิ่มเติม</a></nav>
+<div class="extra"><small>จัดการ</small>
+<a href="#design" data-icon="paint">ออกแบบแบรนด์</a><a href="#copy" data-icon="backup">สำรองและกู้คืน</a>
+<a href="#log" data-icon="clock">ประวัติการทำงาน</a></div>
+<div class="foot"><a data-icon="book">คู่มือใช้งาน</a><a data-icon="heart">สนับสนุน HostNow</a></div>
+</aside>
+<main><header><h1>ภาพรวมโฮสต์</h1><div class="logo"><img src="../../core/internal/adminui/ui/logo.svg" alt="">HostNow</div><em>พร้อมใช้งาน</em><b class="lang">ไทย⌄</b></header>
+<section class="panels"><article class="hero"><div class="copy"><small data-icon="bolt">เปิดด่วน</small>
+<h2>Smart Cafe &amp; Queue</h2>
+<button class="wifi" data-icon="wifi">Wi-Fi เดียวกัน <span data-icon="down"></span></button>
+<button class="go" data-icon="play">เปิดโฮสต์</button></div></article>
+<section class="status"><h3>สถานะเครื่อง <span data-icon="right"></span></h3>
+<div data-icon="battery">แบตเตอรี่ <strong>86%</strong></div><div data-icon="data">พื้นที่ว่าง <strong>42.8 GB</strong></div><div data-icon="backup">สำรองล่าสุด <strong>วันนี้ 09:12</strong></div></section></section>
+<div class="apps"><h3>แอปของฉัน <small>4</small></h3><button data-icon="search"></button><button class="addon" data-icon="upload">นำเข้า</button><button class="create" data-icon="plus">สร้างแอป</button></div>
+<div id="list"></div>
+</main></div>
+<script src="../../core/internal/adminui/ui/art.js"></script><script>
+const custom={grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",box:"m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10",paint:"M21 11a9 9 0 1 0-9 10c6 0-1-7 5-7 3 0 4-1 4-3M7 10h.1M10 6h.1M15 7h.1M7 15h.1",clock:"M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 6v6l4 2",play:"M6 4v16l14-8z",bolt:"M14 2 4 14h7l-1 8 10-12h-7z",star:"m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"};
+for(const [k,d] of Object.entries(custom))document.querySelectorAll('[data-icon='+k+'] path').forEach(p=>p.setAttribute('d',d));
+const ico=k=>art.icon(k).replace("undefined",custom[k]);
+document.getElementById("list").innerHTML=[["smart-cafe","Smart Cafe & Queue","ร้านค้า",200],["event-survey","แบบสอบถามความพึงพอใจ","แบบฟอร์ม",300],["live-presence","Live Room","ห้องกิจกรรม",100],["party-quiz-battle","Party Quiz","เกม",200]].map(([id,title,type,n],i)=>'<div class="item">'+art.tile(id,"")+'<div><b>'+title+'</b><small>'+type+' · สูงสุด '+n+' คน</small></div><span>'+type+'</span><span>'+ico('guests')+n+' คน</span><button class="'+(i<2?'fav':'')+'">'+ico('star')+'</button><button class="run">'+ico('play')+'</button><button>'+ico('more')+'</button></div>').join("");
+</script></body></html>

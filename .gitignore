@@ -9,6 +9,10 @@ android/.build/
 *.apk
 *.aab
 *.keystore
+*.pfx
+*.p12
+*.key
+*.pem
 *.jks
 *.test
 *.out
@@ -24,3 +28,9 @@ android/.build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Keep local QA captures, raw logs and screenshot handbooks private.
+/audit/
+/design/0.10.0/*.png
+/docs/HostNow-*-TH-EN.html
+*.hnbak

@@ -1,8 +1,10 @@
 param(
     [string] $SdkRoot = 'D:\Android\Sdk',
     [string] $JdkRoot = 'D:\Android\Studio\jbr',
-    [string] $VersionName = '0.6.2',
-    [int] $VersionCode = 7,
+    [string] $VersionName,
+    [int] $VersionCode,
+    [string] $OutputFile,
+    [string] $ExpectedCertificate,
     [ValidateSet('x86_64', 'arm64-v8a')]
     [string[]] $Abis = @('x86_64', 'arm64-v8a')
 )
@@ -12,6 +14,11 @@ $cloudflaredVersion = '2026.11.2'
 $cloudflaredCommit = 'dc57315806d5faa8715f728fd37b5302c81c467b'
 $cloudflaredSHA256 = 'E9122343A3708E9A691239B5901916819E4933F8751A0364B3800FC5BC6A7CA4'
 $repository = Split-Path -Parent $PSScriptRoot
+$versionInfo = Get-Content -LiteralPath (Join-Path $repository 'scripts\version.json') -Raw | ConvertFrom-Json
+if (!$VersionName) { $VersionName = $versionInfo.version }
+if (!$VersionCode) { $VersionCode = $versionInfo.androidVersionCode }
+if (!$OutputFile) { $OutputFile = Join-Path $repository 'bin\hostnow-android.apk' }
+if ($VersionName -notmatch '^\d+\.\d+\.\d+$' -or $VersionCode -lt 1) { throw 'Invalid version or Android version code' }
 $androidJar = Join-Path $SdkRoot 'platforms\android-35\android.jar'
 $buildTools = Join-Path $SdkRoot 'build-tools\35.0.0'
 $clang = Join-Path $SdkRoot 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe'
@@ -49,7 +56,6 @@ try {
     $classes = Join-Path $stage 'classes'
     $dex = Join-Path $stage 'dex'
     New-Item -ItemType Directory -Path $assets, $generated, $classes, $dex | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repository 'examples\hostnow-demo.zip') -Destination $assets
 
     $cloudArchive = Join-Path $buildRoot "cloudflared-$cloudflaredCommit.tar.gz"
     if (!(Test-Path -LiteralPath $cloudArchive -PathType Leaf)) {
@@ -106,6 +112,7 @@ try {
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($package, (Join-Path $dex 'classes.dex'), 'classes.dex', $level)
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($package, (Join-Path $cloudSource 'LICENSE'), 'assets/licenses/cloudflared.txt', $level)
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($package, (Join-Path $repository 'licenses\gorilla-websocket.txt'), 'assets/licenses/gorilla-websocket.txt', $level)
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($package, (Join-Path $repository 'licenses\OFL-NotoSansThai.txt'), 'assets/licenses/OFL-NotoSansThai.txt', $level)
         foreach ($abi in $abisToBuild) {
             foreach ($library in @('libhostnow.so', 'libcloudflared.so')) {
                 $entry = "lib/$abi/$library"
@@ -117,19 +124,42 @@ try {
     }
 
     Invoke-Tool (Join-Path $buildTools 'zipalign.exe') @('-f', '-P', '16', '4', $unsigned, $aligned)
-    $keystore = Join-Path $buildRoot 'hostnow-pilot.keystore'
-    $alias = 'hostnowandroidpilot'
-    if (!(Test-Path -LiteralPath $keystore -PathType Leaf)) {
-        Invoke-Tool $keytool @('-genkeypair', '-keystore', $keystore, '-storepass', 'android', '-keypass', 'android',
-            '-alias', $alias, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=HostNow Android Pilot')
-    }
     $signer = Join-Path $buildTools 'apksigner.bat'
-    Invoke-Tool $signer @('sign', '--ks', $keystore, '--ks-key-alias', $alias, '--ks-pass', 'pass:android',
-        '--key-pass', 'pass:android', '--out', $signed, $aligned)
+    if ($ExpectedCertificate -and !$env:HOSTNOW_KEYSTORE) { throw 'Refusing Pilot fallback for release build' }
+    if ($env:HOSTNOW_KEYSTORE) {
+        if (!$env:HOSTNOW_KEY_ALIAS -or !$env:HOSTNOW_STORE_PASSWORD -or !$env:HOSTNOW_KEY_PASSWORD) {
+            throw 'Set HOSTNOW_KEY_ALIAS, HOSTNOW_STORE_PASSWORD and HOSTNOW_KEY_PASSWORD for the release keystore'
+        }
+        $signing = @('--ks', $env:HOSTNOW_KEYSTORE, '--ks-key-alias', $env:HOSTNOW_KEY_ALIAS,
+            '--ks-pass', 'env:HOSTNOW_STORE_PASSWORD', '--key-pass', 'env:HOSTNOW_KEY_PASSWORD')
+    } else {
+        Write-Warning 'Local Android Pilot signing only. Use HOSTNOW_KEYSTORE for distribution.'
+        $keystore = Join-Path $buildRoot 'hostnow-pilot.keystore'
+        $pilotAlias = 'hostnowandroidpilot'
+        if (!(Test-Path -LiteralPath $keystore -PathType Leaf)) {
+            Invoke-Tool $keytool @('-genkeypair', '-keystore', $keystore, '-storepass', 'android', '-keypass', 'android',
+                '-alias', $pilotAlias, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=HostNow Android Pilot')
+        }
+        $signing = @('--ks', $keystore, '--ks-key-alias', $pilotAlias, '--ks-pass', 'pass:android', '--key-pass', 'pass:android')
+    }
+    Invoke-Tool $signer (@('sign') + $signing + @('--out', $signed, $aligned))
     Invoke-Tool $signer @('verify', '--verbose', $signed)
-    $output = Join-Path $repository 'bin\hostnow-android.apk'
+    if ($ExpectedCertificate) {
+        $certs = & $signer verify --print-certs $signed
+        if ($LASTEXITCODE) { throw 'Could not read APK certificate' }
+        $hashes = @($certs | Select-String '^Signer #\d+ certificate SHA-256 digest: (\w+)$')
+        if ($hashes.Count -ne 1 -or $hashes[0].Matches[0].Groups[1].Value -ne $ExpectedCertificate -or
+            ($certs -match 'CN=HostNow Android Pilot')) { throw 'APK signer mismatch or Pilot certificate detected' }
+    }
+    Invoke-Tool (Join-Path $buildTools 'zipalign.exe') @('-c', '-P', '16', '4', $signed)
+    $badging = & $aapt dump badging $signed
+    if ($LASTEXITCODE -ne 0 -or $badging[0] -notlike "*name='app.hostnow.android'*versionCode='$VersionCode'*versionName='$VersionName'*") {
+        throw 'The signed Android package ID or version does not match the requested release'
+    }
+    $output = [IO.Path]::GetFullPath($OutputFile)
     New-Item -ItemType Directory -Path (Split-Path -Parent $output) -Force | Out-Null
-    Move-Item -LiteralPath $signed -Destination $output -Force
+    if ([IO.Path]::GetDirectoryName((Resolve-Path -LiteralPath $signed).ProviderPath) -ne $stage) { throw 'Unexpected APK staging path' }
+    Copy-Item -LiteralPath $signed -Destination $output -Force
     Write-Host "APK: $output"
 } finally {
     foreach ($name in $savedEnv.Keys) {

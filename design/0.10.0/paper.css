@@ -1,0 +1,79 @@
+@import url("../../core/internal/adminui/ui/app.css");
+body{background:#f7f8f5;color:#182e2f;font-size:16px}
+.layout{min-height:100dvh;display:grid;grid-template-columns:232px 1fr}
+aside{padding:30px 18px 16px;background:#123332;color:#d0e0da;display:flex;flex-direction:column;gap:32px}
+.logo{margin-left:14px;display:flex;gap:10px;align-items:center;color:white;font:bold 24px HostNow;letter-spacing:-.9px}
+.logo img{width:38px}header .logo{display:none}
+a{color:#c3d6d0;text-decoration:none;display:flex;align-items:center;gap:13px;padding:13px 16px;font-size:.94rem;font-weight:500;border-radius:9px;margin:2px 0}
+.on{color:#eafff7;background:#24504a}
+.on .ic{color:#89e4bd}
+nav a:last-child{display:none}
+.extra small{display:block;padding:0 16px 6px;color:#8cadab}
+.foot{margin-top:auto;padding-top:12px;border-top:1px solid #325250}
+main{padding:36px clamp(32px,4vw,76px) 40px;width:100%;max-width:1240px;margin-inline:auto}
+header,.apps,.wifi,.status div,.status h3,.hero small,.go,.item,.apps button,.item span,.item button{display:flex;align-items:center;gap:10px}
+h1{font-size:1.8rem;letter-spacing:-.6px;font-weight:680}
+header em{font-size:.8rem;color:#397061;font-style:normal;display:flex;align-items:center;gap:7px;margin-left:9px}
+em:before{content:"";width:8px;height:8px;background:#2a926a;border-radius:50%}
+.lang{margin-left:auto;font-weight:550;font-size:.93rem}
+.panels{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(275px,1fr);gap:26px;margin:26px auto 36px}
+.hero{background:#faeacb url(cafe.svg) right bottom/auto 96% no-repeat;border-radius:19px;overflow:hidden;min-height:260px;display:flex}
+.copy{padding:31px 0 28px 33px;display:flex;align-items:start;flex-direction:column;width:66%;background:linear-gradient(90deg,#faeacb 55%,#faeacba8 73%,transparent)}
+.hero small{color:#785132;font-weight:650;font-size:.9rem;gap:6px}
+h2{font-size:clamp(22px,2.05vw,32px);letter-spacing:-.7px;margin:13px 0 0;line-height:1.25}
+.wifi{font-size:.93rem;min-height:42px;font-weight:520;color:#3b544c;gap:7px}
+.wifi span{display:flex}
+.wifi .ic-down{width:15px}
+.go{background:#0d5448;color:white;border-radius:11px;padding:12px 23px;min-height:49px;margin-top:auto;gap:9px}
+.ic-play{fill:currentColor;stroke-linejoin:round;width:17px;height:17px}
+.status{border:1px solid #dde4dd;background:white;border-radius:18px;padding:22px 25px 14px;display:flex;flex-direction:column}
+.status h3{justify-content:space-between;margin-bottom:8px}
+.status h3 span{display:grid;color:#587375}
+.status div{flex:1;font-size:.94rem;color:#596b69}
+.status div+div,.item+.item{border-top:1px solid #e6ebe6}
+strong{margin-left:auto;color:#183431;font-weight:600}
+.status div .ic{color:#287662}
+h3{font-weight:650;font-size:1.23rem}
+.apps{margin-bottom:15px;gap:12px}
+.apps h3{margin-right:auto;font-size:1.38rem}
+.apps small{color:#788883;font-size:.97rem;margin-left:4px}
+.apps button,.item button{justify-content:center;min-height:42px;min-width:42px;font-weight:600;color:#48605c}
+.apps button:not(:first-of-type){font-size:.91rem;padding:0 14px;border:1px solid #d5dfda;background:white;color:#284842;border-radius:10px;gap:8px}
+.apps button.create{color:#0d6352;background:#e2f1e7;border-color:#d3e8da}
+#list{padding:0 22px;border-radius:17px;background:white;border:1px solid #dee5df}
+.item{min-height:86px;gap:16px}
+.item .app-tile{width:46px;height:46px;box-shadow:none;border-radius:13px}
+.item span:not(.app-tile){color:#60716e;font-size:.88rem;width:14%;gap:8px}
+.item div{flex:1;min-width:0}
+.item b{font-weight:610;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.item small{color:#647976;display:none}
+.item button{color:#738682}
+.item .run{color:#1c705c;background:#f0f6f1;border-radius:50%;min-height:38px;min-width:38px}
+.fav .ic{color:#d99621;fill:#eaa63e}
+@media(max-width:1150px){.layout{grid-template-columns:198px 1fr}main{padding:28px 26px}.hero{background-size:62% auto}.copy{width:83%}.panels{gap:15px}.item{gap:10px}.status{padding:21px}.item span:nth-child(3){display:none}}
+@media(max-width:940px){
+.layout{display:block}aside{display:contents}aside .logo,aside .extra,aside .foot{display:none}nav{position:fixed;z-index:10;bottom:0;left:0;right:0;background:white;border-top:1px solid #d6dfda;display:flex;justify-content:space-around;gap:0}
+nav a,nav a:last-child{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.76rem;padding:11px 0;flex:1;color:#64736c;background:none}
+nav a.on{color:#096451;font-weight:700;background:none}
+nav a.on .ic{color:inherit}
+header h1{display:none}header .logo{display:flex;color:#162f2d;margin:0;font-size:20px}header .logo img{width:32px}header em{font-size:.75rem;margin:0}.panels{margin:19px auto 26px}main{padding:16px 18px 99px}
+}
+@media(max-width:740px){
+.panels{display:block;margin:16px auto 21px}.hero{background-size:auto 84%;background-position:calc(100% + 14px) bottom;min-height:201px;border-radius:16px}
+.copy{padding:19px 0 19px 20px;width:75%;background:linear-gradient(90deg,#faeacb 45%,#faeacb88 69%,transparent)}
+h2{font-size:21px;max-width:180px;margin-top:9px;line-height:1.2}
+.go{font-size:.92rem;padding:10px 18px;min-height:44px;margin-top:13px}
+.wifi{font-size:.84rem;min-height:36px}
+.status{display:grid;grid-template-columns:auto auto auto;padding:0 0 14px;gap:0;border:0;border-bottom:1px solid #d8e2dc;border-radius:0;background:transparent;margin-top:9px}
+.status h3{grid-column:1/-1;font-size:1rem;margin:6px 0 10px}.status div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:6px;row-gap:1px;font-size:.76rem}.status div+div{border:0;padding-left:11px;border-left:1px solid #d8e2dc}
+.status div .ic{width:16px;height:16px}.status strong{grid-column:1/-1;font-size:.95rem;margin:0}
+.apps{gap:3px;margin-bottom:5px}.apps h3{font-size:1.1rem}.apps button.addon{display:none}
+.apps button.create{font-size:.82rem;min-height:37px;padding:0 10px}
+#list{background:none;border:0;padding:0}
+.item{min-height:75px;gap:9px}
+.item .app-tile{width:41px;height:41px}
+.item span:not(.app-tile),.item button:not(.run):not(:last-child){display:none}
+.item small{display:block;font-size:.76rem}.item b{font-size:.94rem}
+.item .run{background:#e5f0e9;min-height:36px;min-width:36px}.item button:last-child{min-width:31px}
+}
+@media(max-width:380px){main{padding-inline:13px}.hero{background-size:67% auto}.apps button.create{padding-inline:7px}.item{gap:7px}.status div{font-size:.71rem}.status strong{font-size:.88rem}}

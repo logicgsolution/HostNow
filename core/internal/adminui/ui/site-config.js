@@ -103,7 +103,7 @@
     tabJson.classList.remove("active");
     formFields.classList.remove("hidden");
     jsonWrap.classList.add("hidden");
-    $("site-config-title").textContent = `${t("SubApp Settings", "ตั้งค่า SubApp")} · ${siteDisplayName(site)}`;
+    $("site-config-title").textContent = `${t("Mini App Settings", "ตั้งค่า Mini App")} · ${siteDisplayName(site)}`;
     status.textContent = t("Loading settings…", "กำลังอ่านการตั้งค่า…");
     renderControls();
     dialog.showModal();

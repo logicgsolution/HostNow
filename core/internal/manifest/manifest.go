@@ -13,7 +13,7 @@ import (
 	"hostnow/core/internal/config"
 )
 
-// System-enforced hard caps (SPEC §4.1 & §6).
+// System-enforced hard caps (SPEC `4.1 & `6).
 const (
 	HardMaxDBSizeMB    = 50
 	HardMaxPayloadKB   = 64
@@ -30,13 +30,15 @@ const (
 	DefaultMaxWSMsgPerS = 15
 )
 
-// Valid collection scopes (SPEC §5).
+// Valid collection scopes (SPEC `5).
 const (
 	ScopeHostOnly      = "host_only"
 	ScopeHostPrivate   = "host_private"
 	ScopeRoomShared    = "room_shared"
 	ScopeSessionScoped = "session_scoped"
 	ScopeAppendOnly    = "append_only"
+	ScopeSubmission    = "submission"
+	ScopeTicket        = "ticket"
 )
 
 type Limits struct {
@@ -47,6 +49,10 @@ type Limits struct {
 }
 
 type RealtimeConfig struct {
+	MoonVillage    bool              `json:"moon_village,omitempty"`
+	PersistentRoom bool              `json:"persistent_room,omitempty"`
+	LiveGame       bool              `json:"live_game,omitempty"`
+	LiveRoom       bool              `json:"live_room,omitempty"`
 	Admin          *GameMasterConfig `json:"admin,omitempty"`
 	GameMaster     *GameMasterConfig `json:"gm,omitempty"`
 	Enabled        bool              `json:"enabled"`
@@ -77,6 +83,10 @@ func (c *RealtimeConfig) normalize() error {
 
 func (c RealtimeConfig) validate() error {
 	gm := c.GameMaster
+	if c.MoonVillage && (!c.Enabled || !c.UsesAdminDir() || c.LiveRoom || c.LiveGame || c.PersistentRoom ||
+		len(gm.GuestEvents)+len(gm.SessionEvents)+len(gm.BroadcastEvents) != 0) {
+		return fmt.Errorf("moon_village requires isolated App Admin and exclusive realtime routing")
+	}
 	if gm == nil {
 		return nil
 	}
@@ -127,18 +137,31 @@ func (c RealtimeConfig) CheckGameMasterEntry(publicDir string, adminDir ...strin
 	return nil
 }
 
+// TicketPolicy describes a persistent, host-numbered request queue. A
+// catalog is optional, e.g. a registration desk only needs states and a prefix.
+type TicketPolicy struct {
+	Retail  bool     `json:"retail,omitempty"`
+	Prefix  string   `json:"prefix"`
+	States  []string `json:"states"`
+	Closed  []string `json:"closed,omitempty"`
+	Catalog string   `json:"catalog,omitempty"`
+}
+
 type CollectionPolicy struct {
+	SubmissionSource      string          `json:"submission_source,omitempty"`
+	Ticket                *TicketPolicy   `json:"ticket,omitempty"`
+	Initial               json.RawMessage `json:"initial_record,omitempty"`
 	Scope                 string          `json:"scope"`
 	MaxWritesPerSession   int             `json:"max_writes_per_session,omitempty"`
 	UniquePerSessionField string          `json:"unique_per_session_field,omitempty"`
 	Exportable            *bool           `json:"exportable,omitempty"`
-	AllowSharedMutation bool            `json:"allow_shared_mutation,omitempty"`
-	Retention           string          `json:"retention,omitempty"` // "per_run" | "persistent"
-	AdminCanRead        bool            `json:"admin_can_read,omitempty"`
-	AdminCanWrite       bool            `json:"admin_can_write,omitempty"`
-	GMCanRead           bool            `json:"gm_can_read,omitempty"`
-	GMCanWrite          bool            `json:"gm_can_write,omitempty"`
-	Schema              json.RawMessage `json:"schema,omitempty"`
+	AllowSharedMutation   bool            `json:"allow_shared_mutation,omitempty"`
+	Retention             string          `json:"retention,omitempty"` // "per_run" | "persistent"
+	AdminCanRead          bool            `json:"admin_can_read,omitempty"`
+	AdminCanWrite         bool            `json:"admin_can_write,omitempty"`
+	GMCanRead             bool            `json:"gm_can_read,omitempty"`
+	GMCanWrite            bool            `json:"gm_can_write,omitempty"`
+	Schema                json.RawMessage `json:"schema,omitempty"`
 }
 
 func (p CollectionPolicy) CanExport() bool {
@@ -149,7 +172,7 @@ func (p CollectionPolicy) CanExport() bool {
 }
 
 func (p CollectionPolicy) CanGMWrite() bool {
-	return p.GMCanWrite && p.Scope != ScopeAppendOnly
+	return p.GMCanWrite && p.Scope != ScopeAppendOnly && p.Scope != ScopeSubmission
 }
 
 func (p CollectionPolicy) PerRun() bool {
@@ -252,6 +275,74 @@ func Parse(data []byte) (*Manifest, error) {
 		}
 	}
 	m.Clamp()
+	for name, policy := range m.Collections {
+		if (policy.Scope == ScopeSubmission) != (policy.SubmissionSource != "") {
+			return nil, fmt.Errorf("collection %q needs submission scope and a submission_source together", name)
+		}
+		if policy.Scope == ScopeSubmission {
+			source := m.Collections[policy.SubmissionSource]
+			if source.Scope != ScopeHostOnly || !source.GMCanRead || !source.CanGMWrite() || !m.Realtime.UsesAdminDir() ||
+				policy.Retention == "per_run" || policy.GMCanWrite || policy.AllowSharedMutation {
+				return nil, fmt.Errorf("collection %q requires a host_only publication, isolated App Admin and insert-only submissions", name)
+			}
+		}
+		if len(policy.Initial) != 0 {
+			if policy.Scope != ScopeHostOnly || len(policy.Initial) > m.Limits.MaxPayloadKB*1024 || policy.Initial[0] != '{' {
+				return nil, fmt.Errorf("collection %q needs a host_only initial_record within its payload limit", name)
+			}
+		}
+		if (policy.Scope == ScopeTicket) != (policy.Ticket != nil) {
+			return nil, fmt.Errorf("collection %q requires ticket scope and ticket settings together", name)
+		}
+		if ticket := policy.Ticket; ticket != nil {
+			if len(ticket.States) < 2 || len(ticket.States) > 32 || len(ticket.Prefix) > 24 || policy.Retention == "per_run" || (policy.GMCanWrite && !policy.GMCanRead) {
+				return nil, fmt.Errorf("invalid persistent ticket policy on %q", name)
+			}
+			seen := map[string]bool{}
+			for _, state := range ticket.States {
+				if !eventNamePattern.MatchString(state) || seen[state] {
+					return nil, fmt.Errorf("invalid or repeated ticket state %q", state)
+				}
+				seen[state] = true
+			}
+			for _, state := range ticket.Closed {
+				if !seen[state] || ticket.States[0] == state {
+					return nil, fmt.Errorf("invalid closed state %q", state)
+				}
+			}
+			if ticket.Retail && (ticket.Catalog == "" || strings.Join(ticket.States, ",") != "waiting,preparing,ready,done,cancelled" || strings.Join(ticket.Closed, ",") != "done,cancelled") {
+				return nil, fmt.Errorf("retail ticket %q requires a catalog and the order lifecycle", name)
+			}
+			if ticket.Catalog != "" && m.Collections[ticket.Catalog].Scope != ScopeHostOnly {
+				return nil, fmt.Errorf("ticket catalog %q must be host_only", ticket.Catalog)
+			}
+		}
+	}
+	if m.Realtime.PersistentRoom && !m.Realtime.LiveGame {
+		return nil, fmt.Errorf("persistent_room requires live_game")
+	}
+	if m.Realtime.LiveGame {
+		sets := m.Collections["game_sets"]
+		if !m.Realtime.LiveRoom || sets.Scope != ScopeHostPrivate || !sets.GMCanRead || !sets.CanGMWrite() {
+			return nil, fmt.Errorf("live_game requires live_room and private game_sets")
+		}
+		keys, retention := []string{"players", "game_state"}, "per_run"
+		if m.Realtime.PersistentRoom {
+			keys, retention = append(keys, "chat"), "persistent"
+		}
+		for _, key := range keys {
+			p := m.Collections[key]
+			if p.Scope != ScopeHostPrivate || p.Retention != retention || p.GMCanRead || p.CanGMWrite() || p.CanExport() {
+				return nil, fmt.Errorf("live_game needs private %s state for %s", retention, key)
+			}
+		}
+	}
+	if m.Realtime.LiveRoom {
+		scores := m.Collections["scores"]
+		if !m.Realtime.Enabled || !m.Realtime.UsesAdminDir() || scores.Scope != ScopeHostPrivate || !scores.GMCanRead || !scores.CanGMWrite() {
+			return nil, fmt.Errorf("live_room requires an isolated App Admin and a host_private scores collection with admin read and write access")
+		}
+	}
 	return &m, nil
 }
 
@@ -306,7 +397,7 @@ func (m *Manifest) WriteFile(path string) error {
 
 func isValidScope(s string) bool {
 	switch s {
-	case ScopeHostOnly, ScopeHostPrivate, ScopeRoomShared, ScopeSessionScoped, ScopeAppendOnly:
+	case ScopeHostOnly, ScopeHostPrivate, ScopeRoomShared, ScopeSessionScoped, ScopeAppendOnly, ScopeSubmission, ScopeTicket:
 		return true
 	default:
 		return false
@@ -317,9 +408,9 @@ func isValidScope(s string) bool {
 // Higher rank = broader guest read visibility.
 func scopeGuestReadRank(scope string) int {
 	switch scope {
-	case ScopeHostPrivate, ScopeAppendOnly:
+	case ScopeHostPrivate, ScopeAppendOnly, ScopeSubmission:
 		return 0 // Guests cannot read rows
-	case ScopeSessionScoped:
+	case ScopeSessionScoped, ScopeTicket:
 		return 1 // Guests can read only their own session rows
 	case ScopeRoomShared:
 		return 2 // Guests can read all rows of the current run
@@ -330,7 +421,7 @@ func scopeGuestReadRank(scope string) int {
 	}
 }
 
-// ScopeWideningWarning describes a risky scope change during Safe Update (SPEC §4.1).
+// ScopeWideningWarning describes a risky scope change during Safe Update (SPEC `4.1).
 type ScopeWideningWarning struct {
 	Collection string
 	OldScope   string

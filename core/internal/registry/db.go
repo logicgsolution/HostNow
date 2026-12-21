@@ -84,10 +84,11 @@ func OpenReadOnly(dbPath string) (*Registry, error) {
 	return &Registry{db: db}, nil
 }
 
-// Open initializes system/hostnow.db with WAL mode and busy timeout.
+// Open initializes system/hostnow.db with WAL. Sync each registry commit,
+// including the recovery marker and local backup keys, before returning.
 func Open(dbPath string) (*Registry, error) {
 	db, err := openSQLite(dbPath, url.Values{
-		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "foreign_keys(ON)"},
+		"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "synchronous(FULL)", "foreign_keys(ON)"},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("open registry db: %w", err)
@@ -107,9 +108,34 @@ CREATE TABLE IF NOT EXISTS sites (
 	created_at  TEXT NOT NULL,
 	updated_at  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS last_host (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	site_id TEXT NOT NULL REFERENCES sites(site_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS ui_language (
 	id INTEGER PRIMARY KEY CHECK (id = 1),
 	language TEXT NOT NULL CHECK (language IN ('en', 'th'))
+);
+CREATE TABLE IF NOT EXISTS host_profiles (
+    site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    mode TEXT NOT NULL DEFAULT 'lan', lan_ip TEXT NOT NULL DEFAULT '',
+    last_used TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS host_brands (
+    site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    revision TEXT NOT NULL,
+    settings BLOB NOT NULL,
+    logo BLOB, cover BLOB
+);
+CREATE TABLE IF NOT EXISTS open_runs (
+    site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    run_id TEXT NOT NULL, started_at TEXT NOT NULL, frozen INTEGER NOT NULL, store_full INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS backup_plans (
+    site_id TEXT PRIMARY KEY REFERENCES sites(site_id) ON DELETE CASCADE,
+    minutes INTEGER NOT NULL, keep INTEGER NOT NULL, secret TEXT NOT NULL,
+    failed INTEGER NOT NULL DEFAULT 0
 );`
 	if _, err := db.Exec(schema); err != nil {
 		_ = db.Close()
@@ -117,6 +143,17 @@ CREATE TABLE IF NOT EXISTS ui_language (
 	}
 
 	return &Registry{db: db}, nil
+}
+
+func (r *Registry) LastHost(ctx context.Context) string {
+	var id string
+	_ = r.db.QueryRowContext(ctx, "SELECT site_id FROM last_host WHERE id = 1").Scan(&id)
+	return id
+}
+
+func (r *Registry) RememberHost(ctx context.Context, id string) error {
+	_, err := r.db.ExecContext(ctx, "INSERT INTO last_host(id,site_id) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET site_id=excluded.site_id", id)
+	return err
 }
 
 func (r *Registry) UILanguage(ctx context.Context) (string, error) {

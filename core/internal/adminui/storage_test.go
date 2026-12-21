@@ -174,7 +174,7 @@ func TestPhase2SurveyThroughGuestAndControlAPI(t *testing.T) {
 	expectStatus(t, <-twoGuests, 201)
 	expectStatus(t, <-twoGuests, 201)
 	expectStatus(t, submit(alice, aliceCSRF, uuid.NewString(), original), 429)
-	expectStatus(t, host("POST", "/stop", ""), 200)
+	expectStatus(t, host("POST", "/stop", `{"run_id":"`+run.RunID+`"}`), 200)
 
 	verifyExport := func(scope string, count int) {
 		t.Helper()
@@ -193,7 +193,7 @@ func TestPhase2SurveyThroughGuestAndControlAPI(t *testing.T) {
 	verifyExport("all", 3)
 	expectStatus(t, host("POST", collection+"/clear?run=latest&expected_run_id="+run.RunID, ""), 409)
 	verifyExport("all", 3)
-	expectStatus(t, host("POST", "/stop", ""), 200)
+	expectStatus(t, host("POST", "/stop", `{"run_id":"`+newRun.RunID+`"}`), 200)
 	var metadata struct {
 		Collections []storage.Collection `json:"collections"`
 	}

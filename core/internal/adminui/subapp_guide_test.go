@@ -52,10 +52,38 @@ func TestSubAppGuideManifestCanBeImported(t *testing.T) {
 		Prompt      string `json:"prompt"`
 	}
 	readJSON(t, expectStatus(t, exchange(client, http.MethodGet, url, "", headers), http.StatusOK), &guide)
+	legacy := guide
+	url = admin.URL() + "/api/admin/mini-app-guide"
+	expectStatus(t, exchange(client, http.MethodGet, url, "", nil), http.StatusForbidden)
+	readJSON(t, expectStatus(t, exchange(client, http.MethodGet, url, "", headers), http.StatusOK), &guide)
+	if legacy != guide || !strings.Contains(guide.Prompt, "Mini App") {
+		t.Fatal("both guide routes must serve the current Mini App format")
+	}
 	if !strings.Contains(guide.PackageTree, "public/") || !strings.Contains(guide.PackageTree, "index.html") ||
 		!strings.Contains(guide.Prompt, "```text\n"+guide.PackageTree+"\n```") ||
 		!strings.Contains(guide.Prompt, "```json\n"+guide.Manifest+"\n```") {
 		t.Fatal("the copied prompt must include the displayed package tree and manifest")
+	}
+
+	for _, lang := range []string{"en", "th"} {
+		var localized struct {
+			Fields                  []struct{ Label, Hint string }
+			Brief, Prompt, Manifest string
+		}
+		readJSON(t, expectStatus(t, exchange(client, http.MethodGet, url+"?lang="+lang, "", headers), http.StatusOK), &localized)
+		if len(localized.Fields) != 4 || strings.Count(localized.Prompt, localized.Brief) != 1 {
+			t.Fatalf("invalid editable brief for %s", lang)
+		}
+		for _, field := range localized.Fields {
+			if field.Label == "" || field.Hint == "" || !strings.Contains(localized.Brief, field.Label+" — ["+field.Hint+"]") {
+				t.Fatalf("missing fill-in field for %s", lang)
+			}
+		}
+		for _, required := range []string{localized.Manifest, "/_hostnow/sdk.js", ".hnapp", "public/", "admin/"} {
+			if !strings.Contains(localized.Prompt, required) {
+				t.Errorf("missing %q in %s", required, lang)
+			}
+		}
 	}
 
 	var archive bytes.Buffer

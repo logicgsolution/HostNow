@@ -1,0 +1,28 @@
+{
+  "id": "my-event-survey",
+  "name": "Example Event Survey",
+  "version": "1.0.0",
+  "type": "event",
+  "limits": {
+    "max_db_size_mb": 50,
+    "max_payload_kb": 32,
+    "max_sessions": 100,
+    "rate_limit_per_sec": 10
+  },
+  "collections": {
+    "responses": {
+      "scope": "append_only",
+      "max_writes_per_session": 1,
+      "exportable": true,
+      "schema": {
+        "type": "object",
+        "required": ["rating", "comment"],
+        "additionalProperties": false,
+        "properties": {
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string", "maxLength": 1000 }
+        }
+      }
+    }
+  }
+}

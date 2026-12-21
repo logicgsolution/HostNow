@@ -8,16 +8,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
 	"hostnow/core/internal/adminui"
 	"hostnow/core/internal/config"
 	"hostnow/core/internal/engine"
-	"hostnow/core/internal/importer"
 	"hostnow/core/internal/registry"
+	"hostnow/core/internal/starter"
+	"hostnow/core/internal/tunnel"
 )
 
 type launchInfo struct {
@@ -40,7 +39,7 @@ var androidHost struct {
 	running *localHost
 }
 
-func startHost(dataDir, example, cloudflared string) (_ *localHost, err error) {
+func startHost(dataDir, cloudflared string) (_ *localHost, err error) {
 	paths, err := config.NewPaths(dataDir)
 	if err != nil {
 		return nil, err
@@ -68,7 +67,7 @@ func startHost(dataDir, example, cloudflared string) (_ *localHost, err error) {
 		return nil, err
 	}
 
-	if err = installExample(paths, reg, example); err != nil {
+	if err = starter.Seed(paths, reg); err != nil {
 		return nil, err
 	}
 
@@ -81,36 +80,35 @@ func startHost(dataDir, example, cloudflared string) (_ *localHost, err error) {
 	return &localHost{ui: ui, engine: eng, reg: reg, release: release}, nil
 }
 
-func installExample(paths *config.Paths, reg *registry.Registry, example string) error {
-	marker := filepath.Join(paths.SystemDir(), "android-example-installed")
-	if _, err := os.Stat(marker); !os.IsNotExist(err) {
-		return err
+//export HostNowBackgroundState
+func HostNowBackgroundState() C.int {
+	androidHost.Lock()
+	defer androidHost.Unlock()
+	if androidHost.running == nil {
+		return 0
 	}
-	sites, err := reg.ListSites()
-	if err != nil {
-		return err
+	state := androidHost.running.engine.Summary()
+	if state.Active == nil {
+		return 0
 	}
-	if len(sites) == 0 {
-		installer := importer.New(paths, reg)
-		preview, err := installer.Stage(example)
-		if err != nil {
-			return err
-		}
-		defer installer.Abort(preview)
-		if err := installer.Commit(preview, false); err != nil {
-			return err
-		}
+	if state.HostStatus != engine.HostOnline {
+		return 2
 	}
-	return os.WriteFile(marker, nil, 0o600)
+	return 1
+}
+
+//export SetHostNowLAN
+func SetHostNowLAN(ips *C.char) {
+	tunnel.SetMobileLAN(C.GoString(ips))
 }
 
 //export StartHostNowAndroid
-func StartHostNowAndroid(dataDir, example, cloudflared *C.char) *C.char {
+func StartHostNowAndroid(dataDir, cloudflared *C.char) *C.char {
 	androidHost.Lock()
 	defer androidHost.Unlock()
 	var response launchInfo
 	if androidHost.running == nil {
-		local, err := startHost(C.GoString(dataDir), C.GoString(example), C.GoString(cloudflared))
+		local, err := startHost(C.GoString(dataDir), C.GoString(cloudflared))
 		if err != nil {
 			response.Error = err.Error()
 		} else {

@@ -1,0 +1,26 @@
+{
+  "id": "moon-village",
+  "name": "Moon Village",
+  "version": "1.2.0",
+  "type": "party_game",
+  "realtime": {
+    "enabled": true,
+    "moon_village": true,
+    "admin": { "entry": "admin/index.html" }
+  },
+  "limits": { "max_sessions": 24, "rate_limit_per_sec": 15 },
+  "collections": {
+    "decks": {
+      "scope": "host_private",
+      "admin_can_read": true,
+      "admin_can_write": true,
+      "schema": {
+        "type": "object", "required": ["title","cards"], "additionalProperties": false,
+        "properties": {
+          "title": {"type":"string","minLength":1,"maxLength":48},
+          "cards": {"type":"object","maxProperties":12,"additionalProperties":{"type":"integer","minimum":0,"maximum":48}}
+        }
+      }
+    }
+  }
+}

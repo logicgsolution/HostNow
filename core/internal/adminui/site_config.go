@@ -57,9 +57,9 @@ func (s *Server) stageSiteConfig(w http.ResponseWriter, r *http.Request, siteID 
 func writeConfigError(w http.ResponseWriter, err error, defaultStatus int) {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		writeJSONError(w, http.StatusNotFound, "installed SubApp config not found")
+		writeJSONError(w, http.StatusNotFound, "installed Mini App config not found")
 	case errors.Is(err, importer.ErrPreviewStale):
-		writeJSONError(w, http.StatusConflict, "SubApp settings changed, reopen the config editor and try again")
+		writeJSONError(w, http.StatusConflict, "Mini App settings changed, reopen the config editor and try again")
 	default:
 		writeJSONError(w, defaultStatus, err.Error())
 	}

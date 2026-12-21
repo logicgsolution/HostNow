@@ -40,10 +40,12 @@ type Record struct {
 	Data      json.RawMessage `json:"data"`
 	CreatedAt string          `json:"created_at"`
 	UpdatedAt string          `json:"updated_at"`
+	Ahead     *int            `json:"ahead,omitempty"`
 	sequence  int64
 }
 
 type Filter struct {
+	Since uint64
 	After int64
 	Limit int
 	RunID string
@@ -51,6 +53,8 @@ type Filter struct {
 }
 
 type Page struct {
+	Revision   uint64   `json:"revision,omitempty"`
+	Unchanged  bool     `json:"unchanged,omitempty"`
 	Records    []Record `json:"records"`
 	NextCursor int64    `json:"next_cursor,omitempty"`
 	RunID      string   `json:"run_id,omitempty"`
@@ -75,7 +79,7 @@ func (s *Store) List(ctx context.Context, who Identity, collection string, filte
 			return Page{}, ErrForbidden
 		}
 		runID, owner = who.RunID, who.TargetSessionID
-		if policy.Scope == manifest.ScopeHostOnly || policy.Scope == manifest.ScopeHostPrivate {
+		if policy.Scope == manifest.ScopeHostOnly || policy.Scope == manifest.ScopeHostPrivate || policy.Scope == manifest.ScopeTicket || policy.Scope == manifest.ScopeSubmission {
 			runID = ""
 		}
 	} else if !who.System {
@@ -84,13 +88,26 @@ func (s *Store) List(ctx context.Context, who Identity, collection string, filte
 			runID = ""
 		case manifest.ScopeRoomShared:
 			runID = who.RunID
-		case manifest.ScopeSessionScoped:
+		case manifest.ScopeSessionScoped, manifest.ScopeTicket:
 			runID, owner = who.RunID, who.SessionID
 		default:
 			return Page{}, ErrForbidden
 		}
 	}
-	return s.readPage(ctx, collection, runID, owner, filter, 0)
+	if who.GameMaster && policy.Ticket != nil && owner == "" && filter.After == 0 && filter.ID == "" {
+		version := s.ticketRevisions[collection].Load()
+		if filter.Since == version {
+			return Page{Unchanged: true, Revision: version}, nil
+		}
+		page, err := s.readPage(ctx, collection, runID, owner, filter, 0)
+		page.Revision = version
+		return page, err
+	}
+	page, err := s.readPage(ctx, collection, runID, owner, filter, 0)
+	if err == nil && !who.System && !who.GameMaster && policy.Ticket != nil && policy.Ticket.Retail {
+		err = s.queueAhead(ctx, collection, page.Records)
+	}
+	return page, err
 }
 
 func (s *Store) readPage(ctx context.Context, collection, runID, owner string, filter Filter, upperBound int64) (Page, error) {
@@ -220,7 +237,10 @@ func (s *Store) Write(ctx context.Context, who Identity, collection string, chan
 	if s.frozen {
 		return WriteResult{}, ErrFrozen
 	}
-	if data != nil {
+	if data != nil && policy.Ticket == nil {
+		if err := s.validateCatalog(collection, payload); err != nil {
+			return WriteResult{}, err
+		}
 		if err := s.manifest.ValidateRecord(collection, data); err != nil {
 			return WriteResult{}, fmt.Errorf("%w: data does not match the collection schema", ErrBadRequest)
 		}
@@ -232,13 +252,34 @@ func (s *Store) Write(ctx context.Context, who Identity, collection string, chan
 		if found || err != nil {
 			return err
 		}
-		if !who.System && policy.MaxWritesPerSession > 0 {
+		if policy.Scope == manifest.ScopeSubmission {
+			if err := s.checkSubmission(ctx, tx, policy.SubmissionSource, data); err != nil {
+				return err
+			}
+		}
+		if !who.System && !(who.GameMaster && policy.Ticket != nil) && policy.MaxWritesPerSession > 0 {
 			if err := countWrite(ctx, tx, who, collection, policy.MaxWritesPerSession); err != nil {
 				return err
 			}
 		}
 		if !who.System && change.Operation == Insert && policy.UniquePerSessionField != "" && data != nil {
 			if err := checkUniquePerSessionField(ctx, tx, who, collection, policy.UniquePerSessionField, data); err != nil {
+				// For submissions the session allowance is per publication.
+				// Distinguish a consumed allowance from a closed publication.
+				if policy.Scope == manifest.ScopeSubmission && errors.Is(err, ErrConflict) {
+					return ErrQuota
+				}
+				return err
+			}
+		}
+		if change.Operation == Replace && policy.Scope == manifest.ScopeHostOnly && s.retailCatalog(collection) {
+			if err := checkCatalogVersion(ctx, tx, collection, change.RecordID, data); err != nil {
+				return err
+			}
+		}
+		if policy.Ticket != nil {
+			payload, err = s.ticketPayload(ctx, tx, collection, policy.Ticket, change, data)
+			if err != nil {
 				return err
 			}
 		}
@@ -265,6 +306,9 @@ func (s *Store) Write(ctx context.Context, who Identity, collection string, chan
 	if err != nil {
 		return WriteResult{}, err
 	}
+	if revision := s.ticketRevisions[collection]; revision != nil && !result.Replayed {
+		revision.Add(1)
+	}
 	return result, nil
 }
 
@@ -274,8 +318,19 @@ func permitsWrite(who Identity, policy manifest.CollectionPolicy, operation Oper
 	default:
 		return false
 	}
+	if policy.Scope == manifest.ScopeTicket {
+		// Guests create their own immutable request. Only an approved
+		// administrator may advance its state, including after a restart.
+		if who.System || policy.Ticket == nil {
+			return false
+		}
+		if who.GameMaster {
+			return policy.CanGMWrite() && policy.GMCanRead && (operation == Replace || (operation == Insert && policy.Ticket.Retail))
+		}
+		return operation == Insert
+	}
 	if who.System {
-		return policy.Scope != manifest.ScopeAppendOnly
+		return policy.Scope != manifest.ScopeAppendOnly && policy.Scope != manifest.ScopeSubmission
 	}
 	if who.GameMaster {
 		return policy.CanGMWrite()
@@ -283,7 +338,7 @@ func permitsWrite(who Identity, policy manifest.CollectionPolicy, operation Oper
 	switch policy.Scope {
 	case manifest.ScopeRoomShared, manifest.ScopeSessionScoped:
 		return true
-	case manifest.ScopeAppendOnly:
+	case manifest.ScopeAppendOnly, manifest.ScopeSubmission:
 		return operation == Insert
 	default:
 		return false
@@ -376,7 +431,7 @@ func applyMutation(ctx context.Context, tx *sql.Tx, who Identity, collection str
 	query += " WHERE collection=? AND id=?"
 	args = append(args, collection, change.RecordID)
 	if who.GameMaster {
-		if policy.Scope != manifest.ScopeHostOnly && policy.Scope != manifest.ScopeHostPrivate {
+		if policy.Scope != manifest.ScopeHostOnly && policy.Scope != manifest.ScopeHostPrivate && policy.Scope != manifest.ScopeTicket {
 			query += " AND run_id=?"
 			args = append(args, who.RunID)
 		}
@@ -420,6 +475,11 @@ func (s *Store) BeginRun(ctx context.Context, runID string) error {
 			return err
 		}
 		for name, policy := range s.manifest.Collections {
+			if len(policy.Initial) != 0 {
+				if err := s.initializeRecord(ctx, tx, name, policy); err != nil {
+					return err
+				}
+			}
 			if policy.PerRun() {
 				if _, err := tx.ExecContext(ctx, "DELETE FROM hostnow_records WHERE collection=? AND run_id<>?", name, runID); err != nil {
 					return err

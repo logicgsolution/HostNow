@@ -8,6 +8,7 @@ import (
 
 	"hostnow/core/internal/auth"
 	"hostnow/core/internal/manifest"
+	"hostnow/core/internal/storage"
 
 	"github.com/gorilla/websocket"
 )
@@ -24,11 +25,13 @@ const (
 )
 
 type peer struct {
-	session   *auth.Session
-	connected bool
-	updates   chan struct{}
-	messages  chan any
-	overload  chan struct{}
+	moonSynced bool // guarded by moonTable.mu
+	display    bool // guarded by Hub.mu
+	session    *auth.Session
+	connected  bool
+	updates    chan struct{}
+	messages   chan any
+	overload   chan struct{}
 }
 
 func (p *peer) enqueue(message any) {
@@ -49,20 +52,24 @@ type presence struct {
 
 // Hub tracks the WebSocket connections for one hosting run.
 type Hub struct {
-	auth      *auth.Manager
-	readLimit int64
-	commands  *manifest.GameMasterConfig
-	rate      *auth.IPRateLimiter
-	mu        sync.Mutex
-	peers     map[string]map[*peer]struct{}
-	online    int
-	workers   sync.WaitGroup
-	stopOnce  sync.Once
-	stopped   chan struct{}
-	drained   chan struct{}
+	moon          *moonTable
+	room          *liveRoom
+	auth          *auth.Manager
+	readLimit     int64
+	commands      *manifest.GameMasterConfig
+	rate          *auth.IPRateLimiter
+	mu            sync.Mutex
+	peers         map[string]map[*peer]struct{}
+	online        int
+	presenceTimer *time.Timer
+	writeBuffers  sync.Pool
+	workers       sync.WaitGroup
+	stopOnce      sync.Once
+	stopped       chan struct{}
+	drained       chan struct{}
 }
 
-func NewHub(authMgr *auth.Manager, cfg manifest.RealtimeConfig) *Hub {
+func NewHub(authMgr *auth.Manager, cfg manifest.RealtimeConfig, store ...*storage.Store) *Hub {
 	h := &Hub{
 		auth:      authMgr,
 		readLimit: int64(cfg.MaxWSMessageKB) * 1024,
@@ -71,6 +78,16 @@ func NewHub(authMgr *auth.Manager, cfg manifest.RealtimeConfig) *Hub {
 		peers:     make(map[string]map[*peer]struct{}),
 		stopped:   make(chan struct{}),
 		drained:   make(chan struct{}),
+	}
+	if cfg.LiveRoom && len(store) > 0 && store[0] != nil {
+		h.room = newLiveRoom(store[0])
+		h.room.persistent = cfg.PersistentRoom
+		if cfg.LiveGame {
+			h.room.game = &liveGame{run: authMgr.RunID(), roster: make(map[string]bool)}
+		}
+	}
+	if cfg.MoonVillage {
+		h.moon = newMoonTable()
 	}
 	h.workers.Go(h.expireIdleSessions)
 	return h
@@ -125,7 +142,7 @@ func (h *Hub) serveSocket(w http.ResponseWriter, r *http.Request, sess *auth.Ses
 	}
 	defer h.remove(sess.ID, client)
 
-	upgrader := websocket.Upgrader{HandshakeTimeout: writeTimeout, Subprotocols: protocols}
+	upgrader := websocket.Upgrader{HandshakeTimeout: writeTimeout, Subprotocols: protocols, WriteBufferPool: &h.writeBuffers}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
@@ -219,6 +236,9 @@ func sendJSON(conn *websocket.Conn, message any) error {
 	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
 		return err
 	}
+	if data, ok := message.(encodedEvent); ok {
+		return conn.WriteMessage(websocket.TextMessage, data)
+	}
 	return conn.WriteJSON(message)
 }
 
@@ -274,7 +294,7 @@ func (h *Hub) connect(sessionID string, client *peer) {
 		return
 	}
 	h.online++
-	h.notifyAllLocked()
+	h.schedulePresenceLocked()
 }
 
 func (h *Hub) remove(sessionID string, client *peer) {
@@ -284,11 +304,18 @@ func (h *Hub) remove(sessionID string, client *peer) {
 	if len(tabs) == 0 {
 		delete(h.peers, sessionID)
 	}
-	if client.session.Role == auth.RoleGuest && client.connected && !isOnline(tabs) {
+	last := client.session.Role == auth.RoleGuest && client.connected && !client.display && !isOnline(tabs)
+	if last {
 		h.online--
-		h.notifyAllLocked()
+		h.schedulePresenceLocked()
 	}
 	h.mu.Unlock()
+	if last && h.room != nil {
+		h.room.departed(h, sessionID)
+	}
+	if h.moon != nil && client.connected {
+		h.moon.disconnect(h, client)
+	}
 	h.workers.Done()
 }
 
@@ -301,14 +328,36 @@ func (h *Hub) OnlineCount() int {
 
 func isOnline(tabs map[*peer]struct{}) bool {
 	for client := range tabs {
-		if client.connected {
+		if client.connected && !client.display {
 			return true
 		}
 	}
 	return false
 }
 
-func (h *Hub) notifyAllLocked() {
+// A burst of joins should produce one presence update for the room, not
+// one update per arrival per existing socket. Events use a separate queue.
+func (h *Hub) schedulePresenceLocked() {
+	if h.presenceTimer != nil {
+		return
+	}
+	select {
+	case <-h.stopped:
+		return
+	default:
+	}
+	h.presenceTimer = time.AfterFunc(40*time.Millisecond, h.publishPresence)
+}
+
+func (h *Hub) publishPresence() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.presenceTimer = nil
+	select {
+	case <-h.stopped:
+		return
+	default:
+	}
 	for _, tabs := range h.peers {
 		for client := range tabs {
 			if client.connected {
@@ -343,7 +392,16 @@ func (h *Hub) Shutdown(ctx context.Context) error {
 	h.stopOnce.Do(func() {
 		h.mu.Lock()
 		close(h.stopped)
+		if h.presenceTimer != nil {
+			h.presenceTimer.Stop()
+		}
 		h.mu.Unlock()
+		if h.room != nil {
+			h.room.close()
+		}
+		if h.moon != nil {
+			h.moon.close()
+		}
 		go func() {
 			h.workers.Wait()
 			close(h.drained)

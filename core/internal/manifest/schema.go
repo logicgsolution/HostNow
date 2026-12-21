@@ -32,6 +32,10 @@ func (m *Manifest) CompileSchemas() error {
 			return fmt.Errorf("collection %q schema: %w", name, err)
 		}
 		compiler := jsonschema.NewCompiler()
+		if policy.Scope == ScopeSubmission {
+			// Match browser controls even when submissions come from the SDK.
+			compiler.AssertFormat()
+		}
 		compiler.UseLoader(localSchemaLoader{})
 		location := "https://hostnow.invalid/schema/" + url.PathEscape(name)
 		if err := compiler.AddResource(location, doc); err != nil {
@@ -45,6 +49,18 @@ func (m *Manifest) CompileSchemas() error {
 			schemas = make(compiledSchemas)
 		}
 		schemas[name] = check
+	}
+	for name, policy := range m.Collections {
+		if len(policy.Initial) == 0 || schemas[name] == nil {
+			continue
+		}
+		value, err := jsonschema.UnmarshalJSON(bytes.NewReader(policy.Initial))
+		if err != nil {
+			return fmt.Errorf("collection %q initial record: %w", name, err)
+		}
+		if err = schemas[name].Validate(value); err != nil {
+			return fmt.Errorf("collection %q initial record: %w", name, err)
+		}
 	}
 	m.schemas = schemas
 	return nil

@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.graphics.Color;
@@ -34,6 +37,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -54,9 +58,54 @@ public final class HostActivity extends Activity {
     private static final int PICK_PACKAGE = 1;
     private static final int SAVE_EXPORT = 2;
     private static final int ENABLE_NOTIFICATIONS = 3;
+    private static final Pattern DOWNLOAD_PATH = Pattern.compile("/api/admin/download/[0-9a-f]{32}");
+    private static final Pattern APP_FILE = Pattern.compile("[a-z0-9_-]{1,96}\\.(hnapp|hnbak)");
     private static final Pattern EXPORT_PATH = Pattern.compile("/api/admin/data/[a-z0-9_-]+/[a-z0-9_-]+/export");
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;
+    private String pendingSelection;
+    private static final String SELECT_APP = "app.hostnow.android.SELECT_APP";
+
+    private void readSelection(Intent intent) {
+        if (!SELECT_APP.equals(intent.getAction())) return;
+        String id = intent.getStringExtra("site");
+        intent.removeExtra("site");
+        if (id != null && id.matches("[a-z0-9][a-z0-9_-]{0,63}")) pendingSelection = id;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        readSelection(intent);
+        deliverSelection();
+    }
+
+    private void deliverSelection() {
+        if (pendingSelection == null || web == null || web.getUrl() == null
+                || !admin(Uri.parse(web.getUrl()), rendered)) return;
+        final String id = pendingSelection;
+        web.evaluateJavascript("typeof window.hostNowShortcut === 'function' && window.hostNowShortcut('" + id + "')",
+                value -> { if ("true".equals(value) && id.equals(pendingSelection)) pendingSelection = null; });
+    }
+
+    private void pinShortcut(String id, String label) {
+        if (id == null || !id.matches("[a-z0-9][a-z0-9_-]{0,63}")) return;
+        ShortcutManager manager = getSystemService(ShortcutManager.class);
+        if (label == null || label.trim().isEmpty()) label = id;
+        try {
+            if (manager != null && manager.isRequestPinShortcutSupported()) {
+                Intent open = new Intent(this, HostActivity.class).setAction(SELECT_APP)
+                        .putExtra("site", id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(this, "hostnow." + id)
+                        .setShortLabel(label.substring(0, Math.min(32, label.length())))
+                        .setIcon(Icon.createWithResource(this, R.drawable.ic_hostnow))
+                        .setIntent(open).build();
+                if (manager.requestPinShortcut(shortcut, null)) return;
+            }
+        } catch (RuntimeException ignored) {
+            // Some launchers decline requests from a background activity.
+        }
+        Toast.makeText(this, text("Home screen shortcuts unavailable", "เครื่องนี้เพิ่มทางลัดไม่ได้"), Toast.LENGTH_SHORT).show();
+    }
     private LinearLayout messagePanel;
     private TextView status;
     private Button retry;
@@ -70,6 +119,7 @@ public final class HostActivity extends Activity {
     private int batteryPct = -1;
     private boolean batteryCharging;
     private String networkType = "unknown";
+    private boolean internetValidated;
     private boolean batteryRegistered;
     private ConnectivityManager.NetworkCallback networkCallback;
 
@@ -96,7 +146,9 @@ public final class HostActivity extends Activity {
 
         @Override public void onServiceDisconnected(ComponentName name) {
             service = null;
-            refresh();
+            rendered = null;
+            showMessage(text("Lost contact with HostNow. Reopen to check recovery.",
+                    "ติดต่อ HostNow ไม่ได้ เปิดอีกครั้งเพื่อตรวจรอบที่กู้ได้"), true);
         }
     };
 
@@ -109,9 +161,10 @@ public final class HostActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) readSelection(getIntent());
         launchHost = state == null;
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xff0f172a);
+        root.setBackgroundColor(0xff0c111c);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -121,16 +174,7 @@ public final class HostActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
-        web = new WebView(this);
-        web.setBackgroundColor(0xff0f172a);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setAllowFileAccess(false);
-        web.getSettings().setAllowFileAccessFromFileURLs(false);
-        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        web.setWebViewClient(new DashboardClient());
-        web.setWebChromeClient(new PackagePicker());
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        installDashboard(root);
 
         messagePanel = new LinearLayout(this);
         messagePanel.setOrientation(LinearLayout.VERTICAL);
@@ -150,6 +194,11 @@ public final class HostActivity extends Activity {
                 startHost();
             }
         });
+        messagePanel.setBackgroundColor(0xff0c111c);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.ic_hostnow);
+        messagePanel.addView(mark, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        status.setPadding(0, dp(14), 0, dp(14));
         messagePanel.addView(status);
         messagePanel.addView(retry);
         root.addView(messagePanel, new FrameLayout.LayoutParams(-1, -1));
@@ -159,6 +208,19 @@ public final class HostActivity extends Activity {
             backCallback = this::handleBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
+    }
+
+    private void installDashboard(FrameLayout root) {
+        web = new WebView(this);
+        web.setBackgroundColor(0xff0c111c);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        web.setWebViewClient(new DashboardClient());
+        web.setWebChromeClient(new PackagePicker());
+        root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 
     @Override public void onStart() {
@@ -215,8 +277,16 @@ public final class HostActivity extends Activity {
     }
 
     private void updateNetworkType(ConnectivityManager cm) {
-        Network active = cm.getActiveNetwork();
-        NetworkCapabilities caps = active == null ? null : cm.getNetworkCapabilities(active);
+        NetworkCapabilities caps;
+        try {
+            Network active = cm.getActiveNetwork();
+            caps = active == null ? null : cm.getNetworkCapabilities(active);
+        } catch (RuntimeException unavailable) {
+            internetValidated = false;
+            networkType = "unknown";
+            return;
+        }
+        internetValidated = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         if (caps == null) {
             networkType = "none";
         } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
@@ -230,8 +300,10 @@ public final class HostActivity extends Activity {
 
     private void pushDeviceStatus() {
         if (rendered == null || web == null || !web.isShown()) return;
+        android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+        boolean saver = power != null && power.isPowerSaveMode();
         String js = "window.hostNowDeviceStatus && window.hostNowDeviceStatus("
-                + batteryPct + "," + batteryCharging + ",'" + networkType + "')";
+                + batteryPct + "," + batteryCharging + ",'" + networkType + "'," + internetValidated + "," + saver + ")";
         web.evaluateJavascript(js, null);
     }
 
@@ -273,7 +345,12 @@ public final class HostActivity extends Activity {
 
     private void startHost() {
         showMessage(text("Opening HostNow…", "กำลังเปิด HostNow…"), false);
-        startForegroundService(new Intent(this, HostService.class));
+        try {
+            startForegroundService(new Intent(this, HostService.class));
+        } catch (IllegalStateException | SecurityException unavailable) {
+            showMessage(text("Keep HostNow on screen and try again.",
+                    "เปิดหน้าต่าง HostNow ค้างไว้ แล้วลองอีกครั้ง"), true);
+        }
     }
 
     private void refresh() {
@@ -291,7 +368,7 @@ public final class HostActivity extends Activity {
                     text("HostNow is stopped", "ปิด HostNow แล้ว")), !busy);
         } else if (connection != rendered) {
             rendered = connection;
-            messagePanel.setVisibility(View.GONE);
+            showMessage(text("Loading your apps…", "กำลังโหลดแอปในเครื่อง…"), false);
             web.setVisibility(View.VISIBLE);
             web.loadUrl(connection.url + "/", Collections.singletonMap("X-HostNow-App-Key", connection.appKey));
         }
@@ -324,12 +401,21 @@ public final class HostActivity extends Activity {
             if (!request.isForMainFrame()) return !loopback(uri);
             if (admin(uri, rendered)) {
                 if ("GET".equals(request.getMethod())) {
-                    if (EXPORT_PATH.matcher(uri.getEncodedPath()).matches()) {
+                    if (EXPORT_PATH.matcher(uri.getEncodedPath()).matches() || DOWNLOAD_PATH.matcher(uri.getEncodedPath()).matches()) {
                         chooseExport(uri);
                     } else if ("/_android/language".equals(uri.getEncodedPath()) && service != null) {
                         service.setLanguage(uri.getQueryParameter("lang"));
                     } else if ("/_android/keep-screen-on".equals(uri.getEncodedPath())) {
                         setKeepScreenOn("1".equals(uri.getQueryParameter("on")));
+                    } else if (request.hasGesture() && "/_android/shortcut".equals(uri.getEncodedPath())) {
+                        pinShortcut(uri.getQueryParameter("site"), uri.getQueryParameter("name"));
+                    } else if (request.hasGesture() && "/_android/print-shop".equals(uri.getEncodedPath())) {
+                        android.print.PrintManager manager = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                        if (manager != null) {
+                            manager.print("HostNow Cafe", view.createPrintDocumentAdapter("HostNow Cafe"), null);
+                        } else {
+                            Toast.makeText(HostActivity.this, text("Printing unavailable", "ไม่พบระบบพิมพ์"), Toast.LENGTH_SHORT).show();
+                        }
                     } else if (request.hasGesture() && "/_android/share".equals(uri.getEncodedPath())) {
                         shareJoinLink(uri.getQueryParameter("url"));
                     } else if (request.hasGesture() && "/_android/open-external".equals(uri.getEncodedPath())) {
@@ -348,6 +434,20 @@ public final class HostActivity extends Activity {
             return true;
         }
 
+        @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+            if (view != web || isDestroyed()) return true;
+            // A dead renderer cannot be reused. The independent foreground
+            // service owns the run. Retry only the UI, never restart the run.
+            FrameLayout parent = (FrameLayout) view.getParent();
+            fileSelection = null;
+            parent.removeView(view);
+            view.destroy();
+            installDashboard(parent);
+            showMessage(text("Dashboard interrupted. Reopen it to check your current round.",
+                    "หน้าควบคุมหยุดทำงาน เปิดอีกครั้งเพื่อตรวจรอบปัจจุบัน"), true);
+            return true;
+        }
+
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame() && admin(request.getUrl(), rendered)) {
                 showMessage(text("Could not open the HostNow dashboard", "เปิดแดชบอร์ด HostNow ไม่สำเร็จ"), true);
@@ -360,7 +460,13 @@ public final class HostActivity extends Activity {
             }
         }
 
+        @Override public void onPageCommitVisible(WebView view, String url) {
+            if (web.isShown() && admin(Uri.parse(url), rendered)) messagePanel.setVisibility(View.GONE);
+        }
+
         @Override public void onPageFinished(WebView view, String url) {
+            if (admin(Uri.parse(url), rendered)) deliverSelection();
+            if (web.isShown() && admin(Uri.parse(url), rendered)) messagePanel.setVisibility(View.GONE);
             pushDeviceStatus();
             if (Build.VERSION.SDK_INT >= 33 && web.isShown() && admin(Uri.parse(url), rendered)
                     && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -389,8 +495,6 @@ public final class HostActivity extends Activity {
             url = "https://www.youtube.com/@LogicGsolution";
         } else if ("github".equals(target)) {
             url = "https://github.com/logicgsolution/HostNow";
-        } else if ("submit".equals(target)) {
-            url = "https://github.com/logicgsolution/HostNow/issues/new?template=submit-subapp.yml";
         }
         if (url == null) return;
         try {
@@ -407,6 +511,12 @@ public final class HostActivity extends Activity {
                 return true;
             }
             Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            for (String type : params.getAcceptTypes()) {
+                if (type != null && type.startsWith("image/")) {
+                    picker.setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/png","image/jpeg"});
+                    break;
+                }
+            }
             try {
                 startActivityForResult(picker, PICK_PACKAGE);
                 fileSelection = result;
@@ -419,13 +529,20 @@ public final class HostActivity extends Activity {
 
     private void chooseExport(Uri source) {
         if (exportSource != null) return;
-        String format = source.getQueryParameter("format");
-        if (!"csv".equals(format) && !"json".equals(format)) return;
-        List<String> parts = source.getPathSegments();
-        String name = parts.get(3) + "-" + parts.get(4) + "." + format;
+        String name, mime;
+        if (DOWNLOAD_PATH.matcher(source.getEncodedPath()).matches()) {
+            name = source.getQueryParameter("name");
+            if (name == null || !APP_FILE.matcher(name).matches()) return;
+            mime = "application/octet-stream";
+        } else {
+            String format = source.getQueryParameter("format");
+            if (!"csv".equals(format) && !"json".equals(format)) return;
+            List<String> parts = source.getPathSegments();
+            name = parts.get(3) + "-" + parts.get(4) + "." + format;
+            mime = "csv".equals(format) ? "text/csv" : "application/json";
+        }
         Intent document = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("csv".equals(format) ? "text/csv" : "application/json")
-                .putExtra(Intent.EXTRA_TITLE, name);
+                .setType(mime).putExtra(Intent.EXTRA_TITLE, name);
         try {
             startActivityForResult(document, SAVE_EXPORT);
             exportSource = source;
@@ -444,6 +561,8 @@ public final class HostActivity extends Activity {
             exportSource = null;
             if (result == RESULT_OK && data != null && data.getData() != null && source != null && admin(source, rendered)) {
                 saveExport(source, rendered.systemToken, data.getData());
+            } else if (source != null && admin(source, rendered) && DOWNLOAD_PATH.matcher(source.getEncodedPath()).matches()) {
+                saveExport(source, rendered.systemToken, null);
             }
         }
     }
@@ -461,18 +580,29 @@ public final class HostActivity extends Activity {
                 request.setConnectTimeout(5000);
                 request.setReadTimeout(90000);
                 request.setRequestProperty("X-HostNow-System-Token", token);
+                if (destination == null) {
+                    request.setRequestMethod("DELETE");
+                    request.getResponseCode();
+                    return;
+                }
                 if (request.getResponseCode() != 200) throw new IOException("Export request failed");
                 try (InputStream data = request.getInputStream();
                      OutputStream file = app.getContentResolver().openOutputStream(destination, "wt")) {
                     if (file == null) throw new IOException("Export file unavailable");
                     byte[] buffer = new byte[16 * 1024];
-                    for (int read; (read = data.read(buffer)) != -1;) file.write(buffer, 0, read);
+                    long received = 0, expected = request.getContentLengthLong();
+                    for (int read; (read = data.read(buffer)) != -1;) {
+                        file.write(buffer, 0, read);
+                        received += read;
+                    }
+                    if (expected >= 0 && received != expected) throw new IOException("Incomplete download");
                 }
             } catch (IOException | SecurityException failure) {
                 message = failed;
             } finally {
                 if (request != null) request.disconnect();
             }
+            if (destination == null) return;
             String result = message;
             main.post(() -> Toast.makeText(app, result, Toast.LENGTH_SHORT).show());
         }, "HostNow export").start();

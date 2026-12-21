@@ -53,7 +53,7 @@ func TestPhase1_EndToEndFlow(t *testing.T) {
 	results := make(chan startResult, 2)
 	for range cap(results) {
 		go func() {
-			info, err := eng.StartSite(context.Background(), "hello-site", engine.ModeLAN, 0)
+			info, err := eng.StartSite(context.Background(), "smart-cafe", engine.ModeLAN, 0)
 			results <- startResult{info, err}
 		}()
 	}
@@ -81,7 +81,7 @@ func TestPhase1_EndToEndFlow(t *testing.T) {
 	if err := eng.InstallSite(context.Background(), im, pendingUpdate, true); !errors.Is(err, engine.ErrSiteActive) {
 		t.Fatalf("expected active site update to be refused, got %v", err)
 	}
-	if err := eng.DeleteSite("hello-site"); !errors.Is(err, engine.ErrSiteActive) {
+	if err := eng.DeleteSite("smart-cafe"); !errors.Is(err, engine.ErrSiteActive) {
 		t.Fatalf("expected active site deletion to be refused, got %v", err)
 	}
 

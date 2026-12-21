@@ -1,104 +1,30 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HostNow Smart Cafe &amp; Queue</title>
-  <link rel="stylesheet" href="/style.css" />
-</head>
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Cafe · Menu</title><link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/style.css"></head>
 <body>
-  <main class="wrap">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">☕</div>
-        <div>
-          <div class="title" id="shop-name">HostNow Cafe</div>
-          <div class="sub" data-th="สั่งผ่าน QR · รับบัตรคิวสด · แจ้งเตือนตรงมือถือ">QR Ordering · Live Queue · Instant Alerts</div>
-        </div>
-      </div>
-      <div class="pills">
-        <span class="pill live">🟢 <span id="online-count">1</span></span>
-        <button id="call-staff-btn" class="pill btn-pill" type="button" data-th="🔔 เรียกพนักงาน">🔔 Call Staff</button>
-        <button id="lang-btn" class="pill btn-pill" type="button">ไทย / EN</button>
-      </div>
-    </header>
-
-    <!-- Live Queue Board -->
-    <section class="now-serving">
-      <div>
-        <div class="now-serving-label" data-th="กำลังเรียกคิวขณะนี้">Now Serving</div>
-        <div class="sub" id="shop-notice" data-th="สแกนสั่งเครื่องดื่มและขนมได้เลยครับ">Order drinks &amp; pastries straight from your phone</div>
-        <div class="sub" id="queue-wait-info" style="color:#b45309;font-weight:700;margin-top:0.15rem;"></div>
-      </div>
-      <div class="now-serving-num" id="now-serving-no">—</div>
-    </section>
-
-    <div id="shop-paused-banner" class="banner hidden" style="background:#fffbeb;border-color:#fde68a;color:#b45309;" data-th="⏸️ ขณะนี้ร้านพักรับออเดอร์ชั่วคราว กรุณารอสักครู่ครับ">⏸️ Ordering is temporarily paused. Please check back shortly.</div>
-    <div id="staff-reply-banner" class="banner hidden"></div>
-
-    <!-- Personal Live Queue Ticket (session_scoped SQLite + rt.sendTo) -->
-    <section id="my-ticket" class="card ticket-card hidden">
-      <div class="ticket-top">
-        <div>
-          <div class="sub" data-th="บัตรคิวส่วนตัวของคุณ">Your Queue Ticket</div>
-          <div class="ticket-no" id="ticket-no">#A001</div>
-        </div>
-        <span class="pill live" id="ticket-badge">Waiting</span>
-      </div>
-      <div id="ticket-summary" style="font-size:0.86rem;"></div>
-      <div class="stepper">
-        <div class="step" id="st-waiting" data-th="1. รับออเดอร์">1. Received</div>
-        <div class="step" id="st-preparing" data-th="2. กำลังทำ">2. Preparing</div>
-        <div class="step" id="st-ready" data-th="3. พร้อมเสิร์ฟ!">3. Ready!</div>
-      </div>
-      <button id="stop-alarm-btn" class="btn live hidden" type="button" style="width:100%;" data-th="🔕 รับทราบแล้ว · หยุดเสียงแจ้งเตือน">🔕 Got it · Stop Alarm</button>
-    </section>
-
-    <!-- Cafe Menu -->
-    <section class="card">
-      <div class="card-head">
-        <h2 data-th="📋 เมนูแนะนำวันนี้">📋 Today's Menu</h2>
-        <span id="ws-status" class="status-msg">Connecting…</span>
-      </div>
-      <div id="menu-grid" class="menu-grid"></div>
-    </section>
-  </main>
-
-  <!-- Sticky Cart Bar -->
-  <div id="cart-bar" class="cart-bar hidden">
-    <div>
-      <strong id="cart-count">0 items</strong>
-      <div class="sub" id="cart-total">฿0</div>
-    </div>
-    <div class="row">
-      <button id="cart-clear" class="btn secondary sm" type="button" data-th="ล้าง">Clear</button>
-      <button id="checkout-open" class="btn warm" type="button" data-th="ยืนยันสั่งซื้อ →">Place Order →</button>
-    </div>
-  </div>
-
-  <!-- Checkout Modal -->
-  <dialog id="checkout-modal" class="modal">
-    <form id="checkout-form" style="display:flex;flex-direction:column;gap:0.7rem;">
-      <div class="card-head">
-        <strong style="font-size:1rem;" data-th="ยืนยันออเดอร์">Confirm Your Order</strong>
-        <button id="checkout-close" class="pill btn-pill" type="button" data-th="ปิด">Close</button>
-      </div>
-      <div id="checkout-summary" style="font-size:0.84rem;color:var(--muted);line-height:1.45;"></div>
-      <input id="cust-name" type="text" maxlength="40" placeholder="Your name / ชื่อลูกค้า" required />
-      <input id="cust-table" type="text" maxlength="24" placeholder="Table or Takeaway / โต๊ะ หรือ กลับบ้าน" value="Takeaway" required />
-      <div class="filter-bar" id="quick-notes">
-        <button class="filter-chip" type="button" data-note="หวานน้อย">หวานน้อย</button>
-        <button class="filter-chip" type="button" data-note="ไม่หวาน">ไม่หวาน</button>
-        <button class="filter-chip" type="button" data-note="แยกน้ำแข็ง">แยกน้ำแข็ง</button>
-        <button class="filter-chip" type="button" data-note="ไม่ใส่น้ำแข็ง">ไม่ใส่น้ำแข็ง</button>
-      </div>
-      <input id="cust-note" type="text" maxlength="160" placeholder="Note (e.g. less sweet) / หมายเหตุ (เช่น หวานน้อย)" />
-      <div id="checkout-status" class="status-msg"></div>
-      <button id="checkout-submit" class="btn live" type="submit" data-th="ส่งออเดอร์เข้าครัว">Submit Order</button>
-    </form>
-  </dialog>
-
-  <script src="/_hostnow/sdk.js"></script>
-  <script src="/app.js"></script>
-</body>
-</html>
+<main>
+<header class="row"><span class="brand" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 13h18v4a9 9 0 0 1-18 0zM23 14h2a4 4 0 0 1-3 7M5 28h20M11 4q-3 2 0 5M17 3q-3 3 0 6"/></svg></span><b class="grow" id="shop-name">Smart Cafe</b><button id="call-staff-btn" class="plain" data-en="Service">เรียกพนักงาน</button><button id="lang-btn">EN</button></header>
+<section class="welcome"><small id="ws-status" role="status">กำลังเปิดเมนู…</small><h1 id="shop-notice"></h1>
+<div class="row" id="board"><span id="table-badge" hidden></span><span id="serving" hidden><span data-en="Now serving">กำลังเรียก</span> <b id="now-serving-no"></b></span></div>
+</section>
+<p id="shop-paused-banner" class="notice" hidden data-en="Ordering is paused">ร้านพักรับออเดอร์ชั่วคราว</p>
+<p id="connection-note" role="status" class="error"></p>
+<p id="staff-reply-banner" class="notice" hidden role="status"></p>
+<section id="my-ticket" class="ticket" hidden>
+<div class="row"><b class="grow" id="ticket-no"></b><select id="ticket-select" hidden aria-label="เลือกบัตรคิว"></select></div>
+<strong id="ticket-badge" role="status"></strong><p id="ticket-summary"></p><div id="ticket-extra"></div>
+<div class="row wrap"><button id="stop-alarm-btn" hidden data-en="Mute">หยุดเสียง</button><button id="pay-qr" hidden data-en="Show PromptPay QR">ดู QR พร้อมเพย์</button><button id="ask-bill" data-en="Ask for bill">เรียกเก็บเงิน</button></div>
+</section>
+<section class="tools"><div class="row"><h2 class="grow" data-en="Menu">เมนู</h2><input type="search" id="search" placeholder="ค้นหาเมนู" aria-label="ค้นหาเมนู"></div><div class="tabs" id="filters"></div></section>
+<section id="menu-grid" aria-label="เมนู"></section>
+</main>
+<div class="cart" id="cart-bar" hidden><button class="primary row" id="checkout-open"><span id="cart-count"></span><b class="grow" data-en="Review basket">ดูตะกร้า</b><b id="cart-total"></b><span aria-hidden="true">→</span></button></div>
+<dialog id="item-dialog"></dialog>
+<dialog id="checkout-modal"><form id="checkout-form" class="stack">
+<div class="row"><h2 class="grow" data-en="Your basket">ตะกร้าของคุณ</h2><button type="button" class="close" id="checkout-close" aria-label="ปิด">×</button></div>
+<div id="checkout-summary"></div><div class="stack" id="diners"></div>
+<p id="checkout-status" class="error" role="status"></p><button id="checkout-submit" class="primary endbar"></button>
+</form></dialog>
+<dialog id="help"><form class="stack" id="call-form"><div class="row"><h2 class="grow" id="help-title"></h2><button type="button" class="close" data-close aria-label="ปิด">×</button></div><label><span data-en="Name">ชื่อผู้สั่ง</span><input id="call-name" maxlength="40" required></label><div id="call-table"></div><p class="error" role="status" id="call-error"></p><button class="primary" id="submit-call" data-en="Send request">ส่งคำขอ</button></form></dialog>
+<dialog id="pay"><div class="row"><h2 class="grow">PromptPay</h2><button class="close" data-close aria-label="ปิด">×</button></div><div id="payment-info"></div><p data-en="Check the payee and enter the total. Staff will verify your payment.">ตรวจสอบผู้รับและกรอกยอดด้วยตัวเอง รอพนักงานตรวจเงินเข้าและยืนยัน</p></dialog>
+<script src="/_hostnow/sdk.js"></script><script src="/cafe.js"></script><script src="/app.js"></script></body></html>
